@@ -82,3 +82,9 @@ A Meal Plan Item has a Recipe and a number of servings can be defined.
 
 The proposed SQLite entity relationship model and its design decisions are
 documented in [docs/database-erd.md](docs/database-erd.md).
+
+## Application architecture
+
+The accepted repository structure, package boundaries, dependency direction,
+and frontend organization are documented in
+[docs/architecture.md](docs/architecture.md).
