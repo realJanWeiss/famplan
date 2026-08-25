@@ -23,7 +23,7 @@ The MCP server uses the endpoint /mcp. The REST API uses the endpoint /api.
 The MCP server and the REST API should share as much code as possible but especially the service layer for interacting with the database.
 The database should be SQLite.
 
-The website should be written with TanStack Start (React and TypeScript). No SSR, just SPA.
+The website should be written with Vite, React Compiler, and TypeScript. No SSR, just SPA.
 It should use TanStack Query for interacting with the REST API.
 The SPA build is served by the Go application.
 
