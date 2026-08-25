@@ -2,38 +2,70 @@ package main
 
 import (
 	"context"
-	"log"
+	"errors"
+	"flag"
+	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"famplan/internal/app"
+	"famplan/internal/sqlite"
 )
 
-func getMessage(ctx context.Context, req *mcp.CallToolRequest, input any) (
-	*mcp.CallToolResult, any, error,
-) {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{
-			&mcp.TextContent{Text: "Hello, world!"},
-		},
-	}, nil, nil
+func main() {
+	addr := flag.String("addr", envOr("FAMPLAN_ADDR", ":8080"), "HTTP listen address")
+	dbPath := flag.String("db", envOr("FAMPLAN_DB", "famplan.db"), "SQLite database path")
+	resetDB := flag.Bool("reset-db", envBool("FAMPLAN_RESET_DB"), "destructively recreate the current SQLite schema")
+	flag.Parse()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := sqlite.Open(ctx, *dbPath, *resetDB)
+	if err != nil {
+		slog.Error("open database", "error", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+
+	server := &http.Server{
+		Addr:              *addr,
+		Handler:           app.NewHandler(db),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	serverErr := make(chan error, 1)
+	go func() {
+		slog.Info("Famplan listening", "addr", *addr, "database", *dbPath)
+		serverErr <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErr:
+		if !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("HTTP server stopped", "error", err)
+			os.Exit(1)
+		}
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			slog.Error("shutdown HTTP server", "error", err)
+			os.Exit(1)
+		}
+	}
 }
 
-func main() {
-	server := mcp.NewServer(&mcp.Implementation{
-		Name:    "famplan",
-		Version: "1.0.0",
-	}, nil)
+func envOr(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
+}
 
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "get_message",
-		Description: "Get a message",
-	}, getMessage)
-
-	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
-		return server
-	}, &mcp.StreamableHTTPOptions{Stateless: true})
-
-	addr := ":8080"
-	log.Printf("MCP remote server listening on http://localhost%s", addr)
-	log.Fatal(http.ListenAndServe(addr, handler))
+func envBool(name string) bool {
+	return os.Getenv(name) == "1" || os.Getenv(name) == "true"
 }

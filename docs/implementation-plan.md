@@ -7,7 +7,7 @@ service, REST, MCP, SPA, and tests. REST and MCP share the service layer.
 MVP database policy: one current SQLite schema; recreate the database on schema
 changes. Defer versioned migrations until all MVP items are complete.
 
-- [ ] **0. Walking skeleton** — Go app, `cmd/famplan`, SQLite reset, `/api`,
+- [x] **0. Walking skeleton** — Go app, `cmd/famplan`, SQLite reset, `/api`,
   `/mcp`, embedded SPA, health/ping. **E2E:** one binary serves the SPA;
   `/api/health` and MCP ping succeed.
 
