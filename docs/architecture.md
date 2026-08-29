@@ -105,7 +105,7 @@ authentication failures into its own protocol.
 
 ### Web application
 
-The TanStack Start application lives under `web` and is configured as a
+The React application uses TanStack Router, lives under `web`, and is configured as a
 client-rendered SPA. Its source is organized as follows:
 
 - `src/routes` contains TanStack's file-based routes;
@@ -130,6 +130,8 @@ install --frozen-lockfile` in `web` once before using the build script.
 
 The Go HTTP router gives `/api` and `/mcp` precedence, serves existing static
 assets, and falls back to the generated SPA shell for other browser routes.
+
+Styling is done with CSS modules and a global CSS stylesheet. CSS variables are used for tokenized theming.
 
 ### Target folder structure
 
