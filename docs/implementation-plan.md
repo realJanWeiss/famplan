@@ -11,7 +11,7 @@ changes. Defer versioned migrations until all MVP items are complete.
   `/mcp`, embedded SPA, health/ping. **E2E:** one binary serves the SPA;
   `/api/health` and MCP ping succeed.
 
-- [ ] **1. Auth + household** — users, households, memberships, Argon2id,
+- [x] **1. Auth + household** — users, households, memberships, Argon2id,
   JWT, login, `/me`, middleware, two-user fixtures. **E2E:** both users log
   in; invalid tokens fail; household isolation and authenticated MCP work.
 

@@ -4,6 +4,7 @@ go 1.27.0
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.7.0
+	golang.org/x/crypto v0.41.0
 	modernc.org/sqlite v1.57.0
 )
 

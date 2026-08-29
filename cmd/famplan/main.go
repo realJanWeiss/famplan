@@ -30,10 +30,23 @@ func main() {
 		os.Exit(1)
 	}
 	defer db.Close()
+	if err := sqlite.Seed(ctx, db); err != nil {
+		slog.Error("seed database", "error", err)
+		os.Exit(1)
+	}
+
+	handler, err := app.NewHandlerWithConfig(db, app.Config{
+		JWTSecret: envOr("FAMPLAN_JWT_SECRET", app.DefaultJWTSecret),
+		JWTTTL:    24 * time.Hour,
+	})
+	if err != nil {
+		slog.Error("configure application", "error", err)
+		os.Exit(1)
+	}
 
 	server := &http.Server{
 		Addr:              *addr,
-		Handler:           app.NewHandler(db),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

@@ -10,10 +10,11 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-//go:embed schema.sql
+//go:embed schema.sql seed.sql
 var schema embed.FS
 
 const schemaFile = "schema.sql"
+const seedFile = "seed.sql"
 
 // Open opens the application database and ensures the current schema exists.
 // When reset is true, all application data is removed before the schema is
@@ -58,6 +59,27 @@ func EnsureSchema(ctx context.Context, db *sql.DB) error {
 	}
 	if _, err := db.ExecContext(ctx, string(contents)); err != nil {
 		return fmt.Errorf("create sqlite schema: %w", err)
+	}
+	return nil
+}
+
+// Seed inserts the built-in development household and its members. It is safe
+// to call after every application startup because the script is idempotent.
+func Seed(ctx context.Context, db *sql.DB) error {
+	contents, err := schema.ReadFile(seedFile)
+	if err != nil {
+		return fmt.Errorf("read embedded seed: %w", err)
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin sqlite seed: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, string(contents)); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("run sqlite seed: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit sqlite seed: %w", err)
 	}
 	return nil
 }

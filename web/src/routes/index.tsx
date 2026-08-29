@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { LoginOrSession } from '../features/auth/session'
 import { useHealth } from '../features/system/health'
 
 export const Route = createFileRoute('/')({
@@ -17,6 +18,8 @@ export const Route = createFileRoute('/')({
                         {health.isSuccess ? 'Ready' : 'Connecting'}
                     </span>
                 </header>
+
+                <LoginOrSession />
 
                 <section className="welcome-card" aria-labelledby="welcome-heading">
                     <p className="card-kicker">Your household, in sync</p>

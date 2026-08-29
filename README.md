@@ -14,6 +14,16 @@ Start the backend:
 go run ./cmd/famplan
 ```
 
+Set `FAMPLAN_JWT_SECRET` to a private, stable secret for deployments. If it is
+not set, local development uses a built-in development secret.
+
+On startup, the app creates an idempotent development household with these
+accounts:
+
+- `jan` / `jan-password`
+- `lena` / `lena-password`
+- `mathilda` / `mathilda-password`
+
 In another terminal, start the frontend:
 
 ```sh
