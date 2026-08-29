@@ -118,9 +118,15 @@ Route files should primarily compose feature code. Substantial UI and data
 access logic belongs to the corresponding feature directory.
 
 The production web build is written to `internal/webui/dist` and embedded in
-the Go binary by `internal/webui/embed.go`. Generated build files are not
-committed, apart from any placeholder required for Go embedding. In development,
-the frontend development server may proxy `/api` and `/mcp` to the Go server.
+the Go binary. The `web` application is the only source of HTML; `dist` and the
+temporary Go embed source are generated build artifacts and are not committed.
+In development, the frontend development server may proxy `/api` and `/mcp`
+to the Go server.
+
+Production binaries must be built with `scripts/build.sh`, which runs the
+frontend build, generates the temporary Go embed source, and then compiles Go.
+It fails if the generated SPA entrypoint or assets are missing. Run `pnpm
+install --frozen-lockfile` in `web` once before using the build script.
 
 The Go HTTP router gives `/api` and `/mcp` precedence, serves existing static
 assets, and falls back to the generated SPA shell for other browser routes.

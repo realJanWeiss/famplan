@@ -12,7 +12,7 @@ import (
 	"famplan/internal/sqlite"
 )
 
-func TestHandlerServesHealthAndEmbeddedSPA(t *testing.T) {
+func TestHandlerServesHealth(t *testing.T) {
 	db, err := sqlite.Open(context.Background(), "file:famplan-app-test?mode=memory&cache=shared", true)
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
@@ -35,22 +35,6 @@ func TestHandlerServesHealthAndEmbeddedSPA(t *testing.T) {
 	}
 	if health["status"] != "ok" {
 		t.Fatalf("health status = %q, want ok", health["status"])
-	}
-
-	request = httptest.NewRequest(http.MethodGet, "/household/calendar", nil)
-	recorder = httptest.NewRecorder()
-	handler.ServeHTTP(recorder, request)
-	response = recorder.Result()
-	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		t.Fatalf("GET SPA route status = %d, want %d", response.StatusCode, http.StatusOK)
-	}
-	body, err := io.ReadAll(response.Body)
-	if err != nil {
-		t.Fatalf("read SPA response: %v", err)
-	}
-	if !strings.Contains(string(body), "Famplan") {
-		t.Fatalf("SPA response does not contain Famplan")
 	}
 }
 

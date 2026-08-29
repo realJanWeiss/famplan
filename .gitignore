@@ -1,0 +1,4 @@
+/bin/
+/internal/webui/dist/
+/internal/webui/assets_gen.go
+famplan.db
