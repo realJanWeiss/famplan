@@ -1,21 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery } from "@tanstack/react-query";
 
 export type HealthResponse = {
-    status: string
-}
+  status: string;
+};
 
 async function fetchHealth(): Promise<HealthResponse> {
-    const response = await fetch('/api/health')
-    if (!response.ok) {
-        throw new Error(`Health check failed with ${response.status}`)
-    }
-    return response.json() as Promise<HealthResponse>
+  const response = await fetch("/api/health");
+  if (!response.ok) {
+    throw new Error(`Health check failed with ${response.status}`);
+  }
+  return response.json() as Promise<HealthResponse>;
 }
 
 export function useHealth() {
-    return useQuery({
-        queryKey: ['health'],
-        queryFn: fetchHealth,
-        retry: false,
-    })
+  return useQuery({
+    queryKey: ["health"],
+    queryFn: fetchHealth,
+    retry: false,
+  });
 }

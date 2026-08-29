@@ -1,52 +1,53 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { currentUser, login, removeStoredToken, storedToken, storeToken } from '../../api/client'
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { currentUser, login, removeStoredToken, storedToken, storeToken } from "../../api/client";
 
 export function useSession() {
-    const queryClient = useQueryClient()
-    const [token, setToken] = useState<string | null>(() => storedToken())
-    const [loginError, setLoginError] = useState(false)
-    const me = useQuery({
-        queryKey: ['me', token],
-        queryFn: () => currentUser(token!),
-        enabled: token !== null,
-        retry: false,
-    })
-    const loginMutation = useMutation({
-        mutationFn: ({ username, password }: { username: string; password: string }) => login(username, password),
-        onSuccess: (result) => {
-            storeToken(result.token)
-            setToken(result.token)
-            setLoginError(false)
-        },
-        onError: () => setLoginError(true),
-    })
+  const queryClient = useQueryClient();
+  const [token, setToken] = useState<string | null>(() => storedToken());
+  const [loginError, setLoginError] = useState(false);
+  const me = useQuery({
+    queryKey: ["me", token],
+    queryFn: () => currentUser(token!),
+    enabled: token !== null,
+    retry: false,
+  });
+  const loginMutation = useMutation({
+    mutationFn: ({ username, password }: { username: string; password: string }) =>
+      login(username, password),
+    onSuccess: (result) => {
+      storeToken(result.token);
+      setToken(result.token);
+      setLoginError(false);
+    },
+    onError: () => setLoginError(true),
+  });
 
-    function signIn(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        const form = new FormData(event.currentTarget)
-        loginMutation.mutate({
-            username: String(form.get('username') ?? ''),
-            password: String(form.get('password') ?? ''),
-        })
-    }
+  function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    loginMutation.mutate({
+      username: String(form.get("username") ?? ""),
+      password: String(form.get("password") ?? ""),
+    });
+  }
 
-    function signOut() {
-        removeStoredToken()
-        setToken(null)
-        queryClient.removeQueries({ queryKey: ['me'] })
-    }
+  function signOut() {
+    removeStoredToken();
+    setToken(null);
+    queryClient.removeQueries({ queryKey: ["me"] });
+  }
 
-    return {
-        token,
-        user: me.data?.user,
-        household: me.data?.household,
-        membership: me.data?.membership,
-        loading: loginMutation.isPending || me.isFetching,
-        loginError,
-        needsLogin: token === null || me.isError,
-        signIn,
-        signOut,
-    }
+  return {
+    token,
+    user: me.data?.user,
+    household: me.data?.household,
+    membership: me.data?.membership,
+    loading: loginMutation.isPending || me.isFetching,
+    loginError,
+    needsLogin: token === null || me.isError,
+    signIn,
+    signOut,
+  };
 }
