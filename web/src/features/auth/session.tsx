@@ -1,5 +1,7 @@
 import type { FormEvent } from "react";
 import type { User } from "../../api/client";
+import { Button } from "../../components/ui/button";
+import { Field } from "../../components/ui/field";
 import { ProductsPanel } from "../products/products";
 import { useSession } from "./use-session";
 
@@ -15,22 +17,22 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
       <p className="card-kicker">Welcome back</p>
       <h2 id="login-heading">Sign in to your household.</h2>
       <form className="login-form" onSubmit={onSubmit}>
-        <label>
-          Username
-          <input name="username" autoComplete="username" required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
+        <Field.Root>
+          <Field.Label>Username</Field.Label>
+          <Field.Control name="username" autoComplete="username" required />
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Password</Field.Label>
+          <Field.Control name="password" type="password" autoComplete="current-password" required />
+        </Field.Root>
         {error && (
           <p className="form-error" role="alert">
             That username or password was not recognised.
           </p>
         )}
-        <button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
-        </button>
+        </Button>
       </form>
     </section>
   );
@@ -56,9 +58,9 @@ export function SessionCard({ user, household, role, onSignOut }: HouseholdCardP
           {household.timezone} · {role ?? "member"}
         </p>
       </div>
-      <button className="button-secondary" type="button" onClick={onSignOut}>
+      <Button variant="secondary" type="button" onClick={onSignOut}>
         Sign out
-      </button>
+      </Button>
     </section>
   );
 }

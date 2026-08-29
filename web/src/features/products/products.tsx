@@ -8,6 +8,8 @@ import {
   updateProduct,
   type Product,
 } from "../../api/client";
+import { Button } from "../../components/ui/button";
+import { Field } from "../../components/ui/field";
 
 type ProductsPanelProps = {
   token: string;
@@ -76,52 +78,55 @@ export function ProductsPanel({ token }: ProductsPanelProps) {
           <p className="card-kicker">Household pantry</p>
           <h2 id="products-heading">Products</h2>
         </div>
-        <label className="archive-toggle">
-          <input
+        <Field.Root variant="inline">
+          <Field.Control
             type="checkbox"
             checked={showArchived}
             onChange={(event) => setShowArchived(event.currentTarget.checked)}
           />
-          Show archived
-        </label>
+          <Field.Label>Show archived</Field.Label>
+        </Field.Root>
       </div>
 
       <form className="product-form" onSubmit={submit}>
-        <label>
-          Product name
-          <input
+        <Field.Root>
+          <Field.Label>Product name</Field.Label>
+          <Field.Control
             value={name}
-            onChange={(event) => setName(event.currentTarget.value)}
+            onValueChange={setName}
             placeholder="e.g. Olive oil"
             required
           />
-        </label>
-        <label>
-          Default unit
-          <select
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Default unit</Field.Label>
+          <Field.Control
+            render={
+              <select>
+                <option value="">No default</option>
+                {units.map((unit) => (
+                  <option key={unit.code} value={unit.code}>
+                    {unit.name} ({unit.symbol})
+                  </option>
+                ))}
+              </select>
+            }
             value={defaultUnitCode}
-            onChange={(event) => setDefaultUnitCode(event.currentTarget.value)}
-          >
-            <option value="">No default</option>
-            {units.map((unit) => (
-              <option key={unit.code} value={unit.code}>
-                {unit.name} ({unit.symbol})
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={setDefaultUnitCode}
+          />
+        </Field.Root>
         <div className="product-form__actions">
-          <button type="submit" disabled={productMutation.isPending}>
+          <Button type="submit" disabled={productMutation.isPending}>
             {productMutation.isPending
               ? "Saving…"
               : editingProductID === null
                 ? "Add product"
                 : "Save product"}
-          </button>
+          </Button>
           {editingProductID !== null && (
-            <button className="button-secondary" type="button" onClick={resetForm}>
+            <Button variant="secondary" type="button" onClick={resetForm}>
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -146,31 +151,31 @@ export function ProductsPanel({ token }: ProductsPanelProps) {
                 <strong>{item.name}</strong>
                 <span className="product-row__meta">
                   {item.default_unit_code
-                    ? units.find((unit) => unit.code === item.default_unit_code)?.symbol ??
-                      item.default_unit_code
+                    ? (units.find((unit) => unit.code === item.default_unit_code)?.symbol ??
+                      item.default_unit_code)
                     : "No default unit"}
                   {item.archived_at && <span className="archived-badge">Archived</span>}
                 </span>
               </div>
               <div className="product-row__actions">
-                <button
-                  className="button-secondary"
+                <Button
+                  variant="secondary"
                   type="button"
                   aria-label={`Edit ${item.name}`}
                   onClick={() => editProduct(item)}
                 >
                   Edit
-                </button>
+                </Button>
                 {!item.archived_at && (
-                  <button
-                    className="button-secondary button-danger"
+                  <Button
+                    variant="danger"
                     type="button"
                     aria-label={`Archive ${item.name}`}
                     disabled={archiveMutation.isPending}
                     onClick={() => archiveMutation.mutate(item.id)}
                   >
                     Archive
-                  </button>
+                  </Button>
                 )}
               </div>
             </li>

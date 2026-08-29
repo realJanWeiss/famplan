@@ -18,6 +18,7 @@
 }
 
 body {
+  position: relative;
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
@@ -28,6 +29,10 @@ body {
 button,
 a {
   font: inherit;
+}
+
+#root {
+  isolation: isolate;
 }
 
 .app-shell {
@@ -160,16 +165,6 @@ h1 {
   letter-spacing: -0.04em;
 }
 
-.archive-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: #68766e;
-  font-size: 0.84rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
 .product-form {
   display: grid;
   grid-template-columns: minmax(12rem, 1.4fr) minmax(10rem, 0.8fr) auto;
@@ -179,62 +174,11 @@ h1 {
   border-bottom: 1px solid #edf1ea;
 }
 
-.product-form label {
-  display: grid;
-  gap: 0.35rem;
-  color: #53645a;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.product-form input,
-.product-form select {
-  width: 100%;
-  min-height: 2.55rem;
-  padding: 0.62rem 0.75rem;
-  border: 1px solid #d7e3d1;
-  border-radius: 0.65rem;
-  color: #27322d;
-  background: #fbfcfa;
-}
-
 .product-form__actions,
 .product-row__actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.product-form button,
-.product-row button {
-  min-height: 2.55rem;
-  padding: 0.62rem 0.9rem;
-  border: 0;
-  border-radius: 0.65rem;
-  color: #fff;
-  background: #4d7c59;
-  cursor: pointer;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.product-form button:disabled,
-.product-row button:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
-.product-form .button-secondary,
-.product-row .button-secondary {
-  border: 1px solid #d7e3d1;
-  color: #53645a;
-  background: transparent;
-}
-
-.product-form .button-danger,
-.product-row .button-danger {
-  border-color: #edd8d2;
-  color: #a24f42;
 }
 
 .product-error {
@@ -297,46 +241,6 @@ h1 {
   align-items: end;
   gap: 0.75rem;
   min-width: min(100%, 34rem);
-}
-
-.login-form label {
-  display: grid;
-  gap: 0.35rem;
-  color: #53645a;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.login-form input {
-  width: 100%;
-  padding: 0.7rem 0.75rem;
-  border: 1px solid #d7e3d1;
-  border-radius: 0.65rem;
-  color: #27322d;
-  background: #fbfcfa;
-}
-
-.login-form button,
-.button-secondary {
-  padding: 0.7rem 1rem;
-  border: 0;
-  border-radius: 0.65rem;
-  color: #fff;
-  background: #4d7c59;
-  cursor: pointer;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.login-form button:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
-.button-secondary {
-  border: 1px solid #d7e3d1;
-  color: #53645a;
-  background: transparent;
 }
 
 .form-error {

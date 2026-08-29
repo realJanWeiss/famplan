@@ -1,0 +1,78 @@
+.field {
+  display: grid;
+  gap: 0.35rem;
+  color: #53645a;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.label {
+  color: inherit;
+}
+
+.control {
+  width: 100%;
+  min-height: 2.55rem;
+  padding: 0.62rem 0.75rem;
+  border: 1px solid #d7e3d1;
+  border-radius: 0.65rem;
+  color: #27322d;
+  background: #fbfcfa;
+  font: inherit;
+  font-weight: 400;
+}
+
+.control:not(:disabled):focus-visible {
+  outline: 2px solid #4d7c59;
+  outline-offset: 2px;
+}
+
+.control[data-invalid] {
+  border-color: #a24f42;
+}
+
+.control[data-disabled],
+.control:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.description,
+.error {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.description {
+  color: #68766e;
+}
+
+.error {
+  color: #a24f42;
+  font-weight: 600;
+}
+
+.item {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #68766e;
+  font-size: 0.84rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.inline .control {
+  width: auto;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
