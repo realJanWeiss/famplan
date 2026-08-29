@@ -1,8 +1,7 @@
 import type { FormEvent } from "react";
-import type { User } from "../../api/client";
+import { Navigate } from "@tanstack/react-router";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
-import { ProductsPanel } from "../products/products";
 import { useSession } from "./use-session";
 
 type LoginCardProps = {
@@ -38,35 +37,16 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
   );
 }
 
-type HouseholdCardProps = {
-  user?: User;
-  household?: { name: string; timezone: string };
-  role?: string;
-  onSignOut: () => void;
-};
-
-export function SessionCard({ user, household, role, onSignOut }: HouseholdCardProps) {
-  if (!user || !household) {
-    return null;
-  }
-  return (
-    <section className="session-card" aria-labelledby="household-heading">
-      <div>
-        <p className="card-kicker">Signed in as {user.display_name}</p>
-        <h2 id="household-heading">{household.name}</h2>
-        <p>
-          {household.timezone} · {role ?? "member"}
-        </p>
-      </div>
-      <Button variant="secondary" type="button" onClick={onSignOut}>
-        Sign out
-      </Button>
-    </section>
-  );
-}
-
 export function LoginOrSession() {
   const session = useSession();
+  if (session.checkingSession) {
+    return (
+      <section className="session-loading" aria-live="polite">
+        <span className="session-loading__dot" aria-hidden="true" />
+        <span>Checking your household session…</span>
+      </section>
+    );
+  }
   if (session.needsLogin) {
     return (
       <LoginCard
@@ -76,15 +56,5 @@ export function LoginOrSession() {
       />
     );
   }
-  return (
-    <>
-      <SessionCard
-        user={session.user}
-        household={session.household}
-        role={session.membership?.role}
-        onSignOut={session.signOut}
-      />
-      <ProductsPanel token={session.token!} />
-    </>
-  );
+  return <Navigate to="/app" replace />;
 }

@@ -44,7 +44,12 @@ export function useSession() {
     user: me.data?.user,
     household: me.data?.household,
     membership: me.data?.membership,
-    loading: loginMutation.isPending || me.isFetching,
+    // Keep the authenticated app mounted during background refetches. A child
+    // route also observes this query, so unmounting it while `isFetching` is
+    // true would cause it to remount and trigger another stale-query fetch.
+    loading: loginMutation.isPending || me.isPending,
+    checkingSession: token !== null && me.isPending,
+    authenticated: me.data !== undefined,
     loginError,
     needsLogin: token === null || me.isError,
     signIn,
