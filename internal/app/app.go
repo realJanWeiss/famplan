@@ -8,6 +8,7 @@ import (
 
 	"famplan/internal/auth"
 	"famplan/internal/household"
+	"famplan/internal/product"
 	"famplan/internal/sqlite"
 	mcptransport "famplan/internal/transport/mcp"
 	"famplan/internal/transport/rest"
@@ -51,8 +52,14 @@ func NewHandlerWithConfig(db *sql.DB, config Config) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	api := rest.NewHandlerWithDependencies(rest.Dependencies{DB: db, Auth: authService, Household: householdService})
-	mcp := mcptransport.NewHandlerWithServices(authService, householdService)
+	productService, err := product.NewService(sqlite.NewProductRepository(db))
+	if err != nil {
+		return nil, err
+	}
+	api := rest.NewHandlerWithDependencies(rest.Dependencies{
+		DB: db, Auth: authService, Household: householdService, Product: productService,
+	})
+	mcp := mcptransport.NewHandlerWithServices(authService, householdService, productService)
 	spa := webui.Handler()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -81,8 +81,9 @@ func TestSeedCreatesDevelopmentHouseholdIdempotently(t *testing.T) {
 	}
 	members := countRows(t, db, "SELECT COUNT(*) FROM household_members", "seeded members")
 	households := countRows(t, db, "SELECT COUNT(*) FROM households WHERE name = 'Famplan Family'", "seeded households")
-	if members != 3 || households != 1 {
-		t.Fatalf("seeded members = %d, households = %d; want 3 and 1", members, households)
+	units := countRows(t, db, "SELECT COUNT(*) FROM units", "seeded units")
+	if members != 3 || households != 1 || units != 11 {
+		t.Fatalf("seeded members = %d, households = %d, units = %d; want 3, 1, and 11", members, households, units)
 	}
 	if err := Seed(ctx, db); err != nil {
 		t.Fatalf("second Seed() error = %v", err)

@@ -2,6 +2,19 @@
 -- the application can run them after every startup without changing existing
 -- accounts or memberships.
 
+INSERT OR IGNORE INTO units (code, name, symbol, dimension, base_multiplier) VALUES
+    ('mg', 'Milligram', 'mg', 'mass', 0.001),
+    ('g', 'Gram', 'g', 'mass', 1),
+    ('kg', 'Kilogram', 'kg', 'mass', 1000),
+    ('ml', 'Milliliter', 'ml', 'volume', 1),
+    ('cl', 'Centiliter', 'cl', 'volume', 10),
+    ('l', 'Liter', 'l', 'volume', 1000),
+    ('tsp', 'Teaspoon', 'tsp', 'volume', 5),
+    ('tbsp', 'Tablespoon', 'tbsp', 'volume', 15),
+    ('piece', 'Piece', 'pc', 'count', 1),
+    ('pcs', 'Pieces', 'pcs', 'count', 1),
+    ('dozen', 'Dozen', 'dozen', 'count', 12);
+
 INSERT INTO households (name, timezone, created_at)
 SELECT 'Famplan Family', 'Europe/Vienna', strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE NOT EXISTS (

@@ -15,7 +15,7 @@ changes. Defer versioned migrations until all MVP items are complete.
   JWT, login, `/me`, middleware, two-user fixtures. **E2E:** both users log
   in; invalid tokens fail; household isolation and authenticated MCP work.
 
-- [ ] **2. Units + products** — seeded units; product CRUD, normalization,
+- [x] **2. Units + products** — seeded units; product CRUD, normalization,
   default unit, archive. **E2E:** create via MCP, view/edit/archive in SPA;
   normalized duplicates fail.
 

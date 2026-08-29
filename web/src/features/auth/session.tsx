@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 import type { User } from "../../api/client";
+import { ProductsPanel } from "../products/products";
 import { useSession } from "./use-session";
 
 type LoginCardProps = {
@@ -74,11 +75,14 @@ export function LoginOrSession() {
     );
   }
   return (
-    <SessionCard
-      user={session.user}
-      household={session.household}
-      role={session.membership?.role}
-      onSignOut={session.signOut}
-    />
+    <>
+      <SessionCard
+        user={session.user}
+        household={session.household}
+        role={session.membership?.role}
+        onSignOut={session.signOut}
+      />
+      <ProductsPanel token={session.token!} />
+    </>
   );
 }
