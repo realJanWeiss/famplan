@@ -1,14 +1,6 @@
 package mcptransport
 
-import (
-	"encoding/json"
-	"time"
-
-	"famplan/internal/product"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
-)
-
-var emptyObjectSchema = json.RawMessage(`{"type":"object","additionalProperties":false}`)
+import "encoding/json"
 
 var listProductsSchema = json.RawMessage(`{"type":"object","properties":{"include_archived":{"type":"boolean"}},"additionalProperties":false}`)
 
@@ -45,13 +37,6 @@ type updateProductInput struct {
 	DefaultUnitCode json.RawMessage `json:"default_unit_code"`
 }
 
-func decodeArguments(request *mcp.CallToolRequest, destination any) error {
-	if request == nil || request.Params == nil || len(request.Params.Arguments) == 0 {
-		return nil
-	}
-	return json.Unmarshal(request.Params.Arguments, destination)
-}
-
 func valueOrEmpty(value *string) string {
 	if value == nil {
 		return ""
@@ -71,31 +56,4 @@ func requestedMCPUnitCode(raw json.RawMessage, fallback string) (string, error) 
 		return "", err
 	}
 	return code, nil
-}
-
-type mcpUnit struct {
-	Code           string  `json:"code"`
-	Name           string  `json:"name"`
-	Symbol         string  `json:"symbol"`
-	Dimension      string  `json:"dimension"`
-	BaseMultiplier float64 `json:"base_multiplier"`
-}
-
-type mcpProduct struct {
-	ID              int64      `json:"id"`
-	HouseholdID     int64      `json:"household_id"`
-	Name            string     `json:"name"`
-	NormalizedName  string     `json:"normalized_name"`
-	DefaultUnitCode *string    `json:"default_unit_code"`
-	ArchivedAt      *time.Time `json:"archived_at"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
-}
-
-func mcpProductJSON(item product.Product) mcpProduct {
-	return mcpProduct{
-		ID: item.ID, HouseholdID: item.HouseholdID, Name: item.Name, NormalizedName: item.NormalizedName,
-		DefaultUnitCode: item.DefaultUnitCode, ArchivedAt: item.ArchivedAt,
-		CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
-	}
 }

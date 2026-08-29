@@ -2,7 +2,6 @@ package mcptransport
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -62,9 +61,8 @@ func NewHandlerWithServices(authService *auth.Service, householdService *househo
 }
 
 func registerTools(server *mcp.Server, householdService *household.Service, productService *product.Service) {
-	inputSchema := json.RawMessage(`{"type":"object","additionalProperties":false}`)
-	registerMeTool(server, inputSchema)
-	registerHouseholdTool(server, inputSchema, householdService)
+	registerMeTool(server)
+	registerHouseholdTool(server, householdService)
 	registerListUnitsTool(server, productService)
 	registerListProductsTool(server, productService)
 	registerGetProductTool(server, productService)

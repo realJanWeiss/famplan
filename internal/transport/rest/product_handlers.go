@@ -5,44 +5,26 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
-	"time"
 
 	"famplan/internal/auth"
 	"famplan/internal/product"
 )
-
-type unitResponse struct {
-	Code           string  `json:"code"`
-	Name           string  `json:"name"`
-	Symbol         string  `json:"symbol"`
-	Dimension      string  `json:"dimension"`
-	BaseMultiplier float64 `json:"base_multiplier"`
-}
-
-type productResponse struct {
-	ID              int64      `json:"id"`
-	HouseholdID     int64      `json:"household_id"`
-	Name            string     `json:"name"`
-	NormalizedName  string     `json:"normalized_name"`
-	DefaultUnitCode *string    `json:"default_unit_code"`
-	ArchivedAt      *time.Time `json:"archived_at"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
-}
 
 type productRequest struct {
 	Name            *string         `json:"name"`
 	DefaultUnitCode json.RawMessage `json:"default_unit_code"`
 }
 
-func serveUnits(w http.ResponseWriter, r *http.Request, service *product.Service) {
-	if r.Method != http.MethodGet {
-		methodNotAllowed(w)
-		return
-	}
+func ensureProductService(w http.ResponseWriter, service *product.Service) bool {
 	if service == nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "product service unavailable"})
+		return false
+	}
+	return true
+}
+
+func serveUnits(w http.ResponseWriter, r *http.Request, service *product.Service) {
+	if !ensureProductService(w, service) {
 		return
 	}
 	units, err := service.Units(r.Context())
@@ -50,34 +32,13 @@ func serveUnits(w http.ResponseWriter, r *http.Request, service *product.Service
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "load units failed"})
 		return
 	}
-	response := make([]unitResponse, 0, len(units))
-	for _, unit := range units {
-		response = append(response, unitJSON(unit))
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"units": response})
-}
-
-func serveProducts(w http.ResponseWriter, r *http.Request, service *product.Service) {
-	if service == nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "product service unavailable"})
-		return
-	}
-	identity, ok := auth.IdentityFromContext(r.Context())
-	if !ok {
-		auth.Unauthorized(w)
-		return
-	}
-	switch r.Method {
-	case http.MethodGet:
-		serveProductList(w, r, service, identity)
-	case http.MethodPost:
-		serveProductCreate(w, r, service, identity)
-	default:
-		methodNotAllowed(w)
-	}
+	writeJSON(w, http.StatusOK, map[string]any{"units": units})
 }
 
 func serveProductList(w http.ResponseWriter, r *http.Request, service *product.Service, identity auth.Identity) {
+	if !ensureProductService(w, service) {
+		return
+	}
 	includeArchived := false
 	if raw := r.URL.Query().Get("include_archived"); raw != "" {
 		parsed, err := strconv.ParseBool(raw)
@@ -92,14 +53,13 @@ func serveProductList(w http.ResponseWriter, r *http.Request, service *product.S
 		writeProductError(w, err, "load products failed")
 		return
 	}
-	response := make([]productResponse, 0, len(products))
-	for _, item := range products {
-		response = append(response, productJSON(item))
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"products": response})
+	writeJSON(w, http.StatusOK, map[string]any{"products": products})
 }
 
 func serveProductCreate(w http.ResponseWriter, r *http.Request, service *product.Service, identity auth.Identity) {
+	if !ensureProductService(w, service) {
+		return
+	}
 	var input productRequest
 	if err := decodeJSON(w, r, &input); err != nil || input.Name == nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "name is required"})
@@ -117,85 +77,56 @@ func serveProductCreate(w http.ResponseWriter, r *http.Request, service *product
 		writeProductError(w, err, "create product failed")
 		return
 	}
-	writeJSON(w, http.StatusCreated, productJSON(created))
+	writeJSON(w, http.StatusCreated, created)
 }
 
-func serveProduct(w http.ResponseWriter, r *http.Request, service *product.Service) {
-	if service == nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "product service unavailable"})
-		return
-	}
-	identity, ok := auth.IdentityFromContext(r.Context())
-	if !ok {
-		auth.Unauthorized(w)
-		return
-	}
-	productID, archive, ok := parseProductPath(r.URL.Path)
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-	if archive {
-		serveProductArchive(w, r, service, identity.HouseholdID, productID)
-		return
-	}
-	switch r.Method {
-	case http.MethodGet:
-		serveProductGet(w, r, service, identity.HouseholdID, productID)
-	case http.MethodPut, http.MethodPatch:
-		serveProductUpdate(w, r, service, identity.HouseholdID, productID)
-	case http.MethodDelete:
-		serveProductDelete(w, r, service, identity.HouseholdID, productID)
-	default:
-		methodNotAllowed(w)
-	}
-}
-
-func parseProductPath(path string) (int64, bool, bool) {
-	parts := strings.Split(strings.TrimPrefix(path, "/products/"), "/")
-	if len(parts) == 0 || parts[0] == "" {
-		return 0, false, false
-	}
-	productID, err := strconv.ParseInt(parts[0], 10, 64)
+func parseProductID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	productID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || productID <= 0 {
-		return 0, false, false
+		http.NotFound(w, r)
+		return 0, false
 	}
-	switch len(parts) {
-	case 1:
-		return productID, false, true
-	case 2:
-		return productID, parts[1] == "archive", parts[1] == "archive"
-	default:
-		return 0, false, false
-	}
+	return productID, true
 }
 
-func serveProductArchive(w http.ResponseWriter, r *http.Request, service *product.Service, householdID, productID int64) {
-	if r.Method != http.MethodPost {
-		methodNotAllowed(w)
+func serveProductArchive(w http.ResponseWriter, r *http.Request, service *product.Service, identity auth.Identity) {
+	if !ensureProductService(w, service) {
 		return
 	}
-	archived, err := service.Archive(r.Context(), householdID, productID)
+	productID, ok := parseProductID(w, r)
+	if !ok {
+		return
+	}
+	archived, err := service.Archive(r.Context(), identity.HouseholdID, productID)
 	if err != nil {
 		writeProductError(w, err, "archive product failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, productJSON(archived))
+	writeJSON(w, http.StatusOK, archived)
 }
 
-func serveProductGet(w http.ResponseWriter, r *http.Request, service *product.Service, householdID, productID int64) {
-	result, err := service.Get(r.Context(), householdID, productID)
+func serveProductGet(w http.ResponseWriter, r *http.Request, service *product.Service, identity auth.Identity) {
+	if !ensureProductService(w, service) {
+		return
+	}
+	productID, ok := parseProductID(w, r)
+	if !ok {
+		return
+	}
+	result, err := service.Get(r.Context(), identity.HouseholdID, productID)
 	if err != nil {
 		writeProductError(w, err, "load product failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, productJSON(result))
+	writeJSON(w, http.StatusOK, result)
 }
 
-func serveProductUpdate(w http.ResponseWriter, r *http.Request, service *product.Service, householdID, productID int64) {
-	current, err := service.Get(r.Context(), householdID, productID)
-	if err != nil {
-		writeProductError(w, err, "load product failed")
+func serveProductUpdate(w http.ResponseWriter, r *http.Request, service *product.Service, identity auth.Identity) {
+	if !ensureProductService(w, service) {
+		return
+	}
+	productID, ok := parseProductID(w, r)
+	if !ok {
 		return
 	}
 	var input productRequest
@@ -203,31 +134,30 @@ func serveProductUpdate(w http.ResponseWriter, r *http.Request, service *product
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
-	name := current.Name
-	if input.Name != nil {
-		name = *input.Name
-	}
-	currentUnit := ""
-	if current.DefaultUnitCode != nil {
-		currentUnit = *current.DefaultUnitCode
-	}
-	defaultUnitCode, err := requestedUnitCode(input.DefaultUnitCode, currentUnit)
+	defaultUnitCode, err := requestedUnitCode(input.DefaultUnitCode, "")
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "default_unit_code must be a string or null"})
 		return
 	}
-	updated, err := service.Update(r.Context(), householdID, productID, product.ProductInput{
-		Name: name, DefaultUnitCode: defaultUnitCode,
+	updated, err := service.UpdatePatch(r.Context(), identity.HouseholdID, productID, product.ProductPatch{
+		Name: input.Name, DefaultUnitCode: defaultUnitCode, DefaultUnitCodeSet: len(input.DefaultUnitCode) > 0,
 	})
 	if err != nil {
 		writeProductError(w, err, "update product failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, productJSON(updated))
+	writeJSON(w, http.StatusOK, updated)
 }
 
-func serveProductDelete(w http.ResponseWriter, r *http.Request, service *product.Service, householdID, productID int64) {
-	if _, err := service.Archive(r.Context(), householdID, productID); err != nil {
+func serveProductDelete(w http.ResponseWriter, r *http.Request, service *product.Service, identity auth.Identity) {
+	if !ensureProductService(w, service) {
+		return
+	}
+	productID, ok := parseProductID(w, r)
+	if !ok {
+		return
+	}
+	if _, err := service.Archive(r.Context(), identity.HouseholdID, productID); err != nil {
 		writeProductError(w, err, "archive product failed")
 		return
 	}
@@ -258,20 +188,5 @@ func writeProductError(w http.ResponseWriter, err error, internalMessage string)
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "product not found"})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": internalMessage})
-	}
-}
-
-func unitJSON(unit product.Unit) unitResponse {
-	return unitResponse{
-		Code: unit.Code, Name: unit.Name, Symbol: unit.Symbol, Dimension: unit.Dimension,
-		BaseMultiplier: unit.BaseMultiplier,
-	}
-}
-
-func productJSON(item product.Product) productResponse {
-	return productResponse{
-		ID: item.ID, HouseholdID: item.HouseholdID, Name: item.Name, NormalizedName: item.NormalizedName,
-		DefaultUnitCode: item.DefaultUnitCode, ArchivedAt: item.ArchivedAt,
-		CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
 	}
 }

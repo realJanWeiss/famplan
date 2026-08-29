@@ -24,8 +24,3 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
 }
-
-func methodNotAllowed(w http.ResponseWriter) {
-	w.Header().Set("Allow", "GET, POST, PUT, PATCH, DELETE")
-	writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-}

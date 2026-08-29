@@ -18,27 +18,35 @@ var (
 )
 
 type Unit struct {
-	Code           string
-	Name           string
-	Symbol         string
-	Dimension      string
-	BaseMultiplier float64
+	Code           string  `json:"code"`
+	Name           string  `json:"name"`
+	Symbol         string  `json:"symbol"`
+	Dimension      string  `json:"dimension"`
+	BaseMultiplier float64 `json:"base_multiplier"`
 }
 
 type Product struct {
-	ID              int64
-	HouseholdID     int64
-	Name            string
-	NormalizedName  string
-	DefaultUnitCode *string
-	ArchivedAt      *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID              int64      `json:"id"`
+	HouseholdID     int64      `json:"household_id"`
+	Name            string     `json:"name"`
+	NormalizedName  string     `json:"normalized_name"`
+	DefaultUnitCode *string    `json:"default_unit_code"`
+	ArchivedAt      *time.Time `json:"archived_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 type ProductInput struct {
 	Name            string
 	DefaultUnitCode string
+}
+
+// ProductPatch represents the fields accepted by an update. The boolean is
+// needed because null clears the unit while an omitted field retains it.
+type ProductPatch struct {
+	Name               *string
+	DefaultUnitCode    string
+	DefaultUnitCodeSet bool
 }
 
 type Repository interface {
@@ -128,22 +136,54 @@ func (s *Service) Create(ctx context.Context, householdID int64, input ProductIn
 	return result, nil
 }
 
+// Update replaces the product fields supplied by callers that already have a
+// complete ProductInput.
 func (s *Service) Update(ctx context.Context, householdID, productID int64, input ProductInput) (Product, error) {
+	return s.update(ctx, householdID, productID, input.Name, input.DefaultUnitCode)
+}
+
+// UpdatePatch merges an HTTP/MCP patch with the stored product before saving.
+func (s *Service) UpdatePatch(ctx context.Context, householdID, productID int64, patch ProductPatch) (Product, error) {
 	if householdID <= 0 {
 		return Product{}, ErrInvalidHousehold
 	}
 	if productID <= 0 {
 		return Product{}, ErrNotFound
 	}
-	name := cleanName(input.Name)
-	if name == "" {
-		return Product{}, ErrInvalidName
-	}
-	defaultUnitCode, err := s.validateUnit(ctx, input.DefaultUnitCode)
+	current, err := s.Get(ctx, householdID, productID)
 	if err != nil {
 		return Product{}, err
 	}
-	result, err := s.repository.UpdateProduct(ctx, householdID, productID, name, NormalizeName(name), defaultUnitCode, s.now().UTC())
+	name := current.Name
+	if patch.Name != nil {
+		name = *patch.Name
+	}
+	defaultUnitCode := ""
+	if current.DefaultUnitCode != nil {
+		defaultUnitCode = *current.DefaultUnitCode
+	}
+	if patch.DefaultUnitCodeSet {
+		defaultUnitCode = patch.DefaultUnitCode
+	}
+	return s.update(ctx, householdID, productID, name, defaultUnitCode)
+}
+
+func (s *Service) update(ctx context.Context, householdID, productID int64, inputName, inputUnitCode string) (Product, error) {
+	if householdID <= 0 {
+		return Product{}, ErrInvalidHousehold
+	}
+	if productID <= 0 {
+		return Product{}, ErrNotFound
+	}
+	name := cleanName(inputName)
+	if name == "" {
+		return Product{}, ErrInvalidName
+	}
+	validatedUnitCode, err := s.validateUnit(ctx, inputUnitCode)
+	if err != nil {
+		return Product{}, err
+	}
+	result, err := s.repository.UpdateProduct(ctx, householdID, productID, name, NormalizeName(name), validatedUnitCode, s.now().UTC())
 	if errors.Is(err, ErrDuplicate) {
 		return Product{}, ErrDuplicate
 	}
