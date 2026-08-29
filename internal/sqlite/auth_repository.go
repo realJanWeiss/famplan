@@ -70,20 +70,13 @@ func (r *AuthRepository) ListMemberships(ctx context.Context, userID int64) ([]a
 	if err != nil {
 		return nil, fmt.Errorf("query memberships: %w", err)
 	}
-	defer rows.Close()
-
-	var memberships []auth.Membership
-	for rows.Next() {
+	return collectRows(rows, "membership", func(rows *sql.Rows) (auth.Membership, error) {
 		var membership auth.Membership
 		if err := rows.Scan(&membership.ID, &membership.HouseholdID, &membership.UserID, &membership.Role, &membership.HouseholdName, &membership.HouseholdTimezone); err != nil {
-			return nil, fmt.Errorf("scan membership: %w", err)
+			return auth.Membership{}, err
 		}
-		memberships = append(memberships, membership)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate memberships: %w", err)
-	}
-	return memberships, nil
+		return membership, nil
+	})
 }
 
 func (r *AuthRepository) FindMembership(ctx context.Context, userID, householdID int64) (auth.Membership, error) {
@@ -137,20 +130,33 @@ func (r *HouseholdRepository) ListMembers(ctx context.Context, householdID int64
 	if err != nil {
 		return nil, fmt.Errorf("query household members: %w", err)
 	}
-	defer rows.Close()
-
-	var members []household.Member
-	for rows.Next() {
+	return collectRows(rows, "household member", func(rows *sql.Rows) (household.Member, error) {
 		var member household.Member
 		if err := rows.Scan(&member.ID, &member.HouseholdID, &member.UserID, &member.Username, &member.DisplayName, &member.Role); err != nil {
-			return nil, fmt.Errorf("scan household member: %w", err)
+			return household.Member{}, err
 		}
-		members = append(members, member)
+		return member, nil
+	})
+}
+
+func collectRows[T any](rows *sql.Rows, itemName string, scan func(*sql.Rows) (T, error)) (items []T, err error) {
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil && err == nil {
+			err = fmt.Errorf("close %s rows: %w", itemName, closeErr)
+		}
+	}()
+
+	for rows.Next() {
+		item, scanErr := scan(rows)
+		if scanErr != nil {
+			return nil, fmt.Errorf("scan %s: %w", itemName, scanErr)
+		}
+		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate household members: %w", err)
+		return nil, fmt.Errorf("iterate %s rows: %w", itemName, err)
 	}
-	return members, nil
+	return items, nil
 }
 
 func parseTimestamp(value string) (time.Time, error) {

@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	"famplan/internal/auth"
@@ -13,7 +14,11 @@ func TestOpenCreatesAndResetsCurrentSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open() error = %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 
 	if _, err := db.ExecContext(ctx, `
 		INSERT INTO households (name, timezone, created_at)
@@ -62,37 +67,48 @@ func TestSeedCreatesDevelopmentHouseholdIdempotently(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open() error = %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 
 	if err := Seed(ctx, db); err != nil {
 		t.Fatalf("Seed() error = %v", err)
 	}
 	for _, username := range []string{"jan", "lena", "mathilda"} {
-		var passwordHash string
-		if err := db.QueryRowContext(ctx, "SELECT password_hash FROM users WHERE username = ?", username).Scan(&passwordHash); err != nil {
-			t.Fatalf("find seeded user %s: %v", username, err)
-		}
-		if !auth.DefaultArgon2idPasswordHasher.Verify(username+"-password", passwordHash) {
-			t.Fatalf("seeded password for %s did not verify", username)
-		}
+		assertSeededUser(t, db, username)
 	}
-	var members, households int
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM household_members").Scan(&members); err != nil {
-		t.Fatalf("count seeded members: %v", err)
-	}
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM households WHERE name = 'Famplan Family'").Scan(&households); err != nil {
-		t.Fatalf("count seeded households: %v", err)
-	}
+	members := countRows(t, db, "SELECT COUNT(*) FROM household_members", "seeded members")
+	households := countRows(t, db, "SELECT COUNT(*) FROM households WHERE name = 'Famplan Family'", "seeded households")
 	if members != 3 || households != 1 {
 		t.Fatalf("seeded members = %d, households = %d; want 3 and 1", members, households)
 	}
 	if err := Seed(ctx, db); err != nil {
 		t.Fatalf("second Seed() error = %v", err)
 	}
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM household_members").Scan(&members); err != nil {
-		t.Fatalf("count members after second seed: %v", err)
-	}
+	members = countRows(t, db, "SELECT COUNT(*) FROM household_members", "members after second seed")
 	if members != 3 {
 		t.Fatalf("members after second seed = %d, want 3", members)
 	}
+}
+
+func assertSeededUser(t *testing.T, db *sql.DB, username string) {
+	t.Helper()
+	var passwordHash string
+	if err := db.QueryRow("SELECT password_hash FROM users WHERE username = ?", username).Scan(&passwordHash); err != nil {
+		t.Fatalf("find seeded user %s: %v", username, err)
+	}
+	if !auth.DefaultArgon2idPasswordHasher.Verify(username+"-password", passwordHash) {
+		t.Fatalf("seeded password for %s did not verify", username)
+	}
+}
+
+func countRows(t *testing.T, db *sql.DB, query, label string) int {
+	t.Helper()
+	var count int
+	if err := db.QueryRow(query).Scan(&count); err != nil {
+		t.Fatalf("count %s: %v", label, err)
+	}
+	return count
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -34,18 +35,15 @@ func Open(ctx context.Context, path string, reset bool) (*sql.DB, error) {
 	db.SetMaxIdleConns(1)
 
 	if err := configure(ctx, db); err != nil {
-		db.Close()
-		return nil, err
+		return nil, closeDatabaseWithError(db, err)
 	}
 
 	if reset {
 		if err := Reset(ctx, db); err != nil {
-			db.Close()
-			return nil, err
+			return nil, closeDatabaseWithError(db, err)
 		}
 	} else if err := EnsureSchema(ctx, db); err != nil {
-		db.Close()
-		return nil, err
+		return nil, closeDatabaseWithError(db, err)
 	}
 
 	return db, nil
@@ -75,8 +73,7 @@ func Seed(ctx context.Context, db *sql.DB) error {
 		return fmt.Errorf("begin sqlite seed: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, string(contents)); err != nil {
-		_ = tx.Rollback()
-		return fmt.Errorf("run sqlite seed: %w", err)
+		return fmt.Errorf("run sqlite seed: %w", rollbackWithError(tx, err))
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit sqlite seed: %w", err)
@@ -112,19 +109,16 @@ func Reset(ctx context.Context, db *sql.DB) error {
 		"households",
 	} {
 		if _, err := tx.ExecContext(ctx, "DROP TABLE IF EXISTS "+table); err != nil {
-			tx.Rollback()
-			return fmt.Errorf("drop sqlite table %s: %w", table, err)
+			return fmt.Errorf("drop sqlite table %s: %w", table, rollbackWithError(tx, err))
 		}
 	}
 
 	contents, err := schema.ReadFile(schemaFile)
 	if err != nil {
-		tx.Rollback()
-		return fmt.Errorf("read embedded schema: %w", err)
+		return fmt.Errorf("read embedded schema: %w", rollbackWithError(tx, err))
 	}
 	if _, err := tx.ExecContext(ctx, string(contents)); err != nil {
-		tx.Rollback()
-		return fmt.Errorf("recreate sqlite schema: %w", err)
+		return fmt.Errorf("recreate sqlite schema: %w", rollbackWithError(tx, err))
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit sqlite reset: %w", err)
@@ -142,4 +136,18 @@ func configure(ctx context.Context, db *sql.DB) error {
 		}
 	}
 	return nil
+}
+
+func closeDatabaseWithError(db *sql.DB, cause error) error {
+	if err := db.Close(); err != nil {
+		return errors.Join(cause, fmt.Errorf("close sqlite database: %w", err))
+	}
+	return cause
+}
+
+func rollbackWithError(tx *sql.Tx, cause error) error {
+	if err := tx.Rollback(); err != nil {
+		return errors.Join(cause, fmt.Errorf("rollback sqlite transaction: %w", err))
+	}
+	return cause
 }

@@ -19,7 +19,11 @@ func TestHandlerServesHealth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 
 	handler := NewHandler(db)
 
@@ -27,7 +31,11 @@ func TestHandlerServesHealth(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 	response := recorder.Result()
-	defer response.Body.Close()
+	defer func(body io.ReadCloser) {
+		if err := body.Close(); err != nil {
+			t.Errorf("close health response body: %v", err)
+		}
+	}(response.Body)
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("GET /api/health status = %d, want %d", response.StatusCode, http.StatusOK)
 	}
@@ -45,7 +53,11 @@ func TestHandlerMCPPing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 	seedAuthFixtures(t, db)
 	token := loginToken(t, NewHandler(db), "alice", "alice-password")
 
@@ -66,7 +78,11 @@ func TestHandlerMCPPing(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 	response := recorder.Result()
-	defer response.Body.Close()
+	defer func(body io.ReadCloser) {
+		if err := body.Close(); err != nil {
+			t.Errorf("close MCP response body: %v", err)
+		}
+	}(response.Body)
 	if response.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(response.Body)
 		t.Fatalf("POST /mcp ping status = %d, body = %s", response.StatusCode, body)
@@ -88,7 +104,11 @@ func TestHandlerAuthAndHouseholdIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 	seedAuthFixtures(t, db)
 	handler := NewHandler(db)
 
@@ -98,15 +118,22 @@ func TestHandlerAuthAndHouseholdIsolation(t *testing.T) {
 		t.Fatal("two users received the same JWT")
 	}
 
-	alice := getMe(t, handler, aliceToken)
-	if alice.User.Username != "alice" || alice.Household.ID != 1 || alice.Household.Name != "Alice household" {
-		t.Fatalf("Alice /me = %+v", alice)
-	}
-	bob := getMe(t, handler, bobToken)
-	if bob.User.Username != "bob" || bob.Household.ID != 2 || bob.Household.Name != "Bob household" {
-		t.Fatalf("Bob /me = %+v", bob)
-	}
+	assertIdentity(t, handler, aliceToken, "alice", 1, "Alice household")
+	assertIdentity(t, handler, bobToken, "bob", 2, "Bob household")
+	assertUnauthorized(t, handler)
+	assertHouseholdAccess(t, handler, bobToken, 2)
+}
 
+func assertIdentity(t *testing.T, handler http.Handler, token, username string, householdID int64, householdName string) {
+	t.Helper()
+	identity := getMe(t, handler, token)
+	if identity.User.Username != username || identity.Household.ID != householdID || identity.Household.Name != householdName {
+		t.Fatalf("%s /me = %+v", username, identity)
+	}
+}
+
+func assertUnauthorized(t *testing.T, handler http.Handler) {
+	t.Helper()
 	request := httptest.NewRequest(http.MethodGet, "/api/me", nil)
 	request.Header.Set("Authorization", "Bearer not-a-valid-token")
 	recorder := httptest.NewRecorder()
@@ -114,16 +141,25 @@ func TestHandlerAuthAndHouseholdIsolation(t *testing.T) {
 	if recorder.Code != http.StatusUnauthorized {
 		t.Fatalf("invalid token status = %d, want %d", recorder.Code, http.StatusUnauthorized)
 	}
+}
 
-	request = httptest.NewRequest(http.MethodGet, "/api/household", nil)
-	request.Header.Set("Authorization", "Bearer "+bobToken)
-	recorder = httptest.NewRecorder()
+func assertHouseholdAccess(t *testing.T, handler http.Handler, token string, wantID int64) {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, "/api/household", nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
-	var bobHousehold struct {
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("household status = %d, want %d; body=%s", recorder.Code, http.StatusOK, recorder.Body.String())
+	}
+	var household struct {
 		ID int64 `json:"id"`
 	}
-	if recorder.Code != http.StatusOK || json.NewDecoder(recorder.Body).Decode(&bobHousehold) != nil || bobHousehold.ID != 2 {
-		t.Fatalf("Bob household response: status=%d body=%s", recorder.Code, recorder.Body.String())
+	if err := json.NewDecoder(recorder.Body).Decode(&household); err != nil {
+		t.Fatalf("decode household response: %v", err)
+	}
+	if household.ID != wantID {
+		t.Fatalf("household ID = %d, want %d", household.ID, wantID)
 	}
 }
 
@@ -132,7 +168,11 @@ func TestHandlerAuthenticatedMCP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 	seedAuthFixtures(t, db)
 	handler := NewHandler(db)
 	token := loginToken(t, handler, "alice", "alice-password")

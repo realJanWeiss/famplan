@@ -123,46 +123,105 @@ func (h Argon2idPasswordHasher) Verify(password, encoded string) bool {
 	if password == "" {
 		return false
 	}
-	parts := strings.Split(encoded, "$")
-	if len(parts) != 6 || parts[0] != "" || parts[1] != "argon2id" || parts[2] != "v=19" {
+	parts, ok := parseArgon2Hash(encoded)
+	if !ok {
 		return false
 	}
+	memory, iterations, parallelism, ok := parseArgon2Parameters(parts[3])
+	if !ok {
+		return false
+	}
+	salt, ok := decodeBase64(parts[4])
+	if !ok || len(salt) == 0 {
+		return false
+	}
+	expected, ok := decodeBase64(parts[5])
+	if !ok || len(expected) == 0 {
+		return false
+	}
+	actual := argon2.IDKey([]byte(password), salt, iterations, memory, parallelism, uint32(len(expected)))
+	return subtle.ConstantTimeCompare(actual, expected) == 1
+}
+
+func parseArgon2Hash(encoded string) ([]string, bool) {
+	parts := strings.Split(encoded, "$")
+	if len(parts) != 6 {
+		return nil, false
+	}
+	if parts[0] != "" || parts[1] != "argon2id" || parts[2] != "v=19" {
+		return nil, false
+	}
+	return parts, true
+}
+
+func parseArgon2Parameters(encoded string) (uint32, uint32, uint8, bool) {
+	params, ok := parseArgon2ParameterMap(encoded)
+	if !ok {
+		return 0, 0, 0, false
+	}
+	return argon2ParameterValues(params)
+}
+
+func parseArgon2ParameterMap(encoded string) (map[string]uint64, bool) {
 	params := map[string]uint64{}
-	for _, item := range strings.Split(parts[3], ",") {
+	for _, item := range strings.Split(encoded, ",") {
 		pair := strings.SplitN(item, "=", 2)
-		if len(pair) != 2 || pair[0] == "" {
-			return false
+		if len(pair) != 2 {
+			return nil, false
+		}
+		if pair[0] == "" {
+			return nil, false
 		}
 		value, err := strconv.ParseUint(pair[1], 10, 32)
 		if err != nil {
-			return false
+			return nil, false
 		}
 		params[pair[0]] = value
 	}
+	return params, true
+}
+
+func argon2ParameterValues(params map[string]uint64) (uint32, uint32, uint8, bool) {
 	memory, memoryOK := params["m"]
 	iterations, iterationsOK := params["t"]
 	parallelism, parallelismOK := params["p"]
-	if !memoryOK || !iterationsOK || !parallelismOK || memory == 0 || iterations == 0 || parallelism == 0 || memory > 1024*1024 || iterations > 100 || parallelism > 32 {
-		return false
+	if !memoryOK {
+		return 0, 0, 0, false
 	}
+	if !iterationsOK {
+		return 0, 0, 0, false
+	}
+	if !parallelismOK {
+		return 0, 0, 0, false
+	}
+	if memory == 0 {
+		return 0, 0, 0, false
+	}
+	if iterations == 0 {
+		return 0, 0, 0, false
+	}
+	if parallelism == 0 {
+		return 0, 0, 0, false
+	}
+	if memory > 1024*1024 {
+		return 0, 0, 0, false
+	}
+	if iterations > 100 {
+		return 0, 0, 0, false
+	}
+	if parallelism > 32 {
+		return 0, 0, 0, false
+	}
+	return uint32(memory), uint32(iterations), uint8(parallelism), true
+}
 
-	decode := func(value string) ([]byte, error) {
-		decoded, err := base64.RawStdEncoding.DecodeString(value)
-		if err != nil {
-			decoded, err = base64.StdEncoding.DecodeString(value)
-		}
-		return decoded, err
+func decodeBase64(value string) ([]byte, bool) {
+	decoded, err := base64.RawStdEncoding.DecodeString(value)
+	if err == nil {
+		return decoded, true
 	}
-	salt, err := decode(parts[4])
-	if err != nil || len(salt) == 0 {
-		return false
-	}
-	expected, err := decode(parts[5])
-	if err != nil || len(expected) == 0 || memory > uint64(^uint32(0)) || iterations > uint64(^uint32(0)) || parallelism > uint64(^uint8(0)) {
-		return false
-	}
-	actual := argon2.IDKey([]byte(password), salt, uint32(iterations), uint32(memory), uint8(parallelism), uint32(len(expected)))
-	return subtle.ConstantTimeCompare(actual, expected) == 1
+	decoded, err = base64.StdEncoding.DecodeString(value)
+	return decoded, err == nil
 }
 
 type Claims struct {
@@ -236,41 +295,22 @@ func (m *TokenManager) Parse(token string) (Claims, error) {
 	if m == nil || len(m.secret) == 0 {
 		return Claims{}, ErrInvalidToken
 	}
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
+	parts, ok := splitToken(token)
+	if !ok {
 		return Claims{}, ErrInvalidToken
 	}
-	decode := base64.RawURLEncoding.DecodeString
-	headerBytes, err := decode(parts[0])
-	if err != nil {
+	if !validTokenHeader(parts[0]) || !m.validTokenSignature(parts) {
 		return Claims{}, ErrInvalidToken
 	}
-	var header tokenHeader
-	if json.Unmarshal(headerBytes, &header) != nil || header.Algorithm != "HS256" || header.Type != "JWT" {
-		return Claims{}, ErrInvalidToken
-	}
-	providedSignature, err := decode(parts[2])
-	if err != nil {
-		return Claims{}, ErrInvalidToken
-	}
-	mac := hmac.New(sha256.New, m.secret)
-	_, _ = mac.Write([]byte(parts[0] + "." + parts[1]))
-	if !hmac.Equal(providedSignature, mac.Sum(nil)) {
-		return Claims{}, ErrInvalidToken
-	}
-	payloadBytes, err := decode(parts[1])
-	if err != nil {
-		return Claims{}, ErrInvalidToken
-	}
-	var payload tokenPayload
-	if json.Unmarshal(payloadBytes, &payload) != nil || payload.Issuer != m.issuer || payload.UserID <= 0 || payload.MemberID <= 0 || payload.HouseholdID <= 0 || payload.IssuedAt <= 0 || payload.ExpiresAt <= 0 {
-		return Claims{}, ErrInvalidToken
-	}
-	if payload.Subject != strconv.FormatInt(payload.UserID, 10) {
+	payload, ok := parseTokenPayload(parts[1], m.issuer)
+	if !ok {
 		return Claims{}, ErrInvalidToken
 	}
 	now := m.now().Unix()
-	if payload.ExpiresAt <= now || payload.IssuedAt > now+60 {
+	if payload.ExpiresAt <= now {
+		return Claims{}, ErrInvalidToken
+	}
+	if payload.IssuedAt > now+60 {
 		return Claims{}, ErrInvalidToken
 	}
 	return Claims{
@@ -280,6 +320,70 @@ func (m *TokenManager) Parse(token string) (Claims, error) {
 		IssuedAt:    time.Unix(payload.IssuedAt, 0).UTC(),
 		ExpiresAt:   time.Unix(payload.ExpiresAt, 0).UTC(),
 	}, nil
+}
+
+func splitToken(token string) ([]string, bool) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil, false
+	}
+	for _, part := range parts {
+		if part == "" {
+			return nil, false
+		}
+	}
+	return parts, true
+}
+
+func validTokenHeader(encoded string) bool {
+	headerBytes, ok := decodeTokenPart(encoded)
+	if !ok {
+		return false
+	}
+	var header tokenHeader
+	if err := json.Unmarshal(headerBytes, &header); err != nil {
+		return false
+	}
+	if header.Algorithm != "HS256" {
+		return false
+	}
+	return header.Type == "JWT"
+}
+
+func (m *TokenManager) validTokenSignature(parts []string) bool {
+	providedSignature, ok := decodeTokenPart(parts[2])
+	if !ok {
+		return false
+	}
+	mac := hmac.New(sha256.New, m.secret)
+	_, _ = mac.Write([]byte(parts[0] + "." + parts[1]))
+	return hmac.Equal(providedSignature, mac.Sum(nil))
+}
+
+func parseTokenPayload(encoded, issuer string) (tokenPayload, bool) {
+	payloadBytes, ok := decodeTokenPart(encoded)
+	if !ok {
+		return tokenPayload{}, false
+	}
+	var payload tokenPayload
+	if err := json.Unmarshal(payloadBytes, &payload); err != nil {
+		return tokenPayload{}, false
+	}
+	if payload.Issuer != issuer || payload.UserID <= 0 || payload.MemberID <= 0 || payload.HouseholdID <= 0 {
+		return tokenPayload{}, false
+	}
+	if payload.IssuedAt <= 0 || payload.ExpiresAt <= 0 {
+		return tokenPayload{}, false
+	}
+	if payload.Subject != strconv.FormatInt(payload.UserID, 10) {
+		return tokenPayload{}, false
+	}
+	return payload, true
+}
+
+func decodeTokenPart(value string) ([]byte, bool) {
+	decoded, err := base64.RawURLEncoding.DecodeString(value)
+	return decoded, err == nil
 }
 
 func (m *TokenManager) sign(header tokenHeader, payload tokenPayload) (string, error) {

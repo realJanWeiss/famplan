@@ -29,7 +29,11 @@ func main() {
 		slog.Error("open database", "error", err)
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			slog.Error("close database", "error", err)
+		}
+	}()
 	if err := sqlite.Seed(ctx, db); err != nil {
 		slog.Error("seed database", "error", err)
 		os.Exit(1)

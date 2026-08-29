@@ -38,8 +38,7 @@ func newHandler(filesystem fs.FS) http.Handler {
 
 		requested := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		if requested != "" && requested != "." {
-			if file, err := filesystem.Open(requested); err == nil {
-				file.Close()
+			if _, err := fs.Stat(filesystem, requested); err == nil {
 				fileServer.ServeHTTP(w, r)
 				return
 			}
@@ -56,12 +55,4 @@ func serveIndex(w http.ResponseWriter, r *http.Request, filesystem fs.FS) {
 		return
 	}
 	http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(contents))
-}
-
-func mustSubFS(filesystem fs.FS, directory string) fs.FS {
-	subtree, err := fs.Sub(filesystem, directory)
-	if err != nil {
-		panic(err)
-	}
-	return subtree
 }

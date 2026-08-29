@@ -20,7 +20,11 @@ func TestHandlerServesSPAFromProvidedAssets(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 	response := recorder.Result()
-	defer response.Body.Close()
+	defer func(body io.ReadCloser) {
+		if err := body.Close(); err != nil {
+			t.Errorf("close SPA response body: %v", err)
+		}
+	}(response.Body)
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("GET SPA route status = %d, want %d", response.StatusCode, http.StatusOK)
 	}
@@ -36,7 +40,11 @@ func TestHandlerServesSPAFromProvidedAssets(t *testing.T) {
 	recorder = httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 	response = recorder.Result()
-	defer response.Body.Close()
+	defer func(body io.ReadCloser) {
+		if err := body.Close(); err != nil {
+			t.Errorf("close asset response body: %v", err)
+		}
+	}(response.Body)
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("GET asset status = %d, want %d", response.StatusCode, http.StatusOK)
 	}
