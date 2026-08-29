@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS recipe_ingredients (
     optional INTEGER NOT NULL DEFAULT 0 CHECK (optional IN (0, 1)),
     note TEXT,
     UNIQUE (recipe_id, position),
-    CHECK (quantity_value IS NULL OR quantity_value >= 0)
+    CHECK (quantity_value IS NULL OR quantity_value >= 0),
+    CHECK ((quantity_value IS NULL AND unit_code IS NULL) OR (quantity_value IS NOT NULL AND unit_code IS NOT NULL))
 );
 
 CREATE TABLE IF NOT EXISTS recipe_steps (

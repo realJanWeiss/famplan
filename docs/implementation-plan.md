@@ -19,7 +19,7 @@ changes. Defer versioned migrations until all MVP items are complete.
   default unit, archive. **E2E:** create via MCP, view/edit/archive in SPA;
   normalized duplicates fail.
 
-- [ ] **3. Recipes** — recipe CRUD, servings, products, ordered ingredients
+- [x] **3. Recipes** — recipe CRUD, servings, products, ordered ingredients
   and steps, optional/unspecified quantities, member reviews, permanent
   cascade. **E2E:** two members review; edit/delete through SPA and MCP.
 

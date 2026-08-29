@@ -9,6 +9,7 @@ import (
 	"famplan/internal/auth"
 	"famplan/internal/household"
 	"famplan/internal/product"
+	"famplan/internal/recipe"
 	"famplan/internal/sqlite"
 	mcptransport "famplan/internal/transport/mcp"
 	"famplan/internal/transport/rest"
@@ -34,12 +35,7 @@ func NewHandler(db *sql.DB) http.Handler {
 }
 
 func NewHandlerWithConfig(db *sql.DB, config Config) (http.Handler, error) {
-	if config.JWTSecret == "" {
-		config.JWTSecret = DefaultJWTSecret
-	}
-	if config.JWTTTL <= 0 {
-		config.JWTTTL = 24 * time.Hour
-	}
+	config = withConfigDefaults(config)
 	tokens, err := auth.NewTokenManager(config.JWTSecret, config.JWTTTL)
 	if err != nil {
 		return nil, err
@@ -56,10 +52,11 @@ func NewHandlerWithConfig(db *sql.DB, config Config) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	recipeService := newRecipeService(db)
 	api := rest.NewHandlerWithDependencies(rest.Dependencies{
-		DB: db, Auth: authService, Household: householdService, Product: productService,
+		DB: db, Auth: authService, Household: householdService, Product: productService, Recipe: recipeService,
 	})
-	mcp := mcptransport.NewHandlerWithServices(authService, householdService, productService)
+	mcp := mcptransport.NewHandlerWithAllServices(authService, householdService, productService, recipeService)
 	spa := webui.Handler()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,4 +74,22 @@ func NewHandlerWithConfig(db *sql.DB, config Config) (http.Handler, error) {
 			spa.ServeHTTP(w, r)
 		}
 	}), nil
+}
+
+func withConfigDefaults(config Config) Config {
+	if config.JWTSecret == "" {
+		config.JWTSecret = DefaultJWTSecret
+	}
+	if config.JWTTTL <= 0 {
+		config.JWTTTL = 24 * time.Hour
+	}
+	return config
+}
+
+func newRecipeService(db *sql.DB) *recipe.Service {
+	service, err := recipe.NewService(sqlite.NewRecipeRepository(db))
+	if err != nil {
+		panic(err)
+	}
+	return service
 }

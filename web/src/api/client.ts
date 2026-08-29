@@ -50,6 +50,70 @@ export type Product = {
   updated_at: string;
 };
 
+export type RecipeIngredient = {
+  id: number;
+  recipe_id: number;
+  product_id: number;
+  product_name: string;
+  position: number;
+  quantity_value: number | null;
+  unit_code: string | null;
+  optional: boolean;
+  note: string | null;
+};
+
+export type RecipeStep = {
+  id: number;
+  recipe_id: number;
+  position: number;
+  instruction: string;
+};
+
+export type RecipeReview = {
+  id: number;
+  recipe_id: number;
+  member_id: number;
+  member_name: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Recipe = {
+  id: number;
+  household_id: number;
+  name: string;
+  description: string | null;
+  servings: number;
+  created_by_member_id: number | null;
+  ingredients: RecipeIngredient[];
+  steps: RecipeStep[];
+  reviews: RecipeReview[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type RecipeIngredientInput = {
+  product_id: number;
+  quantity_value: number | null;
+  unit_code: string | null;
+  optional: boolean;
+  note: string | null;
+};
+
+export type RecipeStepInput = {
+  instruction: string;
+};
+
+export type RecipeInput = {
+  name: string;
+  description: string | null;
+  servings: number;
+  ingredients: RecipeIngredientInput[];
+  steps: RecipeStepInput[];
+};
+
 const tokenStorageKey = "famplan.jwt";
 
 export function storedToken(): string | null {
@@ -135,4 +199,41 @@ export function updateProduct(
 
 export function archiveProduct(token: string, productID: number) {
   return request<Product>(`/products/${productID}/archive`, { method: "POST" }, token);
+}
+
+export function listRecipes(token: string) {
+  return request<{ recipes: Recipe[] }>("/recipes", {}, token);
+}
+
+export function getRecipe(token: string, recipeID: number) {
+  return request<Recipe>(`/recipes/${recipeID}`, {}, token);
+}
+
+export function createRecipe(token: string, input: RecipeInput) {
+  return request<Recipe>("/recipes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, token);
+}
+
+export function updateRecipe(token: string, recipeID: number, input: Partial<RecipeInput>) {
+  return request<Recipe>(`/recipes/${recipeID}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  }, token);
+}
+
+export function deleteRecipe(token: string, recipeID: number) {
+  return request<void>(`/recipes/${recipeID}`, { method: "DELETE" }, token);
+}
+
+export function reviewRecipe(token: string, recipeID: number, input: { rating: number; comment: string | null }) {
+  return request<RecipeReview>(`/recipes/${recipeID}/reviews`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, token);
+}
+
+export function deleteRecipeReview(token: string, recipeID: number) {
+  return request<void>(`/recipes/${recipeID}/reviews`, { method: "DELETE" }, token);
 }

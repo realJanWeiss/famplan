@@ -7,6 +7,7 @@ import (
 	"famplan/internal/auth"
 	"famplan/internal/household"
 	"famplan/internal/product"
+	"famplan/internal/recipe"
 )
 
 type pinger interface {
@@ -18,6 +19,7 @@ type Dependencies struct {
 	Auth      *auth.Service
 	Household *household.Service
 	Product   *product.Service
+	Recipe    *recipe.Service
 }
 
 // NewHandler retains the health-only constructor for callers that do not need
@@ -39,13 +41,23 @@ func NewHandlerWithDependencies(deps Dependencies) http.Handler {
 	protectedMux.Handle("PATCH /products/{id}", withService(deps.Product, serveProductUpdate))
 	protectedMux.Handle("DELETE /products/{id}", withService(deps.Product, serveProductDelete))
 	protectedMux.Handle("POST /products/{id}/archive", withService(deps.Product, serveProductArchive))
+	protectedMux.Handle("GET /recipes", withService(deps.Recipe, serveRecipeList))
+	protectedMux.Handle("POST /recipes", withService(deps.Recipe, serveRecipeCreate))
+	protectedMux.Handle("GET /recipes/{id}", withService(deps.Recipe, serveRecipeGet))
+	protectedMux.Handle("PUT /recipes/{id}", withService(deps.Recipe, serveRecipeUpdate))
+	protectedMux.Handle("PATCH /recipes/{id}", withService(deps.Recipe, serveRecipeUpdate))
+	protectedMux.Handle("DELETE /recipes/{id}", withService(deps.Recipe, serveRecipeDelete))
+	protectedMux.Handle("POST /recipes/{id}/reviews", withService(deps.Recipe, serveRecipeReview))
+	protectedMux.Handle("PUT /recipes/{id}/reviews", withService(deps.Recipe, serveRecipeReview))
+	protectedMux.Handle("PATCH /recipes/{id}/reviews", withService(deps.Recipe, serveRecipeReview))
+	protectedMux.Handle("DELETE /recipes/{id}/reviews", withService(deps.Recipe, serveRecipeReviewDelete))
 	protected := auth.Require(deps.Auth, protectedMux)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { serveHealth(w, r, deps.DB) })
 	mux.HandleFunc("POST /auth/login", func(w http.ResponseWriter, r *http.Request) { serveLogin(w, r, deps.Auth) })
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) { serveLogin(w, r, deps.Auth) })
-	for _, pattern := range []string{"/me", "/household", "/household/members", "/units", "/products", "/products/"} {
+	for _, pattern := range []string{"/me", "/household", "/household/members", "/units", "/products", "/products/", "/recipes", "/recipes/"} {
 		mux.Handle(pattern, protected)
 	}
 	return mux

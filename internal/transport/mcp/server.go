@@ -9,6 +9,7 @@ import (
 	"famplan/internal/auth"
 	"famplan/internal/household"
 	"famplan/internal/product"
+	"famplan/internal/recipe"
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -20,15 +21,26 @@ func NewHandler() http.Handler {
 }
 
 func NewHandlerWithServices(authService *auth.Service, householdService *household.Service, productServices ...*product.Service) http.Handler {
-	server := mcp.NewServer(&mcp.Implementation{
-		Name:    "famplan",
-		Version: "0.1.0",
-	}, nil)
 	var productService *product.Service
 	if len(productServices) > 0 {
 		productService = productServices[0]
 	}
-	registerTools(server, householdService, productService)
+	return newHandlerWithServices(authService, householdService, productService, nil)
+}
+
+// NewHandlerWithAllServices is the feature-enabled constructor. The older
+// NewHandlerWithServices signature remains available for callers that only
+// wire the walking-skeleton/product features.
+func NewHandlerWithAllServices(authService *auth.Service, householdService *household.Service, productService *product.Service, recipeService *recipe.Service) http.Handler {
+	return newHandlerWithServices(authService, householdService, productService, recipeService)
+}
+
+func newHandlerWithServices(authService *auth.Service, householdService *household.Service, productService *product.Service, recipeService *recipe.Service) http.Handler {
+	server := mcp.NewServer(&mcp.Implementation{
+		Name:    "famplan",
+		Version: "0.1.0",
+	}, nil)
+	registerTools(server, householdService, productService, recipeService)
 	protocol := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
 		return server
 	}, &mcp.StreamableHTTPOptions{JSONResponse: true})
@@ -60,7 +72,7 @@ func NewHandlerWithServices(authService *auth.Service, householdService *househo
 	return protected
 }
 
-func registerTools(server *mcp.Server, householdService *household.Service, productService *product.Service) {
+func registerTools(server *mcp.Server, householdService *household.Service, productService *product.Service, recipeService *recipe.Service) {
 	registerMeTool(server)
 	registerHouseholdTool(server, householdService)
 	registerListUnitsTool(server, productService)
@@ -69,4 +81,11 @@ func registerTools(server *mcp.Server, householdService *household.Service, prod
 	registerCreateProductTool(server, productService)
 	registerUpdateProductTool(server, productService)
 	registerArchiveProductTool(server, productService)
+	registerListRecipesTool(server, recipeService)
+	registerGetRecipeTool(server, recipeService)
+	registerCreateRecipeTool(server, recipeService)
+	registerUpdateRecipeTool(server, recipeService)
+	registerDeleteRecipeTool(server, recipeService)
+	registerReviewRecipeTool(server, recipeService)
+	registerDeleteRecipeReviewTool(server, recipeService)
 }
