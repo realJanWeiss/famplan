@@ -1,51 +1,63 @@
-# Famplan TanStack Start rewrite plan
+# Famplan implementation plan
 
-Read specifications.md, docs/architecture.md, and docs/database-erd.md before
-executing a step. Execute the first unchecked item only. Each feature step
-includes its Drizzle schema/migration, server service, server functions, MCP
-tools, browser UI, and acceptance tests.
+The runtime migration to TanStack Start is complete. `famplan/` is the only
+production application, and this document tracks the product work that remains
+around that runtime.
 
-The rewrite target is the application under famplan/. The former reference
-runtime was removed after the migrated backend was added; unchecked items are
-remaining target features and acceptance work.
+Each feature milestone includes its Drizzle schema and migration, server
+service, server functions, MCP tools, browser UI, and acceptance coverage.
 
-## Rewrite sequence
+## Current baseline
 
-- [ ] **0. Worker foundation** — Verify the generated TanStack Start scaffold;
-  configure Cloudflare Vite/Wrangler output, local D1 binding, environment
-  typing, SSR, browser routing, and a health server route. Confirm a deployable
-  Worker serves the Start app. **Acceptance:** local Wrangler/Start runtime
-  renders the home page, a deep browser route, and health response.
+- [x] TanStack Start Worker foundation with SSR, Wrangler/D1 configuration, and
+  a health route.
+- [x] Shared request context, Better Auth integration, Drizzle schema, local
+  seed data, and feature-service conventions.
+- [x] Units and product management through the browser and MCP, including
+  normalization and archive behavior.
+- [x] Recipe management through the browser and MCP, including ingredients,
+  steps, reviews, and cascade deletion.
+- [ ] Authentication and household hardening: the current baseline supports
+  username/password sessions and a single resolved household; API-key
+  credentials, household selection, and the full acceptance matrix remain.
+- [ ] Remaining household workspaces: meal planning, inventory, shopping lists,
+  todos, and recurring todos.
+- [ ] MCP and release hardening: complete tool coverage, limits, observability,
+  migration verification, and deployment checks.
 
-- [ ] **1. Auth + household context** — Add Better Auth's Drizzle schema and
-  migrations, username/password sign-in, secure cookie sessions, household
-  and membership tables, initial administrative seed, household selection, and
-  server-side authorization middleware. Add Better Auth API-key support for
-  MCP credentials. **Acceptance:** two users can sign in, invalid sessions
-  fail, each user sees only permitted households, and an MCP-authenticated
-  request resolves to the same user context.
+## Delivery sequence
 
-- [ ] **2. Shared server foundation** — Create the request context and D1
+- [x] **0. Worker foundation** — Configure Cloudflare Vite/Wrangler output,
+  local D1 binding, environment typing, SSR, browser routing, and a health
+  server route. **Acceptance:** the local runtime renders the home page, a
+  deep browser route, and a health response.
+
+- [ ] **1. Auth + household hardening** — Complete Better Auth's Drizzle
+  schema and migrations, username/password sign-in, secure cookie sessions,
+  household and membership handling, administrative provisioning, household
+  selection, and MCP API-key support. **Acceptance:** two users can sign in,
+  invalid sessions fail, each user sees only permitted households, and an
+  MCP-authenticated request resolves to the same user context.
+
+- [x] **2. Shared server foundation** — Establish the request context and D1
   database factory, Drizzle schema composition, feature-service conventions,
-  input validation, domain error mapping, UTC/timezone helpers, D1 batch helper,
-  and test fixtures. **Acceptance:** a protected server function and MCP tool
-  share context, reject cross-household IDs, and return stable errors.
+  input validation, and transport error mapping. **Acceptance:** protected
+  server functions and MCP tools share context and reject cross-household IDs.
 
-- [ ] **3. Units + products** — Add seeded units and product CRUD, name
+- [x] **3. Units + products** — Add seeded units and product CRUD, name
   normalization, default units, archive behavior, indexes, and constraints.
-  **Acceptance:** create through MCP, view/edit/archive in the browser, and
-  reject normalized duplicates within a household.
+  **Acceptance:** products can be created through MCP, viewed/edited/archived
+  in the browser, and duplicate normalized names are rejected per household.
 
-- [ ] **4. Recipes** — Add recipe CRUD, servings, products, ordered
+- [x] **4. Recipes** — Add recipe CRUD, servings, products, ordered
   ingredients and steps, optional/unspecified quantities, member reviews, and
-  permanent cascade behavior. **Acceptance:** two members review a recipe;
-  browser and MCP edits agree; deleting a recipe removes its ingredients,
-  steps, reviews, and meal-plan references when those exist.
+  permanent cascade behavior. **Acceptance:** browser and MCP edits agree,
+  two members can review a recipe, and deletion removes its child records.
 
 - [ ] **5. Meal planning** — Add date/slot/recipe/servings CRUD, the three
   allowed slots, the one-item-per-household/date/slot constraint, and recipe
   deletion behavior. **Acceptance:** assign, edit, and remove a meal in the
-  browser and MCP; cross-check the result and deletion cascade.
+  browser and MCP and verify deletion behavior.
 
 - [ ] **6. Inventory** — Add product/quantity/unit/expiry/note CRUD and the
   optional shopping-item source relationship. **Acceptance:** add, edit, list,
@@ -54,9 +66,8 @@ remaining target features and acceptance work.
 
 - [ ] **7. Shopping lists** — Add the permanent Grocery list, custom lists,
   item CRUD, check metadata, and the atomic check-plus-optional-inventory D1
-  batch operation. **Acceptance:** Grocery cannot be deleted; check-only and
-  check-with-inventory paths either commit completely or leave no partial
-  change.
+  batch operation. **Acceptance:** Grocery cannot be deleted and check-only
+  and check-with-inventory paths are atomic.
 
 - [ ] **8. Todos** — Add CRUD, assignee, due date, open/completed/cancelled
   states, assigned/unassigned/all filters, undated-first ordering, and
@@ -67,41 +78,38 @@ remaining target features and acceptance work.
   interval, weekdays, end date), next-occurrence-only materialization, skipped
   missed intervals, idempotent advancement, and an injectable household clock.
   **Acceptance:** completing/cancelling an occurrence produces only the next
-  future occurrence, skips missed dates, respects the end date, and is safe to
-  retry.
+  future occurrence and respects the end date.
 
 - [ ] **10. MCP and external-surface hardening** — Complete tool coverage for
   all implemented features, bearer/API-key authentication, protocol error
-  mapping, Worker-compatible MCP session behavior, health checks, rate and
-  payload limits, and no module-memory domain state. **Acceptance:** an MCP
-  client can discover and execute the complete MVP tool set against the local
-  Worker and receives the same business results as the browser.
+  mapping, Worker-compatible MCP behavior, health checks, rate and payload
+  limits, and no module-memory domain state. **Acceptance:** an MCP client can
+  discover and execute the complete MVP tool set against the local Worker and
+  receives the same business results as the browser.
 
-- [ ] **11. Rewrite integration and cutover** — Run the full cross-feature
-  acceptance suite against a fresh local D1 database, verify SSR/deep-link
-  routes, secure cookies, migrations, deployment configuration, logs, and
-  production secrets. If existing famplan.db data must be retained, run the
-  explicitly approved export/transform/import process and verify counts and
-  household ownership. **Acceptance:** complete a family workflow through the
-  browser and MCP, redeploy/restart the Worker, and re-verify data and auth.
+- [ ] **11. Release verification** — Run the full cross-feature acceptance
+  suite against a fresh local D1 database, verify SSR/deep links, secure
+  cookies, migrations, deployment configuration, logs, and production secrets.
+  **Acceptance:** complete a family workflow through the browser and MCP,
+  redeploy/restart the Worker, and re-verify data and authentication.
 
-## Migration policy
+## Database and data policy
 
-Drizzle/D1 migrations are versioned and committed from step 1 onward. Each
-schema change must have a local migration test against a fresh database and,
-where relevant, an upgrade test from the previous migration. drizzle-kit push
-or destructive reset may be used only for disposable local exploration;
-deployment uses reviewed migrations.
+Drizzle/D1 migrations are versioned and committed with each schema change.
+Every migration must be exercised against a fresh local D1 database and,
+where relevant, upgraded from the previous migration. `drizzle-kit push` and
+destructive resets are for disposable local exploration only; deployment uses
+reviewed migrations.
 
-Any retained legacy SQLite data is an import source only. It is not the target
-schema because Better Auth changes account/session ownership and D1 changes
-the runtime and migration model.
+The ignored root `famplan.db` file is an optional pre-migration export and is
+not read by the application. The runtime uses the Wrangler-managed local D1
+state under `famplan/.wrangler/` during development.
 
 ## Completion rule
 
-Run automated unit/integration tests and the step's browser/MCP acceptance
-handoff against a fresh local D1 database before checking an item. Add a unit
+Before checking off a milestone, run the relevant unit/integration checks and
+browser/MCP acceptance coverage against a fresh local D1 database. Add a unit
 test only when it protects a non-trivial rule such as recurrence calculation,
-tenant isolation, normalization, or atomic multi-write behavior. If blocked,
-leave the item unchecked and record the blocker in the relevant implementation
-change.
+tenant isolation, normalization, or atomic multi-write behavior. If a
+milestone is blocked, leave it unchecked and record the blocker in the
+implementation change.

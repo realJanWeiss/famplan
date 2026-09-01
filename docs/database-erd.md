@@ -1,7 +1,7 @@
 # Famplan database entity relationship diagram
 
-This is the target logical model for the TanStack Start rewrite. The
-production database is Cloudflare D1, accessed through Drizzle ORM. D1 is
+This is the logical model for the TanStack Start application. The production
+database is Cloudflare D1, accessed through Drizzle ORM. D1 is
 SQLite-compatible, but schema changes are applied through committed,
 versioned migrations from the first deployment.
 

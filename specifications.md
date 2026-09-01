@@ -18,8 +18,9 @@ inventory, and todos. It has two interfaces:
 MCP remains the foremost automation interface. The browser application remains
 a complete interface and must expose the same business behavior as MCP.
 
-The TanStack Start application is the only production runtime. Legacy runtime
-code was removed after the backend migration.
+The TanStack Start application is the only production runtime. The browser,
+server functions, Better Auth routes, and MCP endpoint run from the same
+Cloudflare Worker.
 
 ## Product requirements
 
@@ -98,11 +99,11 @@ breakfast, lunch, or dinner. A meal-plan item stores the planned servings and
 may have a note. There is at most one item for a household, date, and meal
 slot. Users can create, read, update, and remove meal-plan items.
 
-## Target technical decisions
+## Technical decisions
 
 ### Application stack
 
-The rewrite uses the scaffolded configuration:
+The application uses the scaffolded configuration:
 
 - React and TypeScript;
 - TanStack Start with TanStack Router's file-based routing;
@@ -113,7 +114,7 @@ The rewrite uses the scaffolded configuration:
 - TanStack Query for client caching and asynchronous UI state where it adds
   value;
 - TanStack Store for small client-only state;
-- the TanStack Start MCP add-on for the MCP surface;
+- the MCP SDK in a Worker-compatible TanStack Start server route;
 - pnpm as the package manager.
 
 The application source and deployment configuration live under famplan/.
@@ -125,12 +126,12 @@ browser reads and writes. They provide typed, same-origin calls from route
 loaders and components. Server routes are used for externally callable HTTP
 surfaces such as Better Auth, health checks, and MCP.
 
-The rewrite does not require a standalone REST API. A compatibility or public
-HTTP API may be added later as a deliberate decision; it must call the same
-feature services as the browser and MCP surfaces if it is introduced.
+The application does not require a standalone REST API. A compatibility or
+public HTTP API may be added later as a deliberate decision; it must call the
+same feature services as the browser and MCP surfaces if it is introduced.
 
 Drizzle ORM is the data-access layer. Cloudflare D1 is the production database
-and the canonical persistence target. D1 is SQLite-compatible, but the
+and canonical persistence layer. D1 is SQLite-compatible, but the
 application must follow D1's Worker API constraints rather than assuming a
 long-lived local SQLite connection or interactive transactions.
 
@@ -142,13 +143,13 @@ sign-in. Better Auth's generated schema is managed through Drizzle migrations;
 the domain schema must reference the Better Auth user identifier instead of
 maintaining a second password or user-account implementation.
 
-Browser authentication uses secure, same-origin cookie sessions. The rewrite
-does not use the legacy stateless JWT scheme or browser local-storage tokens.
+Browser authentication uses secure, same-origin cookie sessions. The
+application does not use stateless JWTs or browser local-storage tokens.
 
-MCP clients authenticate with a bearer-capable Better Auth API key associated
-with a user. API-key requests are converted into the same authenticated user
-and household context used by browser requests. MCP does not introduce a
-second user database or a second authorization model.
+MCP currently authenticates with the Better Auth session cookie or bearer
+session token and resolves it into the same user and household context used by
+browser requests. API-key credentials are a planned hardening step. MCP does
+not introduce a second user database or a second authorization model.
 
 All reads and writes of household data require an authenticated user with a
 membership in the selected household. Authorization is enforced at the server
@@ -157,7 +158,7 @@ household scoping. Client-side route guards are for user experience only.
 
 ### Deployment
 
-The production target is a Cloudflare Worker. The Worker serves the TanStack
+The deployment target is a Cloudflare Worker. The Worker serves the TanStack
 Start application, SSR responses, static assets, server functions, Better Auth
 routes, and MCP.
 
@@ -168,7 +169,7 @@ local-machine deployment requirement for the application.
 
 ### Database evolution and atomicity
 
-The rewrite uses versioned Drizzle/D1 migrations from the first application
+The application uses versioned Drizzle/D1 migrations from the first application
 schema. Destructive schema reset is allowed only for disposable local test
 databases and is never a deployment strategy.
 
@@ -200,4 +201,4 @@ household's current date from the Worker host timezone.
 
 - Database ERD: docs/database-erd.md
 - Application architecture: docs/architecture.md
-- Rewrite implementation plan: docs/implementation-plan.md
+- Implementation plan: docs/implementation-plan.md

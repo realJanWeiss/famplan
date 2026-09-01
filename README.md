@@ -2,7 +2,7 @@
 
 ## Development
 
-From the repository root, enter the TanStack Start application:
+From the repository root, enter the application:
 
 ```sh
 cd famplan
@@ -31,20 +31,28 @@ accounts:
 
 Open the URL printed by Vite, usually http://localhost:5173.
 
-## TanStack Start application
+## Application
 
-The application lives under `famplan/` and now owns the backend as well as the
-browser UI. It uses TanStack Start server functions, Drizzle over D1, Better
-Auth cookie sessions, TanStack Query, and a stateless `/mcp` endpoint suitable
-for a Cloudflare Worker.
+The application lives under `famplan/` and owns the browser UI, server
+functions, authentication, database access, and MCP endpoint. It uses TanStack
+Start, Drizzle over D1, Better Auth cookie sessions, and TanStack Query in a
+single Cloudflare Worker.
 
 Before deployment, replace the placeholder `database_id` in
 `famplan/wrangler.jsonc` with the real Cloudflare D1 database ID and set a
 private `BETTER_AUTH_SECRET`.
 
-The rewrite is specified in:
+Read the product and implementation documentation in:
 
 - specifications.md
 - docs/architecture.md
 - docs/database-erd.md
 - docs/implementation-plan.md
+
+The end-to-end acceptance tests live under `e2e/`. Install their dependencies
+and run them from the repository root with:
+
+```sh
+pnpm --dir e2e install --frozen-lockfile
+pnpm --dir e2e test
+```

@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted for the rewrite on 2026-09-01. This document describes the TanStack
-Start application that owns the Famplan runtime.
+Current architecture as of 2026-09-01. The runtime migration to TanStack Start
+is complete, and this document describes the application that owns Famplan.
 
 ## Context
 
@@ -45,8 +45,8 @@ The application uses full-document SSR where useful, followed by normal
 client-side navigation and hydration.
 
 The React Compiler, TanStack Form, TanStack Query, TanStack Store, and MCP
-add-ons selected during scaffolding are part of the target stack. Each is used
-only where its responsibility is clear:
+integrations are part of the application stack. Each is used only where its
+responsibility is clear:
 
 - Router and route loaders own navigation and route-level data dependencies.
 - Server functions own browser-to-server reads and writes.
@@ -69,7 +69,7 @@ of the Start application. The initial routes are:
 - a minimal health route for deployment probes;
 - any explicitly approved future integration endpoint.
 
-There is no general REST handler layer in the target architecture. If a public
+There is no general REST handler layer in this architecture. If a public
 HTTP API is later required, its handlers must remain thin adapters over the
 same feature services used by server functions and MCP.
 
@@ -128,7 +128,7 @@ returned models.
 ### Persistence and Drizzle/D1
 
 Drizzle is the only application data-access abstraction. The schema is defined
-in TypeScript and generated SQL migrations are committed under the new app.
+in TypeScript and generated SQL migrations are committed with the application.
 Better Auth's schema is included in the generated/mapped Drizzle schema rather
 than being maintained as an unrelated SQL database.
 
@@ -172,48 +172,40 @@ details or secrets.
 The Worker logs request and operation identifiers, feature, and outcome without
 logging passwords, cookies, authorization headers, or full household data.
 Cloudflare logs and deployment health checks are the initial observability
-mechanism. Additional metrics or tracing are deferred until the rewrite has a
+mechanism. Additional metrics or tracing are deferred until the product has a
 working end-to-end baseline.
 
-### Target folder structure
+### Repository folder structure
 
-The exact generated filenames may vary with the scaffold version, but the
-responsibilities should remain recognizable:
+The current source tree keeps browser routes, feature code, and server-only
+modules separate:
 
     famplan/
     ├── src/
-    │   ├── routes/                 # TanStack file routes and server routes
-    │   │   ├── __root.tsx
-    │   │   ├── index.tsx
-    │   │   ├── app/                # authenticated browser area
-    │   │   └── api/                # auth, health, MCP, approved HTTP routes
-    │   ├── features/
+    │   ├── components/              # UI shared by multiple features
+    │   ├── features/                # feature services, server functions, and UI
     │   │   ├── auth/
-    │   │   ├── household/
     │   │   ├── products/
     │   │   ├── recipes/
-    │   │   ├── inventory/
-    │   │   ├── shopping/
-    │   │   ├── todos/
-    │   │   ├── meal-plan/
-    │   │   └── mcp/
-    │   ├── server/
-    │   │   ├── auth.ts             # Better Auth configuration
-    │   │   ├── context.ts           # request/user/household context
+    │   │   └── system/
+    │   ├── integrations/            # router integrations such as Query
+    │   ├── routes/                  # TanStack file routes and server routes
+    │   │   ├── app/                 # authenticated browser area
+    │   │   ├── api/auth/$           # Better Auth handler
+    │   │   ├── api/health.ts        # deployment health probe
+    │   │   └── mcp.ts               # MCP transport
+    │   ├── server/                  # Worker-only auth, context, DB, and MCP code
+    │   │   ├── auth.ts
+    │   │   ├── context.ts
     │   │   ├── db/
     │   │   │   ├── client.ts
-    │   │   │   ├── schema.ts
-    │   │   │   └── seed.ts
-    │   │   └── services/            # shared application-service composition
-    │   ├── components/              # UI shared by multiple features
-    │   ├── lib/                     # narrowly scoped shared utilities
+    │   │   │   └── schema.ts
+    │   │   └── mcp.ts
     │   ├── router.tsx
-    │   ├── start.ts
-    │   └── server.ts
+    │   ├── routeTree.gen.ts
+    │   └── styles.css
     ├── drizzle/
     │   └── migrations/
-    ├── public/
-    ├── tests/
     ├── package.json
     ├── vite.config.ts
     ├── wrangler.jsonc
@@ -221,8 +213,9 @@ responsibilities should remain recognizable:
 
 Client modules must not import D1, Drizzle, Better Auth server configuration,
 Worker bindings, or other server-only modules. Server-only modules should be
-kept under src/server/ or in feature files that expose a server-function
-boundary rather than leaking database clients into browser bundles.
+kept under src/server/ or behind feature files that expose a server-function
+boundary rather than leaking database clients into browser bundles. New
+feature areas should follow the existing `features/<area>/` pattern.
 
 ## Consequences
 
@@ -240,21 +233,21 @@ boundary rather than leaking database clients into browser bundles.
 - Cloudflare deployment is simpler than operating a separate local service,
   but local filesystem assumptions and in-process state are no longer
   available.
-- Existing legacy SQLite data is not automatically usable by D1. If it must be
-  preserved, the application needs an explicit export, transform, and import
-  step.
+- Any pre-migration `famplan.db` export is not read by the application. If its
+  data must be preserved, it requires an explicit export, transform, and import
+  step into D1.
 
 ## Rejected alternatives
 
 ### Keep a separate backend
 
 This would preserve a split between a separately deployed backend and browser
-application and would not achieve the Cloudflare Workers target.
+application and would not achieve the Cloudflare Workers deployment model.
 
 ### Keep the Vite SPA and add a separate Worker API
 
 That would retain a client-only data-access layer and recreate the boundary the
-rewrite is intended to remove. TanStack Start provides the SSR, server
+single-runtime design avoids. TanStack Start provides the SSR, server
 functions, and server routes needed by this product in one application.
 
 ### Keep a general REST API as the browser contract
@@ -283,13 +276,12 @@ D1 is a better fit; KV and module memory are not the source of truth.
 
 ## Deferred decisions
 
-- Whether to preserve existing famplan.db data and the exact one-time import
-  process.
+- Whether to import data from the optional pre-migration `famplan.db` export.
 - The final public URL and custom domain for the Worker.
 - Whether MCP API keys are user-created in a settings screen or provisioned
   administratively for the MVP.
 - Whether the MCP transport needs a Durable Object for protocol sessions after
-  the scaffold's generated implementation is inspected.
+  the current transport behavior is validated in deployment.
 - Whether to expose a versioned public REST/OpenAPI contract for non-MCP
   integrations.
 - Exact frontend testing and visual-regression tooling beyond the existing

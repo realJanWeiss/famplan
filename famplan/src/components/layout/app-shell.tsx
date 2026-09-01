@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type { Household, User } from "../../api/client";
 import { Button } from "../ui/button";
 import styles from "./app-shell.module.css";
+import type { Household, User } from "../../features/auth/types";
 
 const navigation = [
   { label: "Overview", to: "/app", icon: "⌂", exact: true },

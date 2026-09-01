@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import {
-  archiveProduct,
-  createProduct,
-  listProducts,
-  listUnits,
-  updateProduct,
-  type Product,
-} from "../../api/client";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
+import {
+  addProduct,
+  archiveProductByID,
+  editProduct as updateProduct,
+  getProducts,
+  getUnits,
+} from "./server";
+import type { Product } from "./service";
 
 export function ProductsPanel() {
   const queryClient = useQueryClient();
@@ -20,19 +20,19 @@ export function ProductsPanel() {
 
   const unitsQuery = useQuery({
     queryKey: ["units"],
-    queryFn: () => listUnits(),
+    queryFn: () => getUnits(),
   });
   const productsQuery = useQuery({
     queryKey: ["products", showArchived],
-    queryFn: () => listProducts(undefined, showArchived),
+    queryFn: () => getProducts({ data: { includeArchived: showArchived } }),
   });
   const productMutation = useMutation({
     mutationFn: () => {
       const input = { name, default_unit_code: defaultUnitCode || null };
       if (editingProductID === null) {
-        return createProduct(undefined, input);
+        return addProduct({ data: input });
       }
-      return updateProduct(undefined, editingProductID, input);
+      return updateProduct({ data: { productID: editingProductID, ...input } });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -40,7 +40,7 @@ export function ProductsPanel() {
     },
   });
   const archiveMutation = useMutation({
-    mutationFn: (productID: number) => archiveProduct(undefined, productID),
+    mutationFn: (productID: number) => archiveProductByID({ data: { productID } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["products"] });
     },

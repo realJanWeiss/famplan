@@ -1,20 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import {
-  createRecipe,
-  deleteRecipe,
-  deleteRecipeReview,
-  listProducts,
-  listRecipes,
-  listUnits,
-  reviewRecipe,
-  updateRecipe,
-  type Product,
-  type Recipe,
-  type RecipeInput,
-} from "../../api/client";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
+import {
+  addRecipe,
+  editRecipe,
+  getRecipes,
+  removeRecipe,
+  removeRecipeReview,
+  saveRecipeReview,
+} from "./server";
+import { getProducts, getUnits } from "../products/server";
+import type { Product } from "../products/service";
+import type { Recipe, RecipeInput } from "./service";
 
 type RecipesPanelProps = {
   memberID?: number;
@@ -86,32 +84,33 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
 
   const recipesQuery = useQuery({
     queryKey: ["recipes"],
-    queryFn: () => listRecipes(),
+    queryFn: () => getRecipes(),
   });
   const productsQuery = useQuery({
     queryKey: ["products", true],
-    queryFn: () => listProducts(undefined, true),
+    queryFn: () => getProducts({ data: { includeArchived: true } }),
   });
   const unitsQuery = useQuery({
     queryKey: ["units"],
-    queryFn: () => listUnits(),
+    queryFn: () => getUnits(),
   });
   const saveMutation = useMutation({
     mutationFn: () =>
       editingRecipeID === null
-        ? createRecipe(undefined, recipeInput(name, description, servings, ingredients, steps))
-        : updateRecipe(
-            undefined,
-            editingRecipeID,
-            recipeInput(name, description, servings, ingredients, steps),
-          ),
+        ? addRecipe({ data: recipeInput(name, description, servings, ingredients, steps) })
+        : editRecipe({
+            data: {
+              recipeID: editingRecipeID,
+              ...recipeInput(name, description, servings, ingredients, steps),
+            },
+          }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       resetForm();
     },
   });
   const deleteMutation = useMutation({
-    mutationFn: (recipeID: number) => deleteRecipe(undefined, recipeID),
+    mutationFn: (recipeID: number) => removeRecipe({ data: { recipeID } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       if (editingRecipeID !== null) {
@@ -432,14 +431,17 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
   const [comment, setComment] = useState(existingReview?.comment ?? "");
   const reviewMutation = useMutation({
     mutationFn: () =>
-      reviewRecipe(undefined, recipe.id, {
-        rating: Number(rating),
-        comment: comment.trim() || null,
+      saveRecipeReview({
+        data: {
+          recipeID: recipe.id,
+          rating: Number(rating),
+          comment: comment.trim() || null,
+        },
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes"] }),
   });
   const removeReviewMutation = useMutation({
-    mutationFn: () => deleteRecipeReview(undefined, recipe.id),
+    mutationFn: () => removeRecipeReview({ data: { recipeID: recipe.id } }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes"] }),
   });
 

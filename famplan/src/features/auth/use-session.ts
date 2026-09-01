@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { currentUser } from "../../api/client";
 import { authClient } from "./client";
+import { getMe } from "./server";
 
 export function useSession() {
   const queryClient = useQueryClient();
   const [loginError, setLoginError] = useState(false);
   const me = useQuery({
     queryKey: ["me"],
-    queryFn: () => currentUser(),
+    queryFn: () => getMe(),
     retry: false,
   });
   const loginMutation = useMutation({
