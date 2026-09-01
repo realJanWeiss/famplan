@@ -180,10 +180,14 @@ export function createProduct(
   token: string,
   input: { name: string; default_unit_code: string | null },
 ) {
-  return request<Product>("/products", {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, token);
+  return request<Product>(
+    "/products",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    token,
+  );
 }
 
 export function updateProduct(
@@ -191,10 +195,14 @@ export function updateProduct(
   productID: number,
   input: { name: string; default_unit_code: string | null },
 ) {
-  return request<Product>(`/products/${productID}`, {
-    method: "PUT",
-    body: JSON.stringify(input),
-  }, token);
+  return request<Product>(
+    `/products/${productID}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+    token,
+  );
 }
 
 export function archiveProduct(token: string, productID: number) {
@@ -210,28 +218,44 @@ export function getRecipe(token: string, recipeID: number) {
 }
 
 export function createRecipe(token: string, input: RecipeInput) {
-  return request<Recipe>("/recipes", {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, token);
+  return request<Recipe>(
+    "/recipes",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    token,
+  );
 }
 
 export function updateRecipe(token: string, recipeID: number, input: Partial<RecipeInput>) {
-  return request<Recipe>(`/recipes/${recipeID}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  }, token);
+  return request<Recipe>(
+    `/recipes/${recipeID}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+    token,
+  );
 }
 
 export function deleteRecipe(token: string, recipeID: number) {
   return request<void>(`/recipes/${recipeID}`, { method: "DELETE" }, token);
 }
 
-export function reviewRecipe(token: string, recipeID: number, input: { rating: number; comment: string | null }) {
-  return request<RecipeReview>(`/recipes/${recipeID}/reviews`, {
-    method: "POST",
-    body: JSON.stringify(input),
-  }, token);
+export function reviewRecipe(
+  token: string,
+  recipeID: number,
+  input: { rating: number; comment: string | null },
+) {
+  return request<RecipeReview>(
+    `/recipes/${recipeID}/reviews`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    token,
+  );
 }
 
 export function deleteRecipeReview(token: string, recipeID: number) {

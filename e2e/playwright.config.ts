@@ -13,14 +13,15 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests",
-  /* Run tests in files in parallel */
-  fullyParallel: true,
+  /* Keep stateful acceptance tests isolated on the shared backend. */
+  // The Go test backend is shared by the web server and should be exercised
+  // serially so feature data from one test cannot affect another.
+  fullyParallel: false,
+  workers: 1,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: "html",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -69,7 +70,8 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: "pnpm --dir ../web run dev --host 127.0.0.1",
+      command: "node_modules/.bin/vite dev --host 127.0.0.1 --port 5173",
+      cwd: "../famplan",
       url: "http://127.0.0.1:5173",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

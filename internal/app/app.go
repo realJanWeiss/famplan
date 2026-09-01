@@ -13,7 +13,6 @@ import (
 	"famplan/internal/sqlite"
 	mcptransport "famplan/internal/transport/mcp"
 	"famplan/internal/transport/rest"
-	"famplan/internal/webui"
 )
 
 const DefaultJWTSecret = "famplan-development-secret-change-me"
@@ -23,9 +22,8 @@ type Config struct {
 	JWTTTL    time.Duration
 }
 
-// NewHandler composes the three public surfaces of the application. The
-// transport prefixes are handled before the SPA, so browser fallback can
-// never swallow an API or MCP request.
+// NewHandler composes the backend's REST and MCP surfaces. The frontend is
+// served by TanStack Start and is intentionally not part of this handler.
 func NewHandler(db *sql.DB) http.Handler {
 	handler, err := NewHandlerWithConfig(db, Config{JWTSecret: DefaultJWTSecret, JWTTTL: 24 * time.Hour})
 	if err != nil {
@@ -57,7 +55,6 @@ func NewHandlerWithConfig(db *sql.DB, config Config) (http.Handler, error) {
 		DB: db, Auth: authService, Household: householdService, Product: productService, Recipe: recipeService,
 	})
 	mcp := mcptransport.NewHandlerWithAllServices(authService, householdService, productService, recipeService)
-	spa := webui.Handler()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -71,7 +68,7 @@ func NewHandlerWithConfig(db *sql.DB, config Config) (http.Handler, error) {
 		case r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/mcp/"):
 			mcp.ServeHTTP(w, r)
 		default:
-			spa.ServeHTTP(w, r)
+			http.NotFound(w, r)
 		}
 	}), nil
 }

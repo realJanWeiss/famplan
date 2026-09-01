@@ -82,13 +82,13 @@ export function ProductsPanel({ token }: ProductsPanelProps) {
           <Field.Control
             type="checkbox"
             checked={showArchived}
-            onChange={(event) => setShowArchived(event.currentTarget.checked)}
+            onChange={(event) => setShowArchived((event.currentTarget as HTMLInputElement).checked)}
           />
           <Field.Label>Show archived</Field.Label>
         </Field.Root>
       </div>
 
-      <form className="product-form" onSubmit={submit}>
+      <form className="product-form" onSubmit={submit} noValidate>
         <Field.Root>
           <Field.Label>Product name</Field.Label>
           <Field.Control

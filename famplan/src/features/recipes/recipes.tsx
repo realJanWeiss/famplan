@@ -33,7 +33,14 @@ type IngredientDraft = {
 let nextDraftKey = 1;
 
 function emptyIngredient(): IngredientDraft {
-  return { key: nextDraftKey++, productID: "", quantity: "", unitCode: "", optional: false, note: "" };
+  return {
+    key: nextDraftKey++,
+    productID: "",
+    quantity: "",
+    unitCode: "",
+    optional: false,
+    note: "",
+  };
 }
 
 function ingredientDrafts(recipe: Recipe): IngredientDraft[] {
@@ -94,7 +101,11 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
     mutationFn: () =>
       editingRecipeID === null
         ? createRecipe(token, recipeInput(name, description, servings, ingredients, steps))
-        : updateRecipe(token, editingRecipeID, recipeInput(name, description, servings, ingredients, steps)),
+        : updateRecipe(
+            token,
+            editingRecipeID,
+            recipeInput(name, description, servings, ingredients, steps),
+          ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["recipes", token] });
       resetForm();
@@ -140,7 +151,9 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
 
   function updateIngredient(key: number, update: Partial<IngredientDraft>) {
     setIngredients((current) =>
-      current.map((ingredient) => (ingredient.key === key ? { ...ingredient, ...update } : ingredient)),
+      current.map((ingredient) =>
+        ingredient.key === key ? { ...ingredient, ...update } : ingredient,
+      ),
     );
   }
 
@@ -157,7 +170,7 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
           <span className="recipe-editor__hint">Ingredients can have an unspecified amount.</span>
         </div>
 
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
           <div className="recipe-core-fields">
             <Field.Root>
               <Field.Label>Recipe name</Field.Label>
@@ -196,7 +209,11 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                 <p className="card-kicker">What goes in</p>
                 <h3>Ingredients</h3>
               </div>
-              <Button type="button" variant="secondary" onClick={() => setIngredients((current) => [...current, emptyIngredient()])}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setIngredients((current) => [...current, emptyIngredient()])}
+              >
                 Add ingredient
               </Button>
             </div>
@@ -214,13 +231,16 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                             <option value="">Choose a product</option>
                             {products.map((product) => (
                               <option key={product.id} value={product.id}>
-                                {product.name}{product.archived_at ? " (archived)" : ""}
+                                {product.name}
+                                {product.archived_at ? " (archived)" : ""}
                               </option>
                             ))}
                           </select>
                         }
                         value={ingredient.productID}
-                        onValueChange={(value) => updateIngredient(ingredient.key, { productID: value })}
+                        onValueChange={(value) =>
+                          updateIngredient(ingredient.key, { productID: value })
+                        }
                         required
                       />
                     </Field.Root>
@@ -231,7 +251,9 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                         min="0"
                         step="any"
                         value={ingredient.quantity}
-                        onValueChange={(value) => updateIngredient(ingredient.key, { quantity: value })}
+                        onValueChange={(value) =>
+                          updateIngredient(ingredient.key, { quantity: value })
+                        }
                         placeholder="Optional"
                       />
                     </Field.Root>
@@ -249,14 +271,20 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                           </select>
                         }
                         value={ingredient.unitCode}
-                        onValueChange={(value) => updateIngredient(ingredient.key, { unitCode: value })}
+                        onValueChange={(value) =>
+                          updateIngredient(ingredient.key, { unitCode: value })
+                        }
                       />
                     </Field.Root>
                     <Field.Root variant="inline" className="recipe-optional-field">
                       <Field.Control
                         type="checkbox"
                         checked={ingredient.optional}
-                        onChange={(event) => updateIngredient(ingredient.key, { optional: event.currentTarget.checked })}
+                        onChange={(event) =>
+                          updateIngredient(ingredient.key, {
+                            optional: (event.currentTarget as HTMLInputElement).checked,
+                          })
+                        }
                       />
                       <Field.Label>Optional</Field.Label>
                     </Field.Root>
@@ -272,7 +300,11 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                       type="button"
                       variant="danger"
                       aria-label={`Remove ingredient ${index + 1}`}
-                      onClick={() => setIngredients((current) => current.filter((item) => item.key !== ingredient.key))}
+                      onClick={() =>
+                        setIngredients((current) =>
+                          current.filter((item) => item.key !== ingredient.key),
+                        )
+                      }
                     >
                       Remove
                     </Button>
@@ -288,7 +320,11 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                 <p className="card-kicker">How to make it</p>
                 <h3>Preparation steps</h3>
               </div>
-              <Button type="button" variant="secondary" onClick={() => setSteps((current) => [...current, ""]) }>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setSteps((current) => [...current, ""])}
+              >
                 Add step
               </Button>
             </div>
@@ -303,11 +339,22 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
                       <Field.Control
                         render={<textarea rows={2} />}
                         value={step}
-                        onValueChange={(value) => setSteps((current) => current.map((item, itemIndex) => itemIndex === index ? value : item))}
+                        onValueChange={(value) =>
+                          setSteps((current) =>
+                            current.map((item, itemIndex) => (itemIndex === index ? value : item)),
+                          )
+                        }
                         required
                       />
                     </Field.Root>
-                    <Button type="button" variant="danger" aria-label={`Remove step ${index + 1}`} onClick={() => setSteps((current) => current.filter((_, itemIndex) => itemIndex !== index))}>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      aria-label={`Remove step ${index + 1}`}
+                      onClick={() =>
+                        setSteps((current) => current.filter((_, itemIndex) => itemIndex !== index))
+                      }
+                    >
                       Remove
                     </Button>
                   </li>
@@ -318,15 +365,21 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
 
           {(saveMutation.error || deleteMutation.error) instanceof Error && (
             <p className="form-error recipe-error" role="alert">
-              {(saveMutation.error ?? deleteMutation.error as Error).message}
+              {(saveMutation.error ?? (deleteMutation.error as Error)).message}
             </p>
           )}
           <div className="recipe-form-actions">
             <Button type="submit" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving…" : editingRecipeID === null ? "Save recipe" : "Save changes"}
+              {saveMutation.isPending
+                ? "Saving…"
+                : editingRecipeID === null
+                  ? "Save recipe"
+                  : "Save changes"}
             </Button>
             {editingRecipeID !== null && (
-              <Button type="button" variant="secondary" onClick={resetForm}>Cancel</Button>
+              <Button type="button" variant="secondary" onClick={resetForm}>
+                Cancel
+              </Button>
             )}
           </div>
         </form>
@@ -338,7 +391,9 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
             <p className="card-kicker">Shared with your household</p>
             <h2 id="recipe-list-heading">Your recipes</h2>
           </div>
-          <span className="recipe-count">{recipes.length} {recipes.length === 1 ? "recipe" : "recipes"}</span>
+          <span className="recipe-count">
+            {recipes.length} {recipes.length === 1 ? "recipe" : "recipes"}
+          </span>
         </div>
         {recipesQuery.isLoading ? (
           <p className="recipe-builder-empty">Loading recipes…</p>
@@ -347,7 +402,15 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
         ) : (
           <div className="recipe-list">
             {recipes.map((item) => (
-              <RecipeCard key={item.id} recipe={item} token={token} memberID={memberID} products={products} onEdit={edit} onDelete={(recipeID) => deleteMutation.mutate(recipeID)} />
+              <RecipeCard
+                key={item.id}
+                recipe={item}
+                token={token}
+                memberID={memberID}
+                products={products}
+                onEdit={edit}
+                onDelete={(recipeID) => deleteMutation.mutate(recipeID)}
+              />
             ))}
           </div>
         )}
@@ -371,7 +434,8 @@ function RecipeCard({ recipe, token, memberID, products, onEdit, onDelete }: Rec
   const [rating, setRating] = useState(String(existingReview?.rating ?? 5));
   const [comment, setComment] = useState(existingReview?.comment ?? "");
   const reviewMutation = useMutation({
-    mutationFn: () => reviewRecipe(token, recipe.id, { rating: Number(rating), comment: comment.trim() || null }),
+    mutationFn: () =>
+      reviewRecipe(token, recipe.id, { rating: Number(rating), comment: comment.trim() || null }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes", token] }),
   });
   const removeReviewMutation = useMutation({
@@ -384,24 +448,44 @@ function RecipeCard({ recipe, token, memberID, products, onEdit, onDelete }: Rec
       <div className="recipe-card__header">
         <div>
           <h3>{recipe.name}</h3>
-          <p className="recipe-card__servings">Makes {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}</p>
+          <p className="recipe-card__servings">
+            Makes {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
+          </p>
         </div>
         <div className="recipe-card__actions">
-          <Button type="button" variant="secondary" aria-label={`Edit ${recipe.name}`} onClick={() => onEdit(recipe)}>Edit</Button>
-          <Button type="button" variant="danger" aria-label={`Delete ${recipe.name}`} onClick={() => onDelete(recipe.id)}>Delete</Button>
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label={`Edit ${recipe.name}`}
+            onClick={() => onEdit(recipe)}
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            aria-label={`Delete ${recipe.name}`}
+            onClick={() => onDelete(recipe.id)}
+          >
+            Delete
+          </Button>
         </div>
       </div>
       {recipe.description && <p className="recipe-card__description">{recipe.description}</p>}
       <div className="recipe-card__details">
         <div>
           <p className="card-kicker">Ingredients</p>
-          {recipe.ingredients.length === 0 ? <p className="recipe-card__muted">No ingredients listed.</p> : (
+          {recipe.ingredients.length === 0 ? (
+            <p className="recipe-card__muted">No ingredients listed.</p>
+          ) : (
             <ul className="recipe-card__ingredients">
               {recipe.ingredients.map((ingredient) => (
                 <li key={ingredient.id}>
                   <span>{ingredient.product_name}</span>
                   <span className="recipe-card__quantity">
-                    {ingredient.quantity_value === null ? "amount unspecified" : `${ingredient.quantity_value} ${ingredient.unit_code ?? ""}`.trim()}
+                    {ingredient.quantity_value === null
+                      ? "amount unspecified"
+                      : `${ingredient.quantity_value} ${ingredient.unit_code ?? ""}`.trim()}
                     {ingredient.optional && " · optional"}
                     {ingredient.note && ` · ${ingredient.note}`}
                   </span>
@@ -412,9 +496,13 @@ function RecipeCard({ recipe, token, memberID, products, onEdit, onDelete }: Rec
         </div>
         <div>
           <p className="card-kicker">Steps</p>
-          {recipe.steps.length === 0 ? <p className="recipe-card__muted">No preparation steps listed.</p> : (
+          {recipe.steps.length === 0 ? (
+            <p className="recipe-card__muted">No preparation steps listed.</p>
+          ) : (
             <ol className="recipe-card__steps">
-              {recipe.steps.map((step) => <li key={step.id}>{step.instruction}</li>)}
+              {recipe.steps.map((step) => (
+                <li key={step.id}>{step.instruction}</li>
+              ))}
             </ol>
           )}
         </div>
@@ -425,31 +513,72 @@ function RecipeCard({ recipe, token, memberID, products, onEdit, onDelete }: Rec
             <p className="card-kicker">Family table</p>
             <h4>Reviews</h4>
           </div>
-          <span className="recipe-count">{recipe.reviews.length} {recipe.reviews.length === 1 ? "review" : "reviews"}</span>
+          <span className="recipe-count">
+            {recipe.reviews.length} {recipe.reviews.length === 1 ? "review" : "reviews"}
+          </span>
         </div>
         {recipe.reviews.length > 0 && (
           <ul className="recipe-review-list">
             {recipe.reviews.map((review) => (
-              <li key={review.id}><strong>{review.member_name}</strong><span aria-label={`${review.rating} out of 5 stars`}> {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</span>{review.comment && <span> — {review.comment}</span>}</li>
+              <li key={review.id}>
+                <strong>{review.member_name}</strong>
+                <span aria-label={`${review.rating} out of 5 stars`}>
+                  {" "}
+                  {"★".repeat(review.rating)}
+                  {"☆".repeat(5 - review.rating)}
+                </span>
+                {review.comment && <span> — {review.comment}</span>}
+              </li>
             ))}
           </ul>
         )}
-        <form className="recipe-review-form" onSubmit={(event) => { event.preventDefault(); reviewMutation.mutate(); }}>
+        <form
+          className="recipe-review-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            reviewMutation.mutate();
+          }}
+        >
           <Field.Root>
             <Field.Label>Your rating</Field.Label>
             <Field.Control render={<select />} value={rating} onValueChange={setRating}>
-              {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} {value === 1 ? "star" : "stars"}</option>)}
+              {[5, 4, 3, 2, 1].map((value) => (
+                <option key={value} value={value}>
+                  {value} {value === 1 ? "star" : "stars"}
+                </option>
+              ))}
             </Field.Control>
           </Field.Root>
           <Field.Root>
             <Field.Label>Comment</Field.Label>
-            <Field.Control value={comment} onValueChange={setComment} placeholder="What did the family think?" />
+            <Field.Control
+              value={comment}
+              onValueChange={setComment}
+              placeholder="What did the family think?"
+            />
           </Field.Root>
-          <Button type="submit" disabled={reviewMutation.isPending}>{reviewMutation.isPending ? "Saving…" : existingReview ? "Update review" : "Add review"}</Button>
-          {existingReview && <Button type="button" variant="danger" onClick={() => removeReviewMutation.mutate()} disabled={removeReviewMutation.isPending}>Remove my review</Button>}
+          <Button type="submit" disabled={reviewMutation.isPending}>
+            {reviewMutation.isPending ? "Saving…" : existingReview ? "Update review" : "Add review"}
+          </Button>
+          {existingReview && (
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => removeReviewMutation.mutate()}
+              disabled={removeReviewMutation.isPending}
+            >
+              Remove my review
+            </Button>
+          )}
         </form>
-        {reviewMutation.error instanceof Error && <p className="form-error recipe-error" role="alert">{reviewMutation.error.message}</p>}
-        {products.length === 0 && <p className="recipe-card__muted">Add products first to build ingredients.</p>}
+        {reviewMutation.error instanceof Error && (
+          <p className="form-error recipe-error" role="alert">
+            {reviewMutation.error.message}
+          </p>
+        )}
+        {products.length === 0 && (
+          <p className="recipe-card__muted">Add products first to build ingredients.</p>
+        )}
       </div>
     </article>
   );

@@ -61,7 +61,8 @@ test("Step 2 products share MCP and SPA behavior", async ({ page, request }) => 
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
+  await page.getByRole("link", { name: "Products", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
 
   const token = await tokenFromPage(page);
   expect(token).toBeTruthy();

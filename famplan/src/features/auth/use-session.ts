@@ -1,12 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { currentUser, login, removeStoredToken, storedToken, storeToken } from "../../api/client";
 
 export function useSession() {
   const queryClient = useQueryClient();
-  const [token, setToken] = useState<string | null>(() => storedToken());
+  const [token, setToken] = useState<string | null>(null);
+  const [hasCheckedStorage, setHasCheckedStorage] = useState(false);
   const [loginError, setLoginError] = useState(false);
+
+  useEffect(() => {
+    setToken(storedToken());
+    setHasCheckedStorage(true);
+  }, []);
+
   const me = useQuery({
     queryKey: ["me", token],
     queryFn: () => currentUser(token!),
@@ -47,11 +54,11 @@ export function useSession() {
     // Keep the authenticated app mounted during background refetches. A child
     // route also observes this query, so unmounting it while `isFetching` is
     // true would cause it to remount and trigger another stale-query fetch.
-    loading: loginMutation.isPending || (token !== null && me.isPending),
-    checkingSession: token !== null && me.isPending,
+    loading: loginMutation.isPending || !hasCheckedStorage || (token !== null && me.isPending),
+    checkingSession: !hasCheckedStorage || (token !== null && me.isPending),
     authenticated: me.data !== undefined,
     loginError,
-    needsLogin: token === null || me.isError,
+    needsLogin: hasCheckedStorage && (token === null || me.isError),
     signIn,
     signOut,
   };

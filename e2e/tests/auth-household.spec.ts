@@ -24,8 +24,8 @@ test("Step 1 auth and household behavior works across REST, SPA, and MCP", async
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Signed in as Jan")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Famplan Family" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Famplan Family", { exact: true })).toBeVisible();
   const janToken = await tokenFromPage(page);
   expect(janToken).toBeTruthy();
 
@@ -35,8 +35,10 @@ test("Step 1 auth and household behavior works across REST, SPA, and MCP", async
   await page.getByLabel("Username").fill("mathilda");
   await page.getByLabel("Password").fill("mathilda-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Signed in as Mathilda")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Mathilda household" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Good to see you, Mathilda." })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Mathilda household", { exact: true }),
+  ).toBeVisible();
   const mathildaToken = await tokenFromPage(page);
   expect(mathildaToken).toBeTruthy();
 

@@ -2,10 +2,10 @@
 
 ## Development
 
-Install frontend dependencies once:
+Install TanStack Start dependencies once:
 
 ```sh
-pnpm --dir web install --frozen-lockfile
+pnpm --dir famplan install --frozen-lockfile
 ```
 
 Start the backend:
@@ -24,17 +24,17 @@ accounts:
 - `lena` / `lena-password`
 - `mathilda` / `mathilda-password`
 
-In another terminal, start the frontend:
+In another terminal, start TanStack Start:
 
 ```sh
-pnpm --dir web run dev
+pnpm --dir famplan run dev --host 127.0.0.1 --port 5173
 ```
 
 Open the URL printed by Vite, usually http://localhost:5173.
 
 ## Build
 
-Build the self-contained application binary:
+Build the Go backend binary:
 
 ```sh
 ./scripts/build.sh
@@ -42,11 +42,12 @@ Build the self-contained application binary:
 
 The binary is written to `bin/famplan`.
 
-## Rewrite
+## TanStack Start application
 
-Famplan is being rewritten as a full-stack TanStack Start application for
-Cloudflare Workers. The target application lives under famplan/ and uses
-Better Auth, Drizzle, Cloudflare D1, TanStack Router, and an MCP server route.
+The browser application lives under famplan/ and uses TanStack Start,
+TanStack Router, TanStack Query, and the Go application as its backend during
+this migration. The Go process serves the REST and MCP backend only; it no
+longer embeds or serves the frontend.
 
 The rewrite is specified in:
 
@@ -55,22 +56,5 @@ The rewrite is specified in:
 - docs/database-erd.md
 - docs/implementation-plan.md
 
-## Rewrite development
-
-Once the scaffold source is checked in under famplan/, use its package scripts:
-
-~~~sh
-pnpm --dir famplan install
-pnpm --dir famplan run dev
-~~~
-
-Use Wrangler for the local Cloudflare-compatible runtime and D1 database. The
-scaffold-owned scripts are the source of truth for build, type generation, test,
-and deployment commands.
-
-## Legacy implementation
-
-The current Go application and Vite/React SPA remain in the repository only as
-a behavioral reference while the rewrite is in progress. They use a local
-SQLite database, a custom REST API, JWT authentication, and an embedded SPA;
-none of those are part of the target Cloudflare deployment.
+The legacy web/ source remains as a behavioral reference while the feature
+rewrite continues, but it is no longer used by the Go runtime or e2e tests.
