@@ -37,7 +37,7 @@ export function useSession() {
 
   async function signOut() {
     await authClient.signOut();
-    queryClient.removeQueries({ queryKey: ["me"] });
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
   }
 
   return {

@@ -5,6 +5,21 @@ import type { AppDatabase } from "./db/client";
 import { getEnv } from "./db/client";
 import { schema } from "./db/schema";
 
+const localTrustedOrigins = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"];
+
+function usesLocalBaseURL(baseURL?: string) {
+  if (!baseURL) {
+    return true;
+  }
+
+  try {
+    const url = new URL(baseURL);
+    return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function createAuth(db: AppDatabase) {
   const appEnv = getEnv();
   const secret = appEnv.BETTER_AUTH_SECRET;
@@ -22,9 +37,10 @@ export function createAuth(db: AppDatabase) {
     }),
     secret,
     baseURL: appEnv.BETTER_AUTH_URL || {
-      allowedHosts: ["localhost", "127.0.0.1", "::1"],
+      allowedHosts: ["localhost", "localhost:*", "127.0.0.1", "127.0.0.1:*", "::1", "[::1]:*"],
       protocol: "http",
     },
+    trustedOrigins: usesLocalBaseURL(appEnv.BETTER_AUTH_URL) ? localTrustedOrigins : undefined,
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
