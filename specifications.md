@@ -2,89 +2,206 @@
 title: Famplan (Family Life Planning System)
 ---
 
-## Destination
+# Famplan specification
 
-A build-ready product specification for a family life planning system whose primary interface is an MCP server and whose secondary interface is a mobile-friendly website. The specification covers recipes, meal planning, shopping lists, inventory, and todo system..
+## Status and scope
 
-## Notes
+This is the product and system specification for the rewrite of Famplan. The
+current repository contains a Go application and a Vite/React SPA as the
+legacy implementation. The target implementation is the TanStack Start
+application scaffolded in famplan/.
 
-- Domain: household life organization.
-- MCP is the foremost interface. The website remains a complete, practical interface for family members.
-- Each family member will have a separate account to support future personalized features, even though the initial data is household-oriented.
-- Prefer zero-cost hosting. A Raspberry Pi exposed privately through Tailscale is the leading option, not yet a locked decision.
+Famplan organizes household life around recipes, meal planning, shopping,
+inventory, and todos. It has two interfaces:
 
-## Decisions so far
+- a mobile-friendly browser application for family members;
+- an MCP server for assistants and other external clients.
 
-### Technological stack
+MCP remains the foremost automation interface. The browser application remains
+a complete interface and must expose the same business behavior as MCP.
 
-The MCP server should be written in Go.
-There should be also a REST API which is used by the website. The REST API and the MCP server should be the same application.
-The MCP server uses the endpoint /mcp. The REST API uses the endpoint /api.
-The MCP server and the REST API should share as much code as possible but especially the service layer for interacting with the database.
-The database should be SQLite.
+The rewrite is a replacement of the application runtime. The existing Go
+application is not part of the target production deployment.
 
-The website should be written with Vite, React Compiler, and TypeScript. No SSR, just SPA.
-It should use TanStack Query for interacting with the REST API.
-The SPA build is served by the Go application.
+## Product requirements
 
-### Deployment
+### Accounts and households
 
-Self-hosting on Raspberry Pi in local network. Maybe exposing via Tailscale.
-
-### Accounts
-
-There are multiple family members. Adding/removing happens only via direct data base migrations.
-Security is not very important as everything should be hosted due to the deployment decision. Authentication happens via username and password. Passwords are hashed using Argon2id.
-Authorization happens via JWT for both web app and MCP.
-JWTs are stateless; refresh tokens are not required.
+- Each family member has a separate account so that ownership, assignment,
+  reviews, and audit information can be attributed to a person.
+- A user may belong to one or more households. Every household-owned record is
+  isolated by the authenticated household membership.
+- The initial product uses username and password sign-in. Account provisioning
+  is administrative; public self-registration is not required for the MVP.
+- The account display name and username are distinct concepts. A username is a
+  sign-in identifier; a display name is shown in the application.
 
 ### Todo system
 
-I want to be able to CRUD todos and distribute them in my family.
-I want to have recurring todos for things like the regular maintenance of my washing machine.
-I want to list all todos to which I am assigned or the todos which are unassigned or all todos regardless of assignee. The list should be sorted based on the due date (todos without due date come first).
+Users can create, read, update, and delete todos and assign them to a family
+member. A todo has a title, an optional assignee, an optional due date, and a
+status: open, completed, or cancelled.
 
-A TODO has a title, an optional assignee, an optional due date, and a status (`open`, `completed`, or `cancelled`). Completed TODOs remain in the database.
+Users can list todos assigned to themselves, unassigned todos, or all todos.
+Lists are sorted by due date, with todos without a due date first. Completed
+and cancelled todos remain stored.
 
-Recurring TODO definitions use a supported subset of RFC 5545 recurrence rules. Only the next occurrence is materialized. Completing or cancelling it creates the next rule date strictly after the later of its occurrence date and the household's current date, skipping missed intervals instead of creating a backlog.
+Recurring todo definitions use a supported subset of RFC 5545 recurrence rules:
+frequency, interval, weekdays, and an optional end date. Only the next
+occurrence is materialized. Completing or cancelling an occurrence creates the
+next rule date strictly after the later of its occurrence date and the
+household's current date. Missed intervals are skipped instead of creating a
+backlog. Advancing an occurrence is idempotent.
 
-### Recipes management
+### Recipe management
 
-CRUD recipes
-I want to be able to add reviews (star ratings from 1 to 5). Each family member can add individual ratings.
+Users can create, read, update, and permanently delete recipes. A recipe has a
+name, an optional description, and a positive number of servings.
 
-Recipes have Ingredients, Preparation Steps, and the number of servings. An Ingredient has Product, a quantity, a flag if it is optional. Check if there is a standardized format. 
+A recipe contains ordered ingredients and ordered preparation steps. An
+ingredient references a household product and has one quantity and one unit.
+Quantity and unit may both be empty when the amount is intentionally
+unspecified; ranges are not supported. An ingredient may be optional and may
+have a note.
 
-An ingredient has one quantity and one unit; ranges are not supported. The quantity and unit may both be empty when the amount is intentionally unspecified. Removing a recipe permanently removes its ingredients, preparation steps, reviews, and meal plan items.
+Each family member can maintain one 1-to-5-star review per recipe, with an
+optional comment. Deleting a recipe permanently removes its ingredients, steps,
+reviews, and meal-plan items. Products and inventory are not deleted by recipe
+removal.
+
+### Product and unit management
+
+The system maintains a seeded set of units with a dimension and conversion
+multiplier. Products belong to a household, have a normalized name, may have a
+default unit, and may be archived. Two active or archived products in the same
+household may not have the same normalized name.
 
 ### Inventory management
 
-CRUD inventory items
+Users can create, read, update, and delete inventory items. An inventory item
+references a household product, has a quantity and unit, and may have an
+expiration date, note, and source shopping-list item.
 
-Inventory Item has a Product, a quantity and an expiration date.
+### Shopping lists
 
-### Shopping list management
+Each household has one permanent Grocery shopping list. It cannot be deleted.
+Users can create, read, update, and delete additional shopping lists and their
+items.
 
-CRUD shopping lists
-There is one Grocery shopping list which cannot be removed.
-
-A Shopping List has Shopping List Items. A Shopping List item has a Product and a quantity and a note (e.g., for specifying what alternative should be picked if the store does not have it). An item can be checked and records when and by whom it was checked.
-
-Checking an item may optionally create an inventory item in the same operation. Merely checking it does not automatically alter inventory.
+A shopping-list item references a product, has a quantity and unit, and may
+have a note. It can be checked and records when and by whom it was checked.
+Checking an item does not change inventory by itself. A check operation may
+optionally create an inventory item as part of the same atomic operation.
 
 ### Meal planning
 
-Family members can assign meals to days and to one of the required meal slots: breakfast, lunch, or dinner. They can also remove them.
+Users can assign a recipe to a household date and one required meal slot:
+breakfast, lunch, or dinner. A meal-plan item stores the planned servings and
+may have a note. There is at most one item for a household, date, and meal
+slot. Users can create, read, update, and remove meal-plan items.
 
-A Meal Plan Item has a Recipe and a number of servings can be defined.
+## Target technical decisions
 
-## Database design
+### Application stack
 
-The proposed SQLite entity relationship model and its design decisions are
-documented in [docs/database-erd.md](docs/database-erd.md).
+The rewrite uses the scaffolded configuration:
 
-## Application architecture
+- React and TypeScript;
+- TanStack Start with TanStack Router's file-based routing;
+- server-side rendering and Start server capabilities, rather than a
+  client-only SPA;
+- React Compiler;
+- TanStack Form for mutations and form state;
+- TanStack Query for client caching and asynchronous UI state where it adds
+  value;
+- TanStack Store for small client-only state;
+- the TanStack Start MCP add-on for the MCP surface;
+- pnpm as the package manager.
 
-The accepted repository structure, package boundaries, dependency direction,
-and frontend organization are documented in
-[docs/architecture.md](docs/architecture.md).
+The application source and deployment configuration live under famplan/. The
+old web/ application remains only as a legacy implementation during the
+rewrite and is not the source of the new production UI.
+
+### Server and data access
+
+TanStack Start server functions are the default application boundary for
+browser reads and writes. They provide typed, same-origin calls from route
+loaders and components. Server routes are used for externally callable HTTP
+surfaces such as Better Auth, health checks, and MCP.
+
+The rewrite does not require a standalone REST API. A compatibility or public
+HTTP API may be added later as a deliberate decision; it must call the same
+feature services as the browser and MCP surfaces if it is introduced.
+
+Drizzle ORM is the data-access layer. Cloudflare D1 is the production database
+and the canonical persistence target. D1 is SQLite-compatible, but the
+application must follow D1's Worker API constraints rather than assuming a
+long-lived local SQLite connection or interactive transactions.
+
+### Authentication and authorization
+
+Better Auth owns account credentials, password hashing, browser sessions, and
+auth-related database tables. The username plugin preserves username/password
+sign-in. Better Auth's generated schema is managed through Drizzle migrations;
+the domain schema must reference the Better Auth user identifier instead of
+maintaining a second password or user-account implementation.
+
+Browser authentication uses secure, same-origin cookie sessions. The rewrite
+does not use the legacy stateless JWT scheme or browser local-storage tokens.
+
+MCP clients authenticate with a bearer-capable Better Auth API key associated
+with a user. API-key requests are converted into the same authenticated user
+and household context used by browser requests. MCP does not introduce a
+second user database or a second authorization model.
+
+All reads and writes of household data require an authenticated user with a
+membership in the selected household. Authorization is enforced at the server
+function, server-route, or MCP handler boundary and again by feature-service
+household scoping. Client-side route guards are for user experience only.
+
+### Deployment
+
+The production target is a Cloudflare Worker. The Worker serves the TanStack
+Start application, SSR responses, static assets, server functions, Better Auth
+routes, and MCP.
+
+The Worker receives its D1 database through a binding and receives secrets
+through Cloudflare Worker secrets or bindings. Local development uses the
+Cloudflare-compatible local runtime through Wrangler. There is no Raspberry Pi
+deployment requirement for the rewritten application.
+
+### Database evolution and atomicity
+
+The rewrite uses versioned Drizzle/D1 migrations from the first application
+schema. Destructive schema reset is allowed only for disposable local test
+databases and is never a deployment strategy.
+
+Operations that must be all-or-nothing, especially shopping-item check plus
+optional inventory creation, use a D1 batch transaction. Feature services own
+the operation and its validation; callers must not implement partial versions
+of it.
+
+All calendar dates are interpreted in the household's IANA timezone. Audit
+timestamps are stored as UTC timestamps. The application must not derive a
+household's current date from the Worker host timezone.
+
+## Cross-cutting acceptance rules
+
+- Browser and MCP operations for the same feature produce equivalent business
+  results.
+- Every household-owned query includes an authenticated household scope.
+- Validation errors are returned in a stable, transport-appropriate shape and
+  do not expose password hashes, session tokens, API keys, or other secrets.
+- Recipe deletion, grocery-list protection, recurrence advancement, and
+  shopping check plus inventory creation are enforced in the service and by
+  database constraints where the constraint can be expressed there.
+- Production code is compatible with the Cloudflare Workers runtime and does
+  not depend on Node-only filesystem, process, or TCP behavior.
+- A fresh local D1 database can be migrated, seeded, and exercised through the
+  browser and MCP acceptance tests.
+
+## Related design documents
+
+- Database ERD: docs/database-erd.md
+- Application architecture: docs/architecture.md
+- Rewrite implementation plan: docs/implementation-plan.md

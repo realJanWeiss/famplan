@@ -1,11 +1,69 @@
-# Database entity relationship diagram
+# Famplan database entity relationship diagram
 
-This diagram is the proposed logical model for the Famplan SQLite database.
-All dates use ISO 8601 calendar dates (`YYYY-MM-DD`), while audit and completion
-timestamps use UTC ISO 8601 timestamps.
+This is the target logical model for the TanStack Start rewrite. The
+production database is Cloudflare D1, accessed through Drizzle ORM. D1 is
+SQLite-compatible, but schema changes are applied through committed,
+versioned migrations from the first deployment.
 
-```mermaid
+Dates use ISO 8601 calendar dates (YYYY-MM-DD). Audit timestamps and completion
+timestamps use UTC ISO 8601 timestamps. Calendar calculations use the
+household's stored IANA timezone.
+
+Better Auth owns the authentication tables. They are shown as logical entities
+so their relationships to Famplan data are explicit; the exact generated
+columns and table names are controlled by the enabled Better Auth version and
+plugins and must be represented in the Drizzle schema/migrations.
+
+~~~mermaid
 erDiagram
+    AUTH_USERS {
+        text id PK "Better Auth user identifier"
+        text username UK "username plugin"
+        text display_name
+        text email "auth schema field; not the product login requirement"
+        timestamp created_at
+        timestamp updated_at
+        timestamp disabled_at "nullable application field"
+    }
+
+    AUTH_SESSIONS {
+        text id PK
+        text user_id FK
+        text token UK
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    AUTH_ACCOUNTS {
+        text id PK
+        text user_id FK
+        text provider_id
+        text account_id
+        text password_hash "managed by Better Auth; nullable for other providers"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    AUTH_VERIFICATIONS {
+        text id PK
+        text identifier
+        text value
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    AUTH_API_KEYS {
+        text id PK
+        text user_id FK
+        text name
+        text key_hash
+        timestamp expires_at "nullable"
+        timestamp revoked_at "nullable or plugin equivalent"
+        timestamp created_at
+    }
+
     HOUSEHOLDS {
         integer id PK
         text name
@@ -13,20 +71,10 @@ erDiagram
         timestamp created_at
     }
 
-    USERS {
-        integer id PK
-        text username UK
-        text display_name
-        text password_hash
-        timestamp disabled_at "nullable"
-        timestamp created_at
-        timestamp updated_at
-    }
-
     HOUSEHOLD_MEMBERS {
         integer id PK
         integer household_id FK
-        integer user_id FK
+        text user_id FK "Better Auth user id"
         text role
     }
 
@@ -164,8 +212,12 @@ erDiagram
         timestamp updated_at
     }
 
+    AUTH_USERS ||--o{ AUTH_SESSIONS : has
+    AUTH_USERS ||--o{ AUTH_ACCOUNTS : has
+    AUTH_USERS ||--o{ AUTH_API_KEYS : owns
+    AUTH_USERS ||--o{ HOUSEHOLD_MEMBERS : joins
+
     HOUSEHOLDS ||--o{ HOUSEHOLD_MEMBERS : contains
-    USERS ||--o{ HOUSEHOLD_MEMBERS : joins
     HOUSEHOLDS ||--o{ PRODUCTS : owns
     HOUSEHOLDS ||--o{ RECIPES : owns
     HOUSEHOLDS ||--o{ INVENTORY_ITEMS : owns
@@ -198,43 +250,59 @@ erDiagram
     HOUSEHOLD_MEMBERS o|--o{ TODOS : assigned_to
     HOUSEHOLD_MEMBERS o|--o{ TODOS : completes
     HOUSEHOLD_MEMBERS o|--o{ MEAL_PLAN_ITEMS : creates
-```
+~~~
 
 ## Decisions represented in the model
 
-- Meal plans use a required date and a required slot: `breakfast`, `lunch`, or
-  `dinner`.
-- Todos are never implicitly deleted when completed. Their status is `open`,
-  `completed`, or `cancelled`.
+- Better Auth is the source of truth for users, password credentials,
+  sessions, and MCP API keys. Famplan does not maintain a second users table,
+  password hash, JWT table, or browser token store.
+- HOUSEHOLD_MEMBERS.user_id is a text foreign key to the Better Auth user
+  identifier. Domain entity IDs remain integer SQLite IDs unless a later
+  decision changes that convention.
+- Household-owned records are tenant-scoped by household_id. Because D1 does
+  not provide application-level row security, every feature service must
+  enforce membership and same-household relationships.
+- Meal plans use a required date and required slot: breakfast, lunch, or
+  dinner.
+- Todos are never implicitly deleted when completed or cancelled. Their status
+  is open, completed, or cancelled.
 - A recurring definition materializes only its next occurrence. Completing or
   cancelling that occurrence creates the next rule date strictly after the
-  later of its occurrence date and the household's current date. This skips
-  missed intervals instead of creating a backlog, avoids an arbitrary generation
-  horizon, and avoids large numbers of unused rows. The unique pair
-  `(recurrence_id, occurrence_date)` makes generation idempotent.
+  later of its occurrence date and the household's current date. Missed dates
+  are skipped and (recurrence_id, occurrence_date) makes generation
+  idempotent.
 - Recurrence rules use a supported subset of RFC 5545 RRULE: frequency,
   interval, weekdays, and an optional end date.
-- Ingredient quantities contain one value and one unit. No ranges are stored.
-  Both fields may be empty when the quantity is intentionally unspecified.
-- Shopping item completion is represented by `checked_at` and
-  `checked_by_member_id`.
+- Ingredient quantities contain one value and one unit. Both may be empty when
+  the quantity is intentionally unspecified; ranges are not stored.
+- Shopping item completion is represented by checked_at and
+  checked_by_member_id.
 - Checking a shopping item may optionally create an inventory item in the same
-  service operation. The optional source relationship provides traceability;
-  checking an item alone does not automatically alter inventory.
+  D1 batch operation. Checking an item alone does not change inventory.
 - Recipe removal is permanent. It cascades to ingredients, steps, reviews, and
   meal-plan items. Products and inventory items are not removed.
-- The permanent grocery list is identified by `system_key = 'grocery'`. A
-  database trigger must prevent deletion of system lists.
-- Password hashes are stored on users (preferably Argon2id). JWTs are stateless;
-  there is no refresh-token entity.
+- The permanent grocery list is identified by system_key = 'grocery'. A D1
+  trigger or equivalent service-plus-constraint protection must prevent its
+  deletion.
+- Calendar dates are interpreted in the household timezone; audit timestamps
+  are stored in UTC.
 
-## Important uniqueness constraints
+## Important uniqueness and integrity constraints
 
-- `HOUSEHOLD_MEMBERS (household_id, user_id)`
-- `PRODUCTS (household_id, normalized_name)`
-- `RECIPE_INGREDIENTS (recipe_id, position)`
-- `RECIPE_STEPS (recipe_id, position)`
-- `RECIPE_REVIEWS (recipe_id, member_id)`
-- `SHOPPING_LISTS (household_id, name)`
-- `SHOPPING_LISTS (household_id, system_key)`
-- `TODOS (recurrence_id, occurrence_date)`
+- AUTH_USERS.username is unique when the username plugin is enabled.
+- AUTH_SESSIONS.token is unique.
+- HOUSEHOLD_MEMBERS (household_id, user_id)
+- PRODUCTS (household_id, normalized_name)
+- RECIPE_INGREDIENTS (recipe_id, position)
+- RECIPE_STEPS (recipe_id, position)
+- RECIPE_REVIEWS (recipe_id, member_id)
+- SHOPPING_LISTS (household_id, name)
+- SHOPPING_LISTS (household_id, system_key)
+- TODOS (recurrence_id, occurrence_date)
+- MEAL_PLAN_ITEMS (household_id, planned_date, meal_slot)
+
+The database must also enforce positive servings and quantities where required,
+valid units and status/slot values, and the paired-null rule for ingredient
+quantity and unit. Where a cross-household invariant cannot be expressed by a
+simple foreign key, the feature service must validate it before writing.
