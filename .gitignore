@@ -1,2 +1,1 @@
-# Optional pre-migration data export; the application uses Wrangler-managed D1.
-famplan.db
+node_modules

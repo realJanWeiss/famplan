@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useForm } from "@tanstack/react-form";
+import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
+import { OptionField } from "../../components/ui/option-field";
 import {
   addProduct,
   archiveProductByID,
@@ -11,12 +13,15 @@ import {
 } from "./server";
 import type { Product } from "./service";
 
+type ProductFormValues = {
+  name: string;
+  defaultUnitCode: string;
+};
+
 export function ProductsPanel() {
   const queryClient = useQueryClient();
   const [showArchived, setShowArchived] = useState(false);
   const [editingProductID, setEditingProductID] = useState<number | null>(null);
-  const [name, setName] = useState("");
-  const [defaultUnitCode, setDefaultUnitCode] = useState("");
 
   const unitsQuery = useQuery({
     queryKey: ["units"],
@@ -27,8 +32,8 @@ export function ProductsPanel() {
     queryFn: () => getProducts({ data: { includeArchived: showArchived } }),
   });
   const productMutation = useMutation({
-    mutationFn: () => {
-      const input = { name, default_unit_code: defaultUnitCode || null };
+    mutationFn: (values: ProductFormValues) => {
+      const input = { name: values.name, default_unit_code: values.defaultUnitCode || null };
       if (editingProductID === null) {
         return addProduct({ data: input });
       }
@@ -39,6 +44,11 @@ export function ProductsPanel() {
       resetForm();
     },
   });
+
+  const form = useForm({
+    defaultValues: { name: "", defaultUnitCode: "" },
+    onSubmit: ({ value }) => productMutation.mutateAsync(value),
+  });
   const archiveMutation = useMutation({
     mutationFn: (productID: number) => archiveProductByID({ data: { productID } }),
     onSuccess: () => {
@@ -48,19 +58,12 @@ export function ProductsPanel() {
 
   function resetForm() {
     setEditingProductID(null);
-    setName("");
-    setDefaultUnitCode("");
+    form.reset();
   }
 
   function editProduct(item: Product) {
     setEditingProductID(item.id);
-    setName(item.name);
-    setDefaultUnitCode(item.default_unit_code ?? "");
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    productMutation.mutate();
+    form.reset({ name: item.name, defaultUnitCode: item.default_unit_code ?? "" });
   }
 
   const products = productsQuery.data?.products ?? [];
@@ -84,33 +87,45 @@ export function ProductsPanel() {
         </Field.Root>
       </div>
 
-      <form className="product-form" onSubmit={submit} noValidate>
-        <Field.Root>
-          <Field.Label>Product name</Field.Label>
-          <Field.Control
-            value={name}
-            onValueChange={setName}
-            placeholder="e.g. Olive oil"
-            required
-          />
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>Default unit</Field.Label>
-          <Field.Control
-            render={
-              <select>
-                <option value="">No default</option>
-                {units.map((unit) => (
-                  <option key={unit.code} value={unit.code}>
-                    {unit.name} ({unit.symbol})
-                  </option>
-                ))}
-              </select>
-            }
-            value={defaultUnitCode}
-            onValueChange={setDefaultUnitCode}
-          />
-        </Field.Root>
+      <form
+        className="product-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+        noValidate
+      >
+        <form.Field name="name">
+          {(field) => (
+            <Field.Root>
+              <Field.Label>Product name</Field.Label>
+              <Field.Control
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+                placeholder="e.g. Olive oil"
+                required
+              />
+            </Field.Root>
+          )}
+        </form.Field>
+        <form.Field name="defaultUnitCode">
+          {(field) => (
+            <Field.Root>
+              <Field.Label>Default unit</Field.Label>
+              <OptionField
+                options={units.map((unit) => ({
+                  value: unit.code,
+                  label: `${unit.name} (${unit.symbol})`,
+                }))}
+                value={field.state.value || null}
+                onValueChange={(value) => field.handleChange(value ?? "")}
+                onBlur={field.handleBlur}
+                placeholder="No default"
+              />
+            </Field.Root>
+          )}
+        </form.Field>
         <div className="product-form__actions">
           <Button type="submit" disabled={productMutation.isPending}>
             {productMutation.isPending

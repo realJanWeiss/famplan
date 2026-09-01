@@ -1,0 +1,19 @@
+{
+  "name": "famplan",
+  "version": "1.0.0",
+  "homepage": "https://github.com/realJanWeiss/famplan#readme",
+  "bugs": {
+    "url": "https://github.com/realJanWeiss/famplan/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realJanWeiss/famplan.git"
+  },
+  "scripts": {
+    "dev": "pnpm --filter app dev",
+    "test": "pnpm --filter e2e test",
+    "test:ui": "pnpm --filter e2e test:ui",
+    "fmt": "pnpm -r fmt",
+    "lint": "pnpm -r lint"
+  }
+}
