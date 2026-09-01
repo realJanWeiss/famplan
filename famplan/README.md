@@ -1,20 +1,22 @@
 # Famplan browser application
 
-This package is the TanStack Start browser application. During the current
-migration it talks to the Go application for authentication and household API
-operations.
+This package is the TanStack Start application and Cloudflare Worker entry
+point. It uses local D1 through Wrangler.
 
-Start the Go backend from the repository root:
-
-```sh
-go run ./cmd/famplan
-```
-
-Then start this application:
+Install dependencies and initialize the local database from this directory:
 
 ```sh
 pnpm install
-pnpm run dev --host 127.0.0.1 --port 5173
+cp .dev.vars.example .dev.vars
+pnpm db:migrate:local
 ```
 
-The Vite development server proxies `/api` and `/mcp` to the Go backend.
+Start the application:
+
+```sh
+pnpm dev
+```
+
+The backend is provided by TanStack Start server functions. Better Auth is
+served under `/api/auth/*`, health is available at `/api/health`, and the
+stateless MCP endpoint is `/mcp`.

@@ -13,9 +13,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests",
-  /* Keep stateful acceptance tests isolated on the shared backend. */
-  // The Go test backend is shared by the web server and should be exercised
-  // serially so feature data from one test cannot affect another.
+  /* Keep acceptance tests isolated on the shared local D1 database. */
   fullyParallel: false,
   workers: 1,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -61,20 +59,11 @@ export default defineConfig({
     // },
   ],
 
-  /* Run the backend and Vite dev server before starting the tests. */
-  webServer: [
-    {
-      command: "bash start-backend.sh",
-      url: "http://127.0.0.1:8080/api/health",
-      reuseExistingServer: false,
-      timeout: 120_000,
-    },
-    {
-      command: "node_modules/.bin/vite dev --host 127.0.0.1 --port 5173",
-      cwd: "../famplan",
-      url: "http://127.0.0.1:5173",
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-  ],
+  /* Migrate a disposable local D1 database, then start the Worker runtime. */
+  webServer: {
+    command: "bash start-app.sh",
+    url: "http://127.0.0.1:5173/api/health",
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
 });

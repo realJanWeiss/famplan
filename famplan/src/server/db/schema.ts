@@ -1,0 +1,487 @@
+import {
+  check,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+
+const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
+
+// Better Auth's core schema. The table names intentionally use Better Auth's
+// defaults so the Drizzle adapter can be passed this schema without a second
+// authentication database.
+export const user = sqliteTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+    image: text("image"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+    username: text("username"),
+    displayUsername: text("display_username"),
+  },
+  (table) => ({
+    emailUnique: uniqueIndex("user_email_unique").on(table.email),
+    usernameUnique: uniqueIndex("user_username_unique").on(table.username),
+  }),
+);
+
+export const session = sqliteTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => ({
+    tokenUnique: uniqueIndex("session_token_unique").on(table.token),
+    userIndex: index("session_user_id_idx").on(table.userId),
+  }),
+);
+
+export const account = sqliteTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    issuer: text("issuer").notNull().default("local:credential"),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    issuerAccountUnique: uniqueIndex("account_issuer_account_unique").on(
+      table.issuer,
+      table.accountId,
+    ),
+    userIndex: index("account_user_id_idx").on(table.userId),
+  }),
+);
+
+export const verification = sqliteTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at").notNull(),
+});
+
+export const households = sqliteTable(
+  "households",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    timezone: text("timezone").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => ({ nameUnique: uniqueIndex("households_name_unique").on(table.name) }),
+);
+
+export const householdMembers = sqliteTable(
+  "household_members",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+  },
+  (table) => ({
+    householdUserUnique: unique("household_members_household_user_unique").on(
+      table.householdId,
+      table.userId,
+    ),
+    householdIndex: index("household_members_household_idx").on(table.householdId),
+    userIndex: index("household_members_user_idx").on(table.userId),
+  }),
+);
+
+export const units = sqliteTable(
+  "units",
+  {
+    code: text("code").primaryKey(),
+    name: text("name").notNull(),
+    symbol: text("symbol").notNull(),
+    dimension: text("dimension").notNull(),
+    baseMultiplier: real("base_multiplier").notNull(),
+  },
+  (table) => ({
+    dimensionCheck: check(
+      "units_dimension_valid",
+      sql`${table.dimension} IN ('mass', 'volume', 'count')`,
+    ),
+    multiplierCheck: check("units_base_multiplier_positive", sql`${table.baseMultiplier} > 0`),
+  }),
+);
+
+export const products = sqliteTable(
+  "products",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    defaultUnitCode: text("default_unit_code").references(() => units.code, {
+      onDelete: "set null",
+    }),
+    archivedAt: timestamp("archived_at"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    householdNameUnique: unique("products_household_normalized_name_unique").on(
+      table.householdId,
+      table.normalizedName,
+    ),
+    householdIndex: index("products_household_idx").on(table.householdId),
+  }),
+);
+
+export const recipes = sqliteTable(
+  "recipes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    servings: real("servings").notNull(),
+    createdByMemberId: integer("created_by_member_id").references(() => householdMembers.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    householdIndex: index("recipes_household_idx").on(table.householdId),
+    servingsCheck: check("recipes_servings_positive", sql`${table.servings} > 0`),
+  }),
+);
+
+export const recipeIngredients = sqliteTable(
+  "recipe_ingredients",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    recipeId: integer("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    position: integer("position").notNull(),
+    quantityValue: real("quantity_value"),
+    unitCode: text("unit_code").references(() => units.code, { onDelete: "set null" }),
+    optional: integer("optional", { mode: "boolean" }).notNull().default(false),
+    note: text("note"),
+  },
+  (table) => ({
+    recipePositionUnique: unique("recipe_ingredients_recipe_position_unique").on(
+      table.recipeId,
+      table.position,
+    ),
+    positionCheck: check("recipe_ingredients_position_nonnegative", sql`${table.position} >= 0`),
+    quantityCheck: check(
+      "recipe_ingredients_quantity_nonnegative",
+      sql`${table.quantityValue} IS NULL OR ${table.quantityValue} >= 0`,
+    ),
+    quantityUnitCheck: check(
+      "recipe_ingredients_quantity_unit_pair",
+      sql`(${table.quantityValue} IS NULL AND ${table.unitCode} IS NULL) OR (${table.quantityValue} IS NOT NULL AND ${table.unitCode} IS NOT NULL)`,
+    ),
+    optionalCheck: check("recipe_ingredients_optional_boolean", sql`${table.optional} IN (0, 1)`),
+  }),
+);
+
+export const recipeSteps = sqliteTable(
+  "recipe_steps",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    recipeId: integer("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    instruction: text("instruction").notNull(),
+  },
+  (table) => ({
+    recipePositionUnique: unique("recipe_steps_recipe_position_unique").on(
+      table.recipeId,
+      table.position,
+    ),
+    positionCheck: check("recipe_steps_position_nonnegative", sql`${table.position} >= 0`),
+  }),
+);
+
+export const recipeReviews = sqliteTable(
+  "recipe_reviews",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    recipeId: integer("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => householdMembers.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    comment: text("comment"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    recipeMemberUnique: unique("recipe_reviews_recipe_member_unique").on(
+      table.recipeId,
+      table.memberId,
+    ),
+    ratingCheck: check("recipe_reviews_rating_range", sql`${table.rating} BETWEEN 1 AND 5`),
+  }),
+);
+
+export const shoppingLists = sqliteTable(
+  "shopping_lists",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    systemKey: text("system_key"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    householdNameUnique: unique("shopping_lists_household_name_unique").on(
+      table.householdId,
+      table.name,
+    ),
+    householdSystemUnique: unique("shopping_lists_household_system_unique").on(
+      table.householdId,
+      table.systemKey,
+    ),
+    systemKeyCheck: check(
+      "shopping_lists_system_key_valid",
+      sql`${table.systemKey} IS NULL OR ${table.systemKey} = 'grocery'`,
+    ),
+    householdIndex: index("shopping_lists_household_idx").on(table.householdId),
+  }),
+);
+
+export const shoppingListItems = sqliteTable(
+  "shopping_list_items",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shoppingListId: integer("shopping_list_id")
+      .notNull()
+      .references(() => shoppingLists.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    quantityValue: real("quantity_value").notNull(),
+    unitCode: text("unit_code")
+      .notNull()
+      .references(() => units.code),
+    note: text("note"),
+    checkedAt: timestamp("checked_at"),
+    checkedByMemberId: integer("checked_by_member_id").references(() => householdMembers.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    quantityCheck: check(
+      "shopping_list_items_quantity_nonnegative",
+      sql`${table.quantityValue} >= 0`,
+    ),
+  }),
+);
+
+export const inventoryItems = sqliteTable(
+  "inventory_items",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    sourceShoppingItemId: integer("source_shopping_item_id").references(
+      () => shoppingListItems.id,
+      {
+        onDelete: "set null",
+      },
+    ),
+    quantityValue: real("quantity_value").notNull(),
+    unitCode: text("unit_code")
+      .notNull()
+      .references(() => units.code),
+    expirationDate: text("expiration_date"),
+    note: text("note"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    quantityCheck: check("inventory_items_quantity_nonnegative", sql`${table.quantityValue} >= 0`),
+    householdIndex: index("inventory_items_household_idx").on(table.householdId),
+  }),
+);
+
+export const todoRecurrences = sqliteTable(
+  "todo_recurrences",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    defaultAssigneeMemberId: integer("default_assignee_member_id").references(
+      () => householdMembers.id,
+      { onDelete: "set null" },
+    ),
+    startDate: text("start_date").notNull(),
+    recurrenceRule: text("recurrence_rule").notNull(),
+    endDate: text("end_date"),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    activeCheck: check("todo_recurrences_active_boolean", sql`${table.active} IN (0, 1)`),
+  }),
+);
+
+export const todos = sqliteTable(
+  "todos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    recurrenceId: integer("recurrence_id").references(() => todoRecurrences.id, {
+      onDelete: "cascade",
+    }),
+    occurrenceDate: text("occurrence_date"),
+    title: text("title").notNull(),
+    assigneeMemberId: integer("assignee_member_id").references(() => householdMembers.id, {
+      onDelete: "set null",
+    }),
+    dueDate: text("due_date"),
+    status: text("status").notNull(),
+    completedAt: timestamp("completed_at"),
+    completedByMemberId: integer("completed_by_member_id").references(() => householdMembers.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    statusCheck: check(
+      "todos_status_valid",
+      sql`${table.status} IN ('open', 'completed', 'cancelled')`,
+    ),
+    recurrenceOccurrenceUnique: unique("todos_recurrence_occurrence_unique").on(
+      table.recurrenceId,
+      table.occurrenceDate,
+    ),
+    householdDueDateIndex: index("todos_household_due_date_idx").on(
+      table.householdId,
+      table.dueDate,
+    ),
+  }),
+);
+
+export const mealPlanItems = sqliteTable(
+  "meal_plan_items",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    plannedDate: text("planned_date").notNull(),
+    mealSlot: text("meal_slot").notNull(),
+    recipeId: integer("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    servings: real("servings").notNull(),
+    createdByMemberId: integer("created_by_member_id").references(() => householdMembers.id, {
+      onDelete: "set null",
+    }),
+    note: text("note"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => ({
+    dateSlotUnique: unique("meal_plan_items_household_date_slot_unique").on(
+      table.householdId,
+      table.plannedDate,
+      table.mealSlot,
+    ),
+    slotCheck: check(
+      "meal_plan_items_slot_valid",
+      sql`${table.mealSlot} IN ('breakfast', 'lunch', 'dinner')`,
+    ),
+    servingsCheck: check("meal_plan_items_servings_positive", sql`${table.servings} > 0`),
+    householdDateIndex: index("meal_plan_household_date_idx").on(
+      table.householdId,
+      table.plannedDate,
+    ),
+  }),
+);
+
+export const schema = {
+  user,
+  session,
+  account,
+  verification,
+  households,
+  householdMembers,
+  units,
+  products,
+  recipes,
+  recipeIngredients,
+  recipeSteps,
+  recipeReviews,
+  shoppingLists,
+  shoppingListItems,
+  inventoryItems,
+  todoRecurrences,
+  todos,
+  mealPlanItems,
+};
+
+export type UserRow = typeof user.$inferSelect;
+export type HouseholdRow = typeof households.$inferSelect;
+export type HouseholdMemberRow = typeof householdMembers.$inferSelect;
+export type ProductRow = typeof products.$inferSelect;
+export type RecipeRow = typeof recipes.$inferSelect;

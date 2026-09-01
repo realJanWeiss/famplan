@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppInventoryRouteImport } from './routes/app/inventory'
 import { Route as AppMealPlanRouteImport } from './routes/app/meal-plan'
@@ -18,6 +20,7 @@ import { Route as AppProductsRouteImport } from './routes/app/products'
 import { Route as AppRecipesRouteImport } from './routes/app/recipes'
 import { Route as AppShoppingRouteImport } from './routes/app/shopping'
 import { Route as AppTodosRouteImport } from './routes/app/todos'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -27,6 +30,16 @@ const IndexRoute = IndexRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -64,10 +77,17 @@ const AppTodosRoute = AppTodosRouteImport.update({
   path: '/todos',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/mcp': typeof McpRoute
+  '/api/health': typeof ApiHealthRoute
   '/app/inventory': typeof AppInventoryRoute
   '/app/meal-plan': typeof AppMealPlanRoute
   '/app/products': typeof AppProductsRoute
@@ -75,9 +95,12 @@ export interface FileRoutesByFullPath {
   '/app/shopping': typeof AppShoppingRoute
   '/app/todos': typeof AppTodosRoute
   '/app/': typeof AppIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
+  '/api/health': typeof ApiHealthRoute
   '/app/inventory': typeof AppInventoryRoute
   '/app/meal-plan': typeof AppMealPlanRoute
   '/app/products': typeof AppProductsRoute
@@ -85,11 +108,14 @@ export interface FileRoutesByTo {
   '/app/shopping': typeof AppShoppingRoute
   '/app/todos': typeof AppTodosRoute
   '/app': typeof AppIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/mcp': typeof McpRoute
+  '/api/health': typeof ApiHealthRoute
   '/app/inventory': typeof AppInventoryRoute
   '/app/meal-plan': typeof AppMealPlanRoute
   '/app/products': typeof AppProductsRoute
@@ -97,12 +123,15 @@ export interface FileRoutesById {
   '/app/shopping': typeof AppShoppingRoute
   '/app/todos': typeof AppTodosRoute
   '/app/': typeof AppIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/app'
+    | '/mcp'
+    | '/api/health'
     | '/app/inventory'
     | '/app/meal-plan'
     | '/app/products'
@@ -110,9 +139,12 @@ export interface FileRouteTypes {
     | '/app/shopping'
     | '/app/todos'
     | '/app/'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/mcp'
+    | '/api/health'
     | '/app/inventory'
     | '/app/meal-plan'
     | '/app/products'
@@ -120,10 +152,13 @@ export interface FileRouteTypes {
     | '/app/shopping'
     | '/app/todos'
     | '/app'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/app'
+    | '/mcp'
+    | '/api/health'
     | '/app/inventory'
     | '/app/meal-plan'
     | '/app/products'
@@ -131,11 +166,15 @@ export interface FileRouteTypes {
     | '/app/shopping'
     | '/app/todos'
     | '/app/'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  McpRoute: typeof McpRoute
+  ApiHealthRoute: typeof ApiHealthRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +191,20 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -203,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTodosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -231,6 +291,9 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  McpRoute: McpRoute,
+  ApiHealthRoute: ApiHealthRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

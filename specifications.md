@@ -6,10 +6,8 @@ title: Famplan (Family Life Planning System)
 
 ## Status and scope
 
-This is the product and system specification for the rewrite of Famplan. The
-current repository contains a Go application and a Vite/React SPA as the
-legacy implementation. The target implementation is the TanStack Start
-application scaffolded in famplan/.
+This is the product and system specification for Famplan. The application is
+the TanStack Start project under famplan/.
 
 Famplan organizes household life around recipes, meal planning, shopping,
 inventory, and todos. It has two interfaces:
@@ -20,8 +18,8 @@ inventory, and todos. It has two interfaces:
 MCP remains the foremost automation interface. The browser application remains
 a complete interface and must expose the same business behavior as MCP.
 
-The rewrite is a replacement of the application runtime. The existing Go
-application is not part of the target production deployment.
+The TanStack Start application is the only production runtime. Legacy runtime
+code was removed after the backend migration.
 
 ## Product requirements
 
@@ -118,9 +116,7 @@ The rewrite uses the scaffolded configuration:
 - the TanStack Start MCP add-on for the MCP surface;
 - pnpm as the package manager.
 
-The application source and deployment configuration live under famplan/. The
-old web/ application remains only as a legacy implementation during the
-rewrite and is not the source of the new production UI.
+The application source and deployment configuration live under famplan/.
 
 ### Server and data access
 
@@ -167,8 +163,8 @@ routes, and MCP.
 
 The Worker receives its D1 database through a binding and receives secrets
 through Cloudflare Worker secrets or bindings. Local development uses the
-Cloudflare-compatible local runtime through Wrangler. There is no Raspberry Pi
-deployment requirement for the rewritten application.
+Cloudflare-compatible local runtime through Wrangler. There is no
+local-machine deployment requirement for the application.
 
 ### Database evolution and atomicity
 

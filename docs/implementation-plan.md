@@ -5,9 +5,9 @@ executing a step. Execute the first unchecked item only. Each feature step
 includes its Drizzle schema/migration, server service, server functions, MCP
 tools, browser UI, and acceptance tests.
 
-The rewrite target is the application under famplan/. The completed Go steps
-in the legacy implementation are useful behavioral references, but they do
-not count as completed rewrite steps.
+The rewrite target is the application under famplan/. The former reference
+runtime was removed after the migrated backend was added; unchecked items are
+remaining target features and acceptance work.
 
 ## Rewrite sequence
 
@@ -93,9 +93,9 @@ where relevant, an upgrade test from the previous migration. drizzle-kit push
 or destructive reset may be used only for disposable local exploration;
 deployment uses reviewed migrations.
 
-The old Go SQLite schema is a source for behavioral parity and possible data
-import. It is not the target schema because Better Auth changes account/session
-ownership and D1 changes the runtime and migration model.
+Any retained legacy SQLite data is an import source only. It is not the target
+schema because Better Auth changes account/session ownership and D1 changes
+the runtime and migration model.
 
 ## Completion rule
 

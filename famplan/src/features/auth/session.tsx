@@ -49,11 +49,7 @@ export function LoginOrSession() {
   }
   if (session.needsLogin) {
     return (
-      <LoginCard
-        onSubmit={session.signIn}
-        busy={session.loading}
-        error={session.loginError || Boolean(session.token)}
-      />
+      <LoginCard onSubmit={session.signIn} busy={session.loading} error={session.loginError} />
     );
   }
   return <Navigate to="/app" replace />;

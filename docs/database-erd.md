@@ -40,7 +40,7 @@ erDiagram
         text user_id FK
         text provider_id
         text account_id
-        text password_hash "managed by Better Auth; nullable for other providers"
+        text password "managed by Better Auth; nullable for other providers"
         timestamp created_at
         timestamp updated_at
     }
@@ -61,7 +61,7 @@ erDiagram
         text key_hash
         timestamp expires_at "nullable"
         timestamp revoked_at "nullable or plugin equivalent"
-        timestamp created_at
+        timestamp created_at "optional Better Auth API-key plugin"
     }
 
     HOUSEHOLDS {
@@ -254,8 +254,10 @@ erDiagram
 
 ## Decisions represented in the model
 
-- Better Auth is the source of truth for users, password credentials,
-  sessions, and MCP API keys. Famplan does not maintain a second users table,
+- Better Auth is the source of truth for users, password credentials, and
+  sessions. The current implementation authenticates MCP with a session cookie
+  or bearer session token; the API-key entity is reserved for the optional
+  Better Auth API-key plugin. Famplan does not maintain a second users table,
   password hash, JWT table, or browser token store.
 - HOUSEHOLD_MEMBERS.user_id is a text foreign key to the Better Auth user
   identifier. Domain entity IDs remain integer SQLite IDs unless a later

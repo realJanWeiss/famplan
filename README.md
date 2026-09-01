@@ -2,52 +2,45 @@
 
 ## Development
 
-Install TanStack Start dependencies once:
+From the repository root, enter the TanStack Start application:
 
 ```sh
-pnpm --dir famplan install --frozen-lockfile
+cd famplan
+pnpm install
 ```
 
-Start the backend:
+The first time, copy the local variables and apply the D1 migration:
 
 ```sh
-go run ./cmd/famplan
+cp .dev.vars.example .dev.vars
+pnpm db:migrate:local
 ```
 
-Set `FAMPLAN_JWT_SECRET` to a private, stable secret for deployments. If it is
-not set, local development uses a built-in development secret.
+Start the application from inside `famplan/`:
 
-On startup, the app creates an idempotent development household with these
+```sh
+pnpm dev
+```
+
+The local app creates an idempotent development household with these
 accounts:
 
 - `jan` / `jan-password`
 - `lena` / `lena-password`
 - `mathilda` / `mathilda-password`
 
-In another terminal, start TanStack Start:
-
-```sh
-pnpm --dir famplan run dev --host 127.0.0.1 --port 5173
-```
-
 Open the URL printed by Vite, usually http://localhost:5173.
-
-## Build
-
-Build the Go backend binary:
-
-```sh
-./scripts/build.sh
-```
-
-The binary is written to `bin/famplan`.
 
 ## TanStack Start application
 
-The browser application lives under famplan/ and uses TanStack Start,
-TanStack Router, TanStack Query, and the Go application as its backend during
-this migration. The Go process serves the REST and MCP backend only; it no
-longer embeds or serves the frontend.
+The application lives under `famplan/` and now owns the backend as well as the
+browser UI. It uses TanStack Start server functions, Drizzle over D1, Better
+Auth cookie sessions, TanStack Query, and a stateless `/mcp` endpoint suitable
+for a Cloudflare Worker.
+
+Before deployment, replace the placeholder `database_id` in
+`famplan/wrangler.jsonc` with the real Cloudflare D1 database ID and set a
+private `BETTER_AUTH_SECRET`.
 
 The rewrite is specified in:
 
@@ -55,6 +48,3 @@ The rewrite is specified in:
 - docs/architecture.md
 - docs/database-erd.md
 - docs/implementation-plan.md
-
-The legacy web/ source remains as a behavioral reference while the feature
-rewrite continues, but it is no longer used by the Go runtime or e2e tests.

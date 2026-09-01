@@ -2,15 +2,14 @@
 
 ## Status
 
-Accepted for the rewrite on 2026-09-01. This document describes the target
-TanStack Start application. The Go application in the repository is the legacy
-implementation and remains available only while the rewrite is in progress.
+Accepted for the rewrite on 2026-09-01. This document describes the TanStack
+Start application that owns the Famplan runtime.
 
 ## Context
 
-Famplan currently combines a Go HTTP application, a Vite/React SPA, a custom
-REST API, a Go MCP handler, and file-backed SQLite. The target deployment is a
-single full-stack TanStack Start application running as a Cloudflare Worker.
+Famplan is a full-stack TanStack Start application running as a Cloudflare
+Worker. It serves the browser UI, server functions, Better Auth, and MCP from a
+single runtime.
 
 The application has two public surfaces:
 
@@ -24,8 +23,9 @@ business rules merely because it is rendered by React.
 ## Runtime shape
 
 The Worker is stateless between requests. Durable domain state lives in D1;
-authentication sessions and API-key records are also persisted through Better
-Auth's Drizzle adapter. MCP protocol session behavior must use a
+authentication sessions are also persisted through Better Auth's Drizzle
+adapter. Optional API-key records will use the same adapter when the separate
+Better Auth API-key plugin is adopted. MCP protocol session behavior must use a
 Cloudflare-compatible implementation; it must not rely on process memory for
 domain or authentication state.
 
@@ -33,21 +33,16 @@ domain or authentication state.
 
 ### Application boundary and repository layout
 
-The new application root is famplan/. The repository root continues to hold
-the documentation and the legacy Go application until the cutover is complete.
-The Go directories (cmd/, internal/, and go.mod) and the old SPA directory
-(web/) are not imported by the new application.
-
-When the rewrite is complete, famplan/ is the only production application
-source. The legacy implementation may then be archived or removed in a
-separate, explicit cleanup change.
+The application root is famplan/. The repository root holds the product
+specification and design documentation; famplan/ is the only production
+application source.
 
 ### TanStack Start and rendering
 
 TanStack Start is the application framework and TanStack Router remains the
 routing contract. File-based routes define browser pages and server routes.
 The application uses full-document SSR where useful, followed by normal
-client-side navigation and hydration. It is not designed as a Go-embedded SPA.
+client-side navigation and hydration.
 
 The React Compiler, TanStack Form, TanStack Query, TanStack Store, and MCP
 add-ons selected during scaffolding are part of the target stack. Each is used
@@ -123,10 +118,12 @@ the resolved household scope explicitly and never infer it from client input
 alone.
 
 Browser requests use secure cookies and same-origin protections. MCP requests
-use a bearer-capable Better Auth API key associated with a user. The MCP
-adapter resolves that credential into the same principal and membership
-context as a browser request. Passwords, cookies, and API keys never enter
-feature request objects or returned models.
+currently accept the same Better Auth session cookie or a bearer Better Auth
+session token, and resolve it into the same principal and membership context as
+a browser request. The separate Better Auth API-key plugin is not installed in
+this workspace; API-key credentials remain a follow-up integration. Passwords,
+cookies, session tokens, and API keys never enter feature request objects or
+returned models.
 
 ### Persistence and Drizzle/D1
 
@@ -230,7 +227,7 @@ boundary rather than leaking database clients into browser bundles.
 ## Consequences
 
 - One Worker owns the browser experience, server functions, auth routes, and
-  MCP, which removes the Go/static-asset build boundary.
+  MCP, with no separate backend/static-asset build boundary.
 - Browser and MCP behavior can share feature services without maintaining a
   REST transport solely for the SPA.
 - Better Auth removes custom password and JWT maintenance, but its generated
@@ -240,18 +237,19 @@ boundary rather than leaking database clients into browser bundles.
 - SSR improves the initial document path and keeps server data access close to
   the route, while requiring careful separation of server-only and client
   modules.
-- Cloudflare deployment is simpler than operating a Raspberry Pi binary, but
-  local filesystem assumptions and in-process state are no longer available.
-- Existing Go/SQLite data is not automatically usable by D1. If it must be
-  preserved, the rewrite needs an explicit export, transform, and import step.
+- Cloudflare deployment is simpler than operating a separate local service,
+  but local filesystem assumptions and in-process state are no longer
+  available.
+- Existing legacy SQLite data is not automatically usable by D1. If it must be
+  preserved, the application needs an explicit export, transform, and import
+  step.
 
 ## Rejected alternatives
 
-### Keep Go as the production backend
+### Keep a separate backend
 
-This would preserve the current split between a Go server and a separately
-deployed browser application and would not achieve the Cloudflare Workers
-target.
+This would preserve a split between a separately deployed backend and browser
+application and would not achieve the Cloudflare Workers target.
 
 ### Keep the Vite SPA and add a separate Worker API
 
@@ -268,8 +266,9 @@ browser adds duplicate request/response types and an extra transport layer.
 ### Keep custom JWT authentication
 
 The existing JWT implementation is replaced by Better Auth's persisted
-sessions and API-key support so browser and MCP credentials share one authority
-and can be revoked or expired without maintaining custom token code.
+sessions so browser and MCP credentials share one authority and can be revoked
+or expired without maintaining custom token code. API-key support can be added
+through Better Auth's separate API-key plugin when that dependency is adopted.
 
 ### Keep file-backed SQLite in the Worker
 

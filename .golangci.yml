@@ -1,9 +1,0 @@
-version: "2"
-
-linters:
-  enable:
-    - dupl
-    - gocyclo
-  settings:
-    gocyclo:
-      min-complexity: 12

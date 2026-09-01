@@ -1,4 +1,2 @@
-/bin/
-/internal/webui/dist/
-/internal/webui/assets_gen.go
+# Local legacy database export; the application now uses D1.
 famplan.db

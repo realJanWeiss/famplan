@@ -1,0 +1,4 @@
+# Copy this file to .dev.vars for local Wrangler/Start development.
+BETTER_AUTH_SECRET=LJ2fuwugVXmlPjFLdEZSQKOO5uzay0HqqyPnwpKpkcM=
+BETTER_AUTH_URL=http://localhost:5173
+SEED_DEMO_DATA=true

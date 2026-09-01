@@ -9,6 +9,7 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+  notFoundComponent: RootNotFound,
   head: () => ({
     meta: [
       {
@@ -31,6 +32,18 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   }),
   shellComponent: RootDocument,
 });
+
+function RootNotFound() {
+  return (
+    <main className="app-shell">
+      <section className="welcome-card" aria-labelledby="not-found-heading">
+        <p className="card-kicker">404</p>
+        <h1 id="not-found-heading">Page not found</h1>
+        <p>That Famplan page does not exist.</p>
+      </section>
+    </main>
+  );
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (

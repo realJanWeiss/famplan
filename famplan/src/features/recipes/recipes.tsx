@@ -17,7 +17,6 @@ import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 
 type RecipesPanelProps = {
-  token: string;
   memberID?: number;
 };
 
@@ -76,7 +75,7 @@ function recipeInput(
   };
 }
 
-export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
+export function RecipesPanel({ memberID }: RecipesPanelProps) {
   const queryClient = useQueryClient();
   const [editingRecipeID, setEditingRecipeID] = useState<number | null>(null);
   const [name, setName] = useState("");
@@ -86,35 +85,35 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
   const [steps, setSteps] = useState<string[]>([]);
 
   const recipesQuery = useQuery({
-    queryKey: ["recipes", token],
-    queryFn: () => listRecipes(token),
+    queryKey: ["recipes"],
+    queryFn: () => listRecipes(),
   });
   const productsQuery = useQuery({
-    queryKey: ["products", token, true],
-    queryFn: () => listProducts(token, true),
+    queryKey: ["products", true],
+    queryFn: () => listProducts(undefined, true),
   });
   const unitsQuery = useQuery({
-    queryKey: ["units", token],
-    queryFn: () => listUnits(token),
+    queryKey: ["units"],
+    queryFn: () => listUnits(),
   });
   const saveMutation = useMutation({
     mutationFn: () =>
       editingRecipeID === null
-        ? createRecipe(token, recipeInput(name, description, servings, ingredients, steps))
+        ? createRecipe(undefined, recipeInput(name, description, servings, ingredients, steps))
         : updateRecipe(
-            token,
+            undefined,
             editingRecipeID,
             recipeInput(name, description, servings, ingredients, steps),
           ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["recipes", token] });
+      void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       resetForm();
     },
   });
   const deleteMutation = useMutation({
-    mutationFn: (recipeID: number) => deleteRecipe(token, recipeID),
+    mutationFn: (recipeID: number) => deleteRecipe(undefined, recipeID),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["recipes", token] });
+      void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       if (editingRecipeID !== null) {
         resetForm();
       }
@@ -405,7 +404,6 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
               <RecipeCard
                 key={item.id}
                 recipe={item}
-                token={token}
                 memberID={memberID}
                 products={products}
                 onEdit={edit}
@@ -421,26 +419,28 @@ export function RecipesPanel({ token, memberID }: RecipesPanelProps) {
 
 type RecipeCardProps = {
   recipe: Recipe;
-  token: string;
   memberID?: number;
   products: Product[];
   onEdit: (recipe: Recipe) => void;
   onDelete: (recipeID: number) => void;
 };
 
-function RecipeCard({ recipe, token, memberID, products, onEdit, onDelete }: RecipeCardProps) {
+function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCardProps) {
   const queryClient = useQueryClient();
   const existingReview = recipe.reviews.find((review) => review.member_id === memberID);
   const [rating, setRating] = useState(String(existingReview?.rating ?? 5));
   const [comment, setComment] = useState(existingReview?.comment ?? "");
   const reviewMutation = useMutation({
     mutationFn: () =>
-      reviewRecipe(token, recipe.id, { rating: Number(rating), comment: comment.trim() || null }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes", token] }),
+      reviewRecipe(undefined, recipe.id, {
+        rating: Number(rating),
+        comment: comment.trim() || null,
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes"] }),
   });
   const removeReviewMutation = useMutation({
-    mutationFn: () => deleteRecipeReview(token, recipe.id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes", token] }),
+    mutationFn: () => deleteRecipeReview(undefined, recipe.id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes"] }),
   });
 
   return (

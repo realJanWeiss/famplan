@@ -11,11 +11,7 @@ import {
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 
-type ProductsPanelProps = {
-  token: string;
-};
-
-export function ProductsPanel({ token }: ProductsPanelProps) {
+export function ProductsPanel() {
   const queryClient = useQueryClient();
   const [showArchived, setShowArchived] = useState(false);
   const [editingProductID, setEditingProductID] = useState<number | null>(null);
@@ -23,30 +19,30 @@ export function ProductsPanel({ token }: ProductsPanelProps) {
   const [defaultUnitCode, setDefaultUnitCode] = useState("");
 
   const unitsQuery = useQuery({
-    queryKey: ["units", token],
-    queryFn: () => listUnits(token),
+    queryKey: ["units"],
+    queryFn: () => listUnits(),
   });
   const productsQuery = useQuery({
-    queryKey: ["products", token, showArchived],
-    queryFn: () => listProducts(token, showArchived),
+    queryKey: ["products", showArchived],
+    queryFn: () => listProducts(undefined, showArchived),
   });
   const productMutation = useMutation({
     mutationFn: () => {
       const input = { name, default_unit_code: defaultUnitCode || null };
       if (editingProductID === null) {
-        return createProduct(token, input);
+        return createProduct(undefined, input);
       }
-      return updateProduct(token, editingProductID, input);
+      return updateProduct(undefined, editingProductID, input);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["products", token] });
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
       resetForm();
     },
   });
   const archiveMutation = useMutation({
-    mutationFn: (productID: number) => archiveProduct(token, productID),
+    mutationFn: (productID: number) => archiveProduct(undefined, productID),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["products", token] });
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
 
