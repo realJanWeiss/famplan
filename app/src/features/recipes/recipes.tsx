@@ -580,10 +580,7 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
             ))}
           </ul>
         )}
-        <Form
-          formApi={reviewForm}
-          className="recipe-review-form"
-        >
+        <Form formApi={reviewForm} className="recipe-review-form">
           <reviewForm.Field name="rating">
             {(field) => (
               <Field.Root>

@@ -5,11 +5,7 @@ import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
-import {
-  addProduct,
-  archiveProductByID,
-  editProduct as updateProduct,
-} from "./server";
+import { addProduct, archiveProductByID, editProduct as updateProduct } from "./server";
 import { productsQueryOptions, unitsQueryOptions } from "./queries";
 import type { Product } from "./service";
 
@@ -81,10 +77,7 @@ export function ProductsPanel() {
         </Field.Root>
       </div>
 
-      <Form
-        formApi={form}
-        className="product-form"
-      >
+      <Form formApi={form} className="product-form">
         <form.Field name="name">
           {(field) => (
             <Field.Root>

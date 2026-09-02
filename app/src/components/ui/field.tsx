@@ -41,10 +41,7 @@ export const FieldRoot = forwardRef<HTMLDivElement, FieldRootProps>(function Fie
   return (
     <BaseField.Root
       ref={ref}
-      className={styledClassName(
-        classNames(styles.field, variantClassNames[variant]),
-        className,
-      )}
+      className={styledClassName(classNames(styles.field, variantClassNames[variant]), className)}
       {...props}
     />
   );
@@ -54,7 +51,9 @@ export const FieldLabel = forwardRef<HTMLElement, FieldLabelProps>(function Fiel
   { className, ...props },
   ref,
 ) {
-  return <BaseField.Label ref={ref} className={styledClassName(styles.label, className)} {...props} />;
+  return (
+    <BaseField.Label ref={ref} className={styledClassName(styles.label, className)} {...props} />
+  );
 });
 
 export const FieldControl = forwardRef<HTMLElement, FieldControlProps>(function FieldControl(
@@ -86,14 +85,18 @@ export const FieldError = forwardRef<HTMLDivElement, FieldErrorProps>(function F
   { className, ...props },
   ref,
 ) {
-  return <BaseField.Error ref={ref} className={styledClassName(styles.error, className)} {...props} />;
+  return (
+    <BaseField.Error ref={ref} className={styledClassName(styles.error, className)} {...props} />
+  );
 });
 
 export const FieldItem = forwardRef<HTMLDivElement, FieldItemProps>(function FieldItem(
   { className, ...props },
   ref,
 ) {
-  return <BaseField.Item ref={ref} className={styledClassName(styles.item, className)} {...props} />;
+  return (
+    <BaseField.Item ref={ref} className={styledClassName(styles.item, className)} {...props} />
+  );
 });
 
 export const Field = Object.assign(FieldRoot, {
