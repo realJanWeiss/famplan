@@ -37,17 +37,17 @@ const recipeID = z.object({ recipe_id: z.number().int().positive() });
 
 const ingredient = z.object({
   product_id: z.number().int().positive(),
-  quantity_value: z.number().finite().nonnegative().nullable().optional(),
-  unit_code: z.string().nullable().optional(),
+  quantity_value: z.number().finite().nonnegative().nullable().default(null),
+  unit_code: z.string().nullable().default(null),
   optional: z.boolean().default(false),
-  note: z.string().nullable().optional(),
+  note: z.string().nullable().default(null),
 });
 
 const recipeStep = z.object({ instruction: z.string() });
 
 const recipeCreateInput = z.object({
   name: z.string(),
-  description: z.string().nullable().optional(),
+  description: z.string().nullable().default(null),
   servings: z.number().finite().positive(),
   ingredients: z.array(ingredient).default([]),
   steps: z.array(recipeStep).default([]),
@@ -113,28 +113,6 @@ function registerTool(
       return toolError(error);
     }
   });
-}
-
-function toRecipeInput(input: {
-  name: string;
-  description?: string | null;
-  servings: number;
-  ingredients: Array<z.infer<typeof ingredient>>;
-  steps: Array<z.infer<typeof recipeStep>>;
-}): RecipeInput {
-  return {
-    name: input.name,
-    description: input.description ?? null,
-    servings: input.servings,
-    ingredients: input.ingredients.map((item) => ({
-      product_id: item.product_id,
-      quantity_value: item.quantity_value ?? null,
-      unit_code: item.unit_code ?? null,
-      optional: item.optional,
-      note: item.note ?? null,
-    })),
-    steps: input.steps.map((step) => ({ instruction: step.instruction })),
-  };
 }
 
 async function householdResult(ctx: AppContext) {
@@ -369,7 +347,7 @@ function registerTools(server: McpServer, ctx: AppContext) {
       description: "Create a household recipe with ordered ingredients and steps.",
       inputSchema: recipeCreateInput,
     },
-    async (input) => toolResult(await createRecipe(ctx, toRecipeInput(input))),
+    async (input) => toolResult(await createRecipe(ctx, input)),
   );
 
   registerTool(
@@ -396,19 +374,11 @@ function registerTools(server: McpServer, ctx: AppContext) {
               }))
             : input.ingredients === null
               ? []
-              : toRecipeInput({
-                  name: current.name,
-                  description: current.description,
-                  servings: current.servings,
-                  ingredients: input.ingredients,
-                  steps: [],
-                }).ingredients,
+              : input.ingredients,
         steps:
           input.steps === undefined
             ? current.steps.map((step) => ({ instruction: step.instruction }))
-            : (input.steps?.map((step: { instruction: string }) => ({
-                instruction: step.instruction,
-              })) ?? []),
+            : (input.steps ?? []),
       };
       return toolResult(await updateRecipe(ctx, current.id, fullInput));
     },

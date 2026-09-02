@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AppContext } from "../../server/context";
 import { AppError } from "../../server/context";
+import { cleanName, iso } from "../../server/format";
 import {
   householdMembers,
   products,
@@ -63,18 +64,9 @@ export type Recipe = {
   updated_at: string;
 };
 
-function cleanName(value: string) {
-  return value.trim().split(/\s+/).filter(Boolean).join(" ");
-}
-
 function optionalText(value: string | null | undefined) {
   const clean = value?.trim();
   return clean ? clean : null;
-}
-
-function iso(value: Date | number | string | null | undefined) {
-  if (value === null || value === undefined) return null;
-  return (value instanceof Date ? value : new Date(value)).toISOString();
 }
 
 function normalizeInput(input: RecipeInput): RecipeInput {
@@ -146,6 +138,27 @@ async function validateReferences(ctx: AppContext, input: RecipeInput) {
       throw new AppError("BAD_REQUEST", "ingredient unit not found");
     }
   }
+}
+
+function childStatements(ctx: AppContext, recipeID: number, input: RecipeInput) {
+  return [
+    ...input.ingredients.map((ingredient, position) =>
+      ctx.db.insert(recipeIngredients).values({
+        recipeId: recipeID,
+        productId: ingredient.product_id,
+        position,
+        quantityValue: ingredient.quantity_value,
+        unitCode: ingredient.unit_code,
+        optional: ingredient.optional,
+        note: ingredient.note,
+      }),
+    ),
+    ...input.steps.map((step, position) =>
+      ctx.db
+        .insert(recipeSteps)
+        .values({ recipeId: recipeID, position, instruction: step.instruction }),
+    ),
+  ];
 }
 
 async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
@@ -268,26 +281,7 @@ export async function createRecipe(ctx: AppContext, input: RecipeInput) {
   const recipeID = inserted[0]?.id;
   if (!recipeID) throw new Error("recipe insert returned no row");
   try {
-    const statements = [
-      ...normalized.ingredients.map((ingredient, position) =>
-        ctx.db.insert(recipeIngredients).values({
-          recipeId: recipeID,
-          productId: ingredient.product_id,
-          position,
-          quantityValue: ingredient.quantity_value,
-          unitCode: ingredient.unit_code,
-          optional: ingredient.optional,
-          note: ingredient.note,
-        }),
-      ),
-      ...normalized.steps.map((step, position) =>
-        ctx.db.insert(recipeSteps).values({
-          recipeId: recipeID,
-          position,
-          instruction: step.instruction,
-        }),
-      ),
-    ];
+    const statements = childStatements(ctx, recipeID, normalized);
     if (statements.length) await ctx.db.batch(statements as any);
   } catch (error) {
     await ctx.db.delete(recipes).where(eq(recipes.id, recipeID));
@@ -313,22 +307,7 @@ export async function updateRecipe(ctx: AppContext, recipeID: number, input: Rec
       .where(and(eq(recipes.id, recipeID), eq(recipes.householdId, ctx.identity.householdId))),
     ctx.db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, recipeID)),
     ctx.db.delete(recipeSteps).where(eq(recipeSteps.recipeId, recipeID)),
-    ...normalized.ingredients.map((ingredient, position) =>
-      ctx.db.insert(recipeIngredients).values({
-        recipeId: recipeID,
-        productId: ingredient.product_id,
-        position,
-        quantityValue: ingredient.quantity_value,
-        unitCode: ingredient.unit_code,
-        optional: ingredient.optional,
-        note: ingredient.note,
-      }),
-    ),
-    ...normalized.steps.map((step, position) =>
-      ctx.db
-        .insert(recipeSteps)
-        .values({ recipeId: recipeID, position, instruction: step.instruction }),
-    ),
+    ...childStatements(ctx, recipeID, normalized),
   ];
   await ctx.db.batch(statements as any);
   return loadRecipe(ctx, recipeID);

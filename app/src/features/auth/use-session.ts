@@ -3,6 +3,15 @@ import { useState, type FormEvent } from "react";
 import { authClient } from "./client";
 import { getMe } from "./server";
 
+function setHouseholdCookie(householdId: number | null) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  const cookie =
+    householdId === null
+      ? "famplan_household=; Path=/; Max-Age=0; SameSite=Lax"
+      : `famplan_household=${encodeURIComponent(String(householdId))}; Path=/; SameSite=Lax`;
+  document.cookie = `${cookie}${secure}`;
+}
+
 export function useSession() {
   const queryClient = useQueryClient();
   const [loginError, setLoginError] = useState(false);
@@ -37,8 +46,7 @@ export function useSession() {
 
   async function signOut() {
     await authClient.signOut();
-    const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `famplan_household=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+    setHouseholdCookie(null);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
   }
 
@@ -46,8 +54,7 @@ export function useSession() {
     if (!me.data?.households.some((household) => household.id === householdId)) {
       return;
     }
-    const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `famplan_household=${encodeURIComponent(String(householdId))}; Path=/; SameSite=Lax${secure}`;
+    setHouseholdCookie(householdId);
     await queryClient.invalidateQueries({ queryKey: ["me"] });
   }
 

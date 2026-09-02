@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { AppContext } from "../../server/context";
 import { AppError } from "../../server/context";
 import { products, units } from "../../server/db/schema";
+import { cleanName, iso } from "../../server/format";
 
 export type Unit = {
   code: string;
@@ -22,17 +23,8 @@ export type Product = {
   updated_at: string;
 };
 
-function cleanName(value: string) {
-  return value.trim().split(/\s+/).filter(Boolean).join(" ");
-}
-
 export function normalizeName(value: string) {
   return cleanName(value).toLowerCase();
-}
-
-function iso(value: Date | number | string | null | undefined) {
-  if (value === null || value === undefined) return null;
-  return (value instanceof Date ? value : new Date(value)).toISOString();
 }
 
 function toProduct(row: typeof products.$inferSelect): Product {
