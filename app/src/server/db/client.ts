@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { account, householdMembers, households, schema, units, user } from "./schema";
+import { account, householdMembers, households, schema, user } from "./schema";
 
 export type AppDatabase = DrizzleD1Database<typeof schema>;
 
@@ -11,6 +11,7 @@ export type AppEnv = {
   DB: D1Database;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
+  BETTER_AUTH_TRUSTED_ORIGINS?: string;
   SEED_DEMO_DATA?: string;
 };
 
@@ -25,20 +26,6 @@ export function getDb(): AppDatabase {
   }
   return drizzle(binding, { schema });
 }
-
-const seedUnits = [
-  { code: "mg", name: "Milligram", symbol: "mg", dimension: "mass", baseMultiplier: 0.001 },
-  { code: "g", name: "Gram", symbol: "g", dimension: "mass", baseMultiplier: 1 },
-  { code: "kg", name: "Kilogram", symbol: "kg", dimension: "mass", baseMultiplier: 1000 },
-  { code: "ml", name: "Milliliter", symbol: "ml", dimension: "volume", baseMultiplier: 1 },
-  { code: "cl", name: "Centiliter", symbol: "cl", dimension: "volume", baseMultiplier: 10 },
-  { code: "l", name: "Liter", symbol: "l", dimension: "volume", baseMultiplier: 1000 },
-  { code: "tsp", name: "Teaspoon", symbol: "tsp", dimension: "volume", baseMultiplier: 5 },
-  { code: "tbsp", name: "Tablespoon", symbol: "tbsp", dimension: "volume", baseMultiplier: 15 },
-  { code: "piece", name: "Piece", symbol: "pc", dimension: "count", baseMultiplier: 1 },
-  { code: "pcs", name: "Pieces", symbol: "pcs", dimension: "count", baseMultiplier: 1 },
-  { code: "dozen", name: "Dozen", symbol: "dozen", dimension: "count", baseMultiplier: 12 },
-] as const;
 
 type DemoUser = {
   username: string;
@@ -60,10 +47,20 @@ export async function ensureDevelopmentSeed(db: AppDatabase) {
     return;
   }
 
-  await db
-    .insert(units)
-    .values([...seedUnits])
-    .onConflictDoNothing();
+  const configuredURL = getEnv().BETTER_AUTH_URL;
+  let localURL = false;
+  try {
+    const url = configuredURL ? new URL(configuredURL) : undefined;
+    localURL =
+      url?.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+      url.pathname === "/";
+  } catch {
+    localURL = false;
+  }
+  if (!localURL) {
+    throw new Error("SEED_DEMO_DATA is only allowed with a local HTTP BETTER_AUTH_URL");
+  }
 
   const now = new Date();
   await db
@@ -138,7 +135,23 @@ export async function ensureDevelopmentSeed(db: AppDatabase) {
 
     await db
       .insert(householdMembers)
-      .values({ householdId: household[0].id, userId: userID, role: "member" })
+      .values({
+        householdId: household[0].id,
+        userId: userID,
+        role: demoUser.username === "jan" ? "owner" : "member",
+      })
       .onConflictDoNothing({ target: [householdMembers.householdId, householdMembers.userId] });
+
+    if (demoUser.username === "jan") {
+      await db
+        .update(householdMembers)
+        .set({ role: "owner" })
+        .where(
+          and(
+            eq(householdMembers.householdId, household[0].id),
+            eq(householdMembers.userId, userID),
+          ),
+        );
+    }
   }
 }

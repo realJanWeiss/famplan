@@ -17,8 +17,10 @@ const navigation = [
 type AppShellProps = {
   user: User;
   household: Household;
+  households: Household[];
   role?: string;
   onSignOut: () => void;
+  onHouseholdChange: (householdId: number) => void;
   children: ReactNode;
 };
 
@@ -54,7 +56,15 @@ function initials(displayName: string) {
     .toUpperCase();
 }
 
-export function AppShell({ user, household, role, onSignOut, children }: AppShellProps) {
+export function AppShell({
+  user,
+  household,
+  households,
+  role,
+  onSignOut,
+  onHouseholdChange,
+  children,
+}: AppShellProps) {
   return (
     <div className={styles.frame}>
       <aside className={styles.sidebar}>
@@ -66,8 +76,26 @@ export function AppShell({ user, household, role, onSignOut, children }: AppShel
         </Link>
 
         <div className={styles.household}>
-          <span className={styles.householdLabel}>Household</span>
-          <strong className={styles.householdName}>{household.name}</strong>
+          <label className={styles.householdLabel} htmlFor="household-select">
+            Household
+          </label>
+          {households.length > 1 ? (
+            <select
+              className={styles.householdSelect}
+              id="household-select"
+              aria-label="Switch household"
+              value={household.id}
+              onChange={(event) => onHouseholdChange(Number(event.target.value))}
+            >
+              {households.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <strong className={styles.householdName}>{household.name}</strong>
+          )}
         </div>
 
         <Navigation />

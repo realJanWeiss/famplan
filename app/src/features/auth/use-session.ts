@@ -37,6 +37,17 @@ export function useSession() {
 
   async function signOut() {
     await authClient.signOut();
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `famplan_household=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
+  }
+
+  async function selectHousehold(householdId: number) {
+    if (!me.data?.households.some((household) => household.id === householdId)) {
+      return;
+    }
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `famplan_household=${encodeURIComponent(String(householdId))}; Path=/; SameSite=Lax${secure}`;
     await queryClient.invalidateQueries({ queryKey: ["me"] });
   }
 
@@ -44,6 +55,7 @@ export function useSession() {
     user: me.data?.user,
     household: me.data?.household,
     membership: me.data?.membership,
+    households: me.data?.households ?? [],
     loading: loginMutation.isPending || me.isPending,
     checkingSession: me.isPending,
     authenticated: me.data !== undefined,
@@ -51,5 +63,6 @@ export function useSession() {
     needsLogin: me.isError,
     signIn,
     signOut,
+    selectHousehold,
   };
 }

@@ -24,8 +24,8 @@ business rules merely because it is rendered by React.
 
 The Worker is stateless between requests. Durable domain state lives in D1;
 authentication sessions are also persisted through Better Auth's Drizzle
-adapter. Optional API-key records will use the same adapter when the separate
-Better Auth API-key plugin is adopted. MCP protocol session behavior must use a
+adapter. Household-scoped API-key records are persisted in the same D1 schema,
+with only one-way hashes stored. MCP protocol session behavior must use a
 Cloudflare-compatible implementation; it must not rely on process memory for
 domain or authentication state.
 
@@ -33,8 +33,8 @@ domain or authentication state.
 
 ### Application boundary and repository layout
 
-The application root is famplan/. The repository root holds the product
-specification and design documentation; famplan/ is the only production
+The application root is app/. The repository root holds the product
+specification and design documentation; app/ is the only production
 application source.
 
 ### TanStack Start and rendering
@@ -118,12 +118,12 @@ the resolved household scope explicitly and never infer it from client input
 alone.
 
 Browser requests use secure cookies and same-origin protections. MCP requests
-currently accept the same Better Auth session cookie or a bearer Better Auth
-session token, and resolve it into the same principal and membership context as
-a browser request. The separate Better Auth API-key plugin is not installed in
-this workspace; API-key credentials remain a follow-up integration. Passwords,
-cookies, session tokens, and API keys never enter feature request objects or
-returned models.
+accept the same Better Auth session cookie, a bearer session token, or a
+household-scoped bearer API key, and resolve it into the same principal and
+membership context as a browser request. API keys are stored only as SHA-256
+hashes, expire, can be revoked, and are returned only once at creation.
+Passwords, cookies, session tokens, API-key hashes, and raw API keys never
+enter feature request objects or returned models.
 
 ### Persistence and Drizzle/D1
 
@@ -180,7 +180,7 @@ working end-to-end baseline.
 The current source tree keeps browser routes, feature code, and server-only
 modules separate:
 
-    famplan/
+    app/
     ├── src/
     │   ├── components/              # UI shared by multiple features
     │   ├── features/                # feature services, server functions, and UI
@@ -233,9 +233,6 @@ feature areas should follow the existing `features/<area>/` pattern.
 - Cloudflare deployment is simpler than operating a separate local service,
   but local filesystem assumptions and in-process state are no longer
   available.
-- Any pre-migration `famplan.db` export is not read by the application. If its
-  data must be preserved, it requires an explicit export, transform, and import
-  step into D1.
 
 ## Rejected alternatives
 
@@ -256,12 +253,14 @@ The browser is same-origin and can use typed server functions. A REST API is
 still possible for an external integration, but maintaining one solely for the
 browser adds duplicate request/response types and an extra transport layer.
 
-### Keep custom JWT authentication
+### Use persisted Better Auth sessions and durable API keys
 
 The existing JWT implementation is replaced by Better Auth's persisted
 sessions so browser and MCP credentials share one authority and can be revoked
-or expired without maintaining custom token code. API-key support can be added
-through Better Auth's separate API-key plugin when that dependency is adopted.
+or expired without maintaining custom token code. MCP API keys use a small
+application-owned table because the installed Better Auth version does not
+provide the separate API-key plugin; they are random, hashed, expiring,
+revocable, and bound to a household and user.
 
 ### Keep file-backed SQLite in the Worker
 
@@ -276,10 +275,10 @@ D1 is a better fit; KV and module memory are not the source of truth.
 
 ## Deferred decisions
 
-- Whether to import data from the optional pre-migration `famplan.db` export.
 - The final public URL and custom domain for the Worker.
-- Whether MCP API keys are user-created in a settings screen or provisioned
-  administratively for the MVP.
+- A browser settings screen for API-key creation; the MVP provisions keys via
+  the authenticated MCP administration tools, with the same household and
+  role checks applied by the server service.
 - Whether the MCP transport needs a Durable Object for protocol sessions after
   the current transport behavior is validated in deployment.
 - Whether to expose a versioned public REST/OpenAPI contract for non-MCP

@@ -7,7 +7,7 @@ title: Famplan (Family Life Planning System)
 ## Status and scope
 
 This is the product and system specification for Famplan. The application is
-the TanStack Start project under famplan/.
+the TanStack Start project under app/.
 
 Famplan organizes household life around recipes, meal planning, shopping,
 inventory, and todos. It has two interfaces:
@@ -117,7 +117,7 @@ The application uses the scaffolded configuration:
 - the MCP SDK in a Worker-compatible TanStack Start server route;
 - pnpm as the package manager.
 
-The application source and deployment configuration live under famplan/.
+The application source and deployment configuration live under app/.
 
 ### Server and data access
 
@@ -146,10 +146,10 @@ maintaining a second password or user-account implementation.
 Browser authentication uses secure, same-origin cookie sessions. The
 application does not use stateless JWTs or browser local-storage tokens.
 
-MCP currently authenticates with the Better Auth session cookie or bearer
-session token and resolves it into the same user and household context used by
-browser requests. API-key credentials are a planned hardening step. MCP does
-not introduce a second user database or a second authorization model.
+MCP authenticates with the Better Auth session cookie, a bearer session token,
+or a household-scoped bearer API key and resolves it into the same user and
+household context used by browser requests. MCP does not introduce a second
+user database or a second authorization model.
 
 All reads and writes of household data require an authenticated user with a
 membership in the selected household. Authorization is enforced at the server

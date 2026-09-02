@@ -5,7 +5,7 @@
 From the repository root, enter the application:
 
 ```sh
-cd famplan
+cd app
 pnpm install
 ```
 
@@ -16,7 +16,7 @@ cp .dev.vars.example .dev.vars
 pnpm db:migrate:local
 ```
 
-Start the application from inside `famplan/`:
+Start the application from inside `app/`:
 
 ```sh
 pnpm dev
@@ -33,13 +33,13 @@ Open the URL printed by Vite, usually http://localhost:5173.
 
 ## Application
 
-The application lives under `famplan/` and owns the browser UI, server
+The application lives under `app/` and owns the browser UI, server
 functions, authentication, database access, and MCP endpoint. It uses TanStack
 Start, Drizzle over D1, Better Auth cookie sessions, and TanStack Query in a
 single Cloudflare Worker.
 
 Before deployment, replace the placeholder `database_id` in
-`famplan/wrangler.jsonc` with the real Cloudflare D1 database ID and set a
+`app/wrangler.jsonc` with the real Cloudflare D1 database ID and set a
 private `BETTER_AUTH_SECRET`.
 
 Read the product and implementation documentation in:

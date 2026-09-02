@@ -21,9 +21,11 @@ export const Route = createFileRoute("/app")({
     return (
       <AppShell
         household={session.household}
+        households={session.households}
         role={session.membership?.role}
         user={session.user}
         onSignOut={session.signOut}
+        onHouseholdChange={session.selectHousehold}
       >
         <Outlet />
       </AppShell>

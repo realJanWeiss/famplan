@@ -6,8 +6,9 @@ CREATE TABLE `user` (
   `image` text,
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL,
-  `username` text,
-  `display_username` text
+  `username` text NOT NULL,
+  `display_username` text,
+  `disabled_at` integer
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `user_email_unique` ON `user` (`email`);
@@ -59,6 +60,15 @@ CREATE TABLE `verification` (
   `updated_at` integer NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE `rate_limit` (
+  `id` text PRIMARY KEY NOT NULL,
+  `key` text NOT NULL,
+  `count` integer NOT NULL,
+  `last_request` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `rate_limit_key_unique` ON `rate_limit` (`key`);
+--> statement-breakpoint
 CREATE TABLE `households` (
   `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
   `name` text NOT NULL,
@@ -80,6 +90,27 @@ CREATE UNIQUE INDEX `household_members_household_user_unique` ON `household_memb
 CREATE INDEX `household_members_household_idx` ON `household_members` (`household_id`);
 --> statement-breakpoint
 CREATE INDEX `household_members_user_idx` ON `household_members` (`user_id`);
+--> statement-breakpoint
+CREATE TABLE `api_keys` (
+  `id` text PRIMARY KEY NOT NULL,
+  `user_id` text NOT NULL REFERENCES `user`(`id`) ON DELETE CASCADE,
+  `household_id` integer NOT NULL REFERENCES `households`(`id`) ON DELETE CASCADE,
+  `name` text NOT NULL,
+  `key_prefix` text NOT NULL,
+  `key_hash` text NOT NULL,
+  `expires_at` integer NOT NULL,
+  `last_used_at` integer,
+  `revoked_at` integer,
+  `created_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `api_keys_key_prefix_unique` ON `api_keys` (`key_prefix`);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `api_keys_key_hash_unique` ON `api_keys` (`key_hash`);
+--> statement-breakpoint
+CREATE INDEX `api_keys_user_household_idx` ON `api_keys` (`user_id`,`household_id`);
+--> statement-breakpoint
+CREATE INDEX `api_keys_household_idx` ON `api_keys` (`household_id`);
 --> statement-breakpoint
 CREATE TABLE `units` (
   `code` text PRIMARY KEY NOT NULL,

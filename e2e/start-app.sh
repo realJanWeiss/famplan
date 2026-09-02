@@ -5,6 +5,7 @@ repo_root="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 app_dir="$repo_root/app"
 runtime_dir="$(mktemp -d "${TMPDIR:-/tmp}/famplan-e2e.XXXXXX")"
 state_dir="$runtime_dir/cloudflare-state"
+wrangler_log_dir="$runtime_dir/wrangler-logs"
 
 cleanup() {
   rm -rf -- "$runtime_dir"
@@ -17,9 +18,10 @@ fi
 
 mkdir -p -- "$state_dir"
 cd "$app_dir"
-export BETTER_AUTH_SECRET="famplan-e2e-secret"
+export BETTER_AUTH_SECRET="famplan-e2e-secret-0123456789-abcdefghi"
 export SEED_DEMO_DATA=true
 export CLOUDFLARE_VITE_PERSIST_STATE_PATH="$state_dir"
+export WRANGLER_LOG_PATH="$wrangler_log_dir"
 
-pnpm exec wrangler d1 migrations apply famplan --local --persist-to "$state_dir"
-exec pnpm exec vite dev --host 127.0.0.1 --port 5173
+"$app_dir/node_modules/.bin/wrangler" d1 migrations apply famplan --local --persist-to "$state_dir"
+exec "$app_dir/node_modules/.bin/vite" dev --host 127.0.0.1 --port 5173

@@ -25,8 +25,9 @@ export const user = sqliteTable(
     image: text("image"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
-    username: text("username"),
+    username: text("username").notNull(),
     displayUsername: text("display_username"),
+    disabledAt: timestamp("disabled_at"),
   },
   (table) => ({
     emailUnique: uniqueIndex("user_email_unique").on(table.email),
@@ -92,6 +93,20 @@ export const verification = sqliteTable("verification", {
   updatedAt: timestamp("updated_at").notNull(),
 });
 
+// Better Auth uses this table when rate limiting is configured with the D1
+// database. Keeping it in the application schema makes the limit durable
+// across Worker isolates instead of relying on process memory.
+export const rateLimit = sqliteTable(
+  "rate_limit",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull(),
+    count: integer("count").notNull(),
+    lastRequest: integer("last_request").notNull(),
+  },
+  (table) => ({ keyUnique: uniqueIndex("rate_limit_key_unique").on(table.key) }),
+);
+
 export const households = sqliteTable(
   "households",
   {
@@ -122,6 +137,32 @@ export const householdMembers = sqliteTable(
     ),
     householdIndex: index("household_members_household_idx").on(table.householdId),
     userIndex: index("household_members_user_idx").on(table.userId),
+  }),
+);
+
+export const apiKeys = sqliteTable(
+  "api_keys",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    keyPrefix: text("key_prefix").notNull(),
+    keyHash: text("key_hash").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    lastUsedAt: timestamp("last_used_at"),
+    revokedAt: timestamp("revoked_at"),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => ({
+    keyPrefixUnique: uniqueIndex("api_keys_key_prefix_unique").on(table.keyPrefix),
+    keyHashUnique: uniqueIndex("api_keys_key_hash_unique").on(table.keyHash),
+    userHouseholdIndex: index("api_keys_user_household_idx").on(table.userId, table.householdId),
+    householdIndex: index("api_keys_household_idx").on(table.householdId),
   }),
 );
 
@@ -464,8 +505,10 @@ export const schema = {
   session,
   account,
   verification,
+  rateLimit,
   households,
   householdMembers,
+  apiKeys,
   units,
   products,
   recipes,
@@ -483,5 +526,6 @@ export const schema = {
 export type UserRow = typeof user.$inferSelect;
 export type HouseholdRow = typeof households.$inferSelect;
 export type HouseholdMemberRow = typeof householdMembers.$inferSelect;
+export type ApiKeyRow = typeof apiKeys.$inferSelect;
 export type ProductRow = typeof products.$inferSelect;
 export type RecipeRow = typeof recipes.$inferSelect;

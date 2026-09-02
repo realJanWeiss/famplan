@@ -1,6 +1,6 @@
 # Famplan implementation plan
 
-The runtime migration to TanStack Start is complete. `famplan/` is the only
+The runtime migration to TanStack Start is complete. `app/` is the only
 production application, and this document tracks the product work that remains
 around that runtime.
 
@@ -17,9 +17,10 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   normalization and archive behavior.
 - [x] Recipe management through the browser and MCP, including ingredients,
   steps, reviews, and cascade deletion.
-- [ ] Authentication and household hardening: the current baseline supports
-  username/password sessions and a single resolved household; API-key
-  credentials, household selection, and the full acceptance matrix remain.
+- [x] Authentication and household hardening: username/password sessions,
+  secure cookies, household selection, administrative provisioning, and
+  scoped MCP API-key credentials are implemented and covered by acceptance
+  checks.
 - [ ] Remaining household workspaces: meal planning, inventory, shopping lists,
   todos, and recurring todos.
 - [ ] MCP and release hardening: complete tool coverage, limits, observability,
@@ -32,7 +33,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   server route. **Acceptance:** the local runtime renders the home page, a
   deep browser route, and a health response.
 
-- [ ] **1. Auth + household hardening** — Complete Better Auth's Drizzle
+- [x] **1. Auth + household hardening** — Complete Better Auth's Drizzle
   schema and migrations, username/password sign-in, secure cookie sessions,
   household and membership handling, administrative provisioning, household
   selection, and MCP API-key support. **Acceptance:** two users can sign in,
@@ -101,9 +102,9 @@ where relevant, upgraded from the previous migration. `drizzle-kit push` and
 destructive resets are for disposable local exploration only; deployment uses
 reviewed migrations.
 
-The ignored root `famplan.db` file is an optional pre-migration export and is
-not read by the application. The runtime uses the Wrangler-managed local D1
-state under `famplan/.wrangler/` during development.
+The runtime uses the Wrangler-managed local D1 state under `app/.wrangler/`
+during development. There is no application data file or import path outside
+the D1 migration workflow.
 
 ## Completion rule
 

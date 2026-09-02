@@ -21,4 +21,5 @@ export type MeResponse = {
   user: User;
   household: Household;
   membership: Membership;
+  households: Household[];
 };

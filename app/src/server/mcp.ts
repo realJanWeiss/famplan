@@ -20,39 +20,25 @@ import {
   updateRecipe,
   type RecipeInput,
 } from "../features/recipes/service";
+import {
+  addHouseholdMember,
+  createApiKey,
+  createHousehold,
+  listApiKeys,
+  provisionUser,
+  revokeApiKey,
+} from "../features/auth/service";
 import { getAppContext, publicError, publicMe, type AppContext } from "./context";
 import { householdMembers, user } from "./db/schema";
 
-const productIDFields = z.object({
-  product_id: z.number().int().positive().optional(),
-  id: z.number().int().positive().optional(),
-});
+const productID = z.object({ product_id: z.number().int().positive() });
 
-const productID = productIDFields.refine(
-  (input) => input.product_id !== undefined || input.id !== undefined,
-  {
-    message: "product_id or id is required",
-  },
-);
-
-const recipeIDFields = z.object({
-  recipe_id: z.number().int().positive().optional(),
-  id: z.number().int().positive().optional(),
-});
-
-const recipeID = recipeIDFields.refine(
-  (input) => input.recipe_id !== undefined || input.id !== undefined,
-  {
-    message: "recipe_id or id is required",
-  },
-);
+const recipeID = z.object({ recipe_id: z.number().int().positive() });
 
 const ingredient = z.object({
   product_id: z.number().int().positive(),
   quantity_value: z.number().finite().nonnegative().nullable().optional(),
-  quantity: z.number().finite().nonnegative().nullable().optional(),
   unit_code: z.string().nullable().optional(),
-  unit: z.string().nullable().optional(),
   optional: z.boolean().default(false),
   note: z.string().nullable().optional(),
 });
@@ -67,45 +53,66 @@ const recipeCreateInput = z.object({
   steps: z.array(recipeStep).default([]),
 });
 
-const recipeUpdateInput = recipeIDFields
-  .extend({
-    name: z.string().optional(),
-    description: z.string().nullable().optional(),
-    servings: z.number().finite().positive().optional(),
-    ingredients: z.array(ingredient).nullable().optional(),
-    steps: z.array(recipeStep).nullable().optional(),
-  })
-  .refine((input) => input.recipe_id !== undefined || input.id !== undefined, {
-    message: "recipe_id or id is required",
-  });
+const recipeUpdateInput = recipeID.extend({
+  name: z.string().optional(),
+  description: z.string().nullable().optional(),
+  servings: z.number().finite().positive().optional(),
+  ingredients: z.array(ingredient).nullable().optional(),
+  steps: z.array(recipeStep).nullable().optional(),
+});
 
-const productUpdateInput = productIDFields
-  .extend({
-    name: z.string().optional(),
-    default_unit_code: z.string().nullable().optional(),
-  })
-  .refine((input) => input.product_id !== undefined || input.id !== undefined, {
-    message: "product_id or id is required",
-  });
+const productUpdateInput = productID.extend({
+  name: z.string().optional(),
+  default_unit_code: z.string().nullable().optional(),
+});
 
-const reviewInput = recipeIDFields
-  .extend({
-    rating: z.number().int().min(1).max(5),
-    comment: z.string().nullable().optional(),
-  })
-  .refine((input) => input.recipe_id !== undefined || input.id !== undefined, {
-    message: "recipe_id or id is required",
-  });
+const reviewInput = recipeID.extend({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().nullable().optional(),
+});
 
-function selectedID(input: { product_id?: number; recipe_id?: number; id?: number }) {
-  return input.product_id ?? input.recipe_id ?? input.id!;
-}
+const userID = z.string().trim().min(1).max(128);
+const householdRole = z.enum(["admin", "member"]);
+const provisionUserInput = z.object({
+  username: z.string().trim().min(3).max(30),
+  display_name: z.string().trim().min(1).max(100),
+  password: z.string().min(12).max(128),
+  role: householdRole.optional(),
+});
+const createApiKeyInput = z.object({
+  name: z.string().trim().min(1).max(100),
+  user_id: userID.optional(),
+  expires_at: z.string().max(80).optional(),
+});
 
 function toolResult(value: Record<string, unknown>) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(value) }],
     structuredContent: value,
   };
+}
+
+function toolError(error: unknown) {
+  const response = publicError(error);
+  return {
+    isError: true,
+    content: [{ type: "text" as const, text: JSON.stringify({ error: response.error }) }],
+  };
+}
+
+function registerTool(
+  server: McpServer,
+  name: string,
+  config: any,
+  handler: (input: any) => Promise<any>,
+) {
+  server.registerTool(name, config, async (input: any) => {
+    try {
+      return await handler(input);
+    } catch (error) {
+      return toolError(error);
+    }
+  });
 }
 
 function toRecipeInput(input: {
@@ -121,8 +128,8 @@ function toRecipeInput(input: {
     servings: input.servings,
     ingredients: input.ingredients.map((item) => ({
       product_id: item.product_id,
-      quantity_value: item.quantity_value ?? item.quantity ?? null,
-      unit_code: item.unit_code ?? item.unit ?? null,
+      quantity_value: item.quantity_value ?? null,
+      unit_code: item.unit_code ?? null,
       optional: item.optional,
       note: item.note ?? null,
     })),
@@ -163,7 +170,8 @@ async function householdResult(ctx: AppContext) {
 }
 
 function registerTools(server: McpServer, ctx: AppContext) {
-  server.registerTool(
+  registerTool(
+    server,
     "me",
     { description: "Return the authenticated Famplan user and current household." },
     async () => {
@@ -176,23 +184,104 @@ function registerTools(server: McpServer, ctx: AppContext) {
           timezone: me.household.timezone,
         },
         membership: me.membership,
+        households: me.households,
       });
     },
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "household",
     { description: "Return the authenticated household and its members." },
     async () => toolResult(await householdResult(ctx)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
+    "households",
+    { description: "List only the households the authenticated user can access." },
+    async () => toolResult({ households: publicMe(ctx.identity).households }),
+  );
+
+  registerTool(
+    server,
+    "create_household",
+    {
+      description: "Create a household and make the authenticated administrator its owner.",
+      inputSchema: {
+        name: z.string().trim().min(1).max(100),
+        timezone: z.string().trim().min(1).max(100),
+      },
+    },
+    async ({ name, timezone }) => toolResult(await createHousehold(ctx, { name, timezone })),
+  );
+
+  registerTool(
+    server,
+    "provision_user",
+    {
+      description: "Provision a password account in the selected household (administrator only).",
+      inputSchema: provisionUserInput,
+    },
+    async ({ username, display_name, password, role }) =>
+      toolResult(await provisionUser(ctx, { username, displayName: display_name, password, role })),
+  );
+
+  registerTool(
+    server,
+    "add_household_member",
+    {
+      description: "Add an existing account to the selected household (administrator only).",
+      inputSchema: { user_id: userID, role: householdRole.optional() },
+    },
+    async ({ user_id, role }) =>
+      toolResult(await addHouseholdMember(ctx, { userId: user_id, role })),
+  );
+
+  registerTool(
+    server,
+    "create_api_key",
+    {
+      description:
+        "Create a household-bound bearer API key. The secret is returned once and cannot be recovered.",
+      inputSchema: createApiKeyInput,
+    },
+    async ({ name, user_id, expires_at }) =>
+      toolResult(
+        await createApiKey(ctx, {
+          name,
+          userId: user_id,
+          expiresAt: expires_at ? new Date(expires_at) : undefined,
+        }),
+      ),
+  );
+
+  registerTool(
+    server,
+    "list_api_keys",
+    { description: "List API-key metadata without exposing secrets or hashes." },
+    async () => toolResult(await listApiKeys(ctx)),
+  );
+
+  registerTool(
+    server,
+    "revoke_api_key",
+    {
+      description: "Revoke a household API key (the owner or an administrator may revoke it).",
+      inputSchema: { id: userID },
+    },
+    async ({ id }) => toolResult(await revokeApiKey(ctx, id)),
+  );
+
+  registerTool(
+    server,
     "list_units",
     { description: "List the units available for products and recipes." },
     async () => toolResult(await listUnits(ctx)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "list_products",
     {
       description: "List products in the authenticated household.",
@@ -201,16 +290,18 @@ function registerTools(server: McpServer, ctx: AppContext) {
     async ({ include_archived }) => toolResult(await listProducts(ctx, include_archived)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "get_product",
     {
       description: "Get one product from the authenticated household by ID.",
       inputSchema: productID,
     },
-    async (input) => toolResult(await getProduct(ctx, selectedID(input))),
+    async ({ product_id }) => toolResult(await getProduct(ctx, product_id)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "create_product",
     {
       description: "Create a household product with an optional default unit.",
@@ -223,14 +314,15 @@ function registerTools(server: McpServer, ctx: AppContext) {
       toolResult(await createProduct(ctx, { name, default_unit_code: default_unit_code ?? null })),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "update_product",
     {
       description: "Update a household product's name or default unit.",
       inputSchema: productUpdateInput,
     },
     async (input) => {
-      const current = await getProduct(ctx, selectedID(input));
+      const current = await getProduct(ctx, input.product_id);
       return toolResult(
         await updateProduct(ctx, current.id, {
           name: input.name ?? current.name,
@@ -243,31 +335,35 @@ function registerTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "archive_product",
     {
       description: "Archive a household product.",
       inputSchema: productID,
     },
-    async (input) => toolResult(await archiveProduct(ctx, selectedID(input))),
+    async ({ product_id }) => toolResult(await archiveProduct(ctx, product_id)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "list_recipes",
     { description: "List recipes in the authenticated household." },
     async () => toolResult(await listRecipes(ctx)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "get_recipe",
     {
       description: "Get a recipe, its ingredients, steps, and reviews.",
       inputSchema: recipeID,
     },
-    async (input) => toolResult(await getRecipe(ctx, selectedID(input))),
+    async ({ recipe_id }) => toolResult(await getRecipe(ctx, recipe_id)),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "create_recipe",
     {
       description: "Create a household recipe with ordered ingredients and steps.",
@@ -276,14 +372,15 @@ function registerTools(server: McpServer, ctx: AppContext) {
     async (input) => toolResult(await createRecipe(ctx, toRecipeInput(input))),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "update_recipe",
     {
       description: "Update supplied fields of a household recipe.",
       inputSchema: recipeUpdateInput,
     },
     async (input) => {
-      const current = await getRecipe(ctx, selectedID(input));
+      const current = await getRecipe(ctx, input.recipe_id);
       const fullInput: RecipeInput = {
         name: input.name ?? current.name,
         description: input.description === undefined ? current.description : input.description,
@@ -309,43 +406,48 @@ function registerTools(server: McpServer, ctx: AppContext) {
         steps:
           input.steps === undefined
             ? current.steps.map((step) => ({ instruction: step.instruction }))
-            : (input.steps?.map((step) => ({ instruction: step.instruction })) ?? []),
+            : (input.steps?.map((step: { instruction: string }) => ({
+                instruction: step.instruction,
+              })) ?? []),
       };
       return toolResult(await updateRecipe(ctx, current.id, fullInput));
     },
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "delete_recipe",
     {
       description: "Permanently delete a household recipe and its children.",
       inputSchema: recipeID,
     },
     async (input) => {
-      const id = selectedID(input);
+      const id = input.recipe_id;
       await deleteRecipe(ctx, id);
       return toolResult({ deleted: true, recipe_id: id });
     },
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "review_recipe",
     {
       description: "Add or update the authenticated member's 1-to-5 star review.",
       inputSchema: reviewInput,
     },
-    async ({ rating, comment, ...input }) =>
-      toolResult(await reviewRecipe(ctx, selectedID(input), { rating, comment: comment ?? null })),
+    async ({ recipe_id, rating, comment }) =>
+      toolResult(await reviewRecipe(ctx, recipe_id, { rating, comment: comment ?? null })),
   );
 
-  server.registerTool(
+  registerTool(
+    server,
     "delete_recipe_review",
     {
       description: "Delete the authenticated member's review for a recipe.",
       inputSchema: recipeID,
     },
     async (input) => {
-      const id = selectedID(input);
+      const id = input.recipe_id;
       await deleteRecipeReview(ctx, id);
       return toolResult({ deleted: true, recipe_id: id });
     },
@@ -364,7 +466,13 @@ export async function handleMcp(request: Request) {
     ctx = await getAppContext(request);
   } catch (error) {
     const response = publicError(error);
-    return Response.json({ error: response.error }, { status: response.status });
+    return Response.json(
+      { error: response.error },
+      {
+        status: response.status,
+        headers: response.status === 401 ? { "www-authenticate": "Bearer" } : undefined,
+      },
+    );
   }
 
   const server = createServer(ctx);

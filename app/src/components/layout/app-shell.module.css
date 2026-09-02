@@ -75,6 +75,16 @@
   white-space: nowrap;
 }
 
+.householdSelect {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #34483a;
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 750;
+}
+
 .nav {
   display: grid;
   gap: 0.25rem;
