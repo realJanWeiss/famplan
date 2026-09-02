@@ -15,5 +15,6 @@
     "test:ui": "pnpm --filter e2e test:ui",
     "fmt": "pnpm -r fmt",
     "lint": "pnpm -r lint"
-  }
+  },
+  "packageManager": "pnpm@11.25.0"
 }

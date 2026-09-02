@@ -2,16 +2,14 @@
 
 ## Development
 
-From the repository root, enter the application:
-
 ```sh
-cd app
 pnpm install
 ```
 
 The first time, copy the local variables and apply the D1 migration:
 
 ```sh
+cd app
 cp .dev.vars.example .dev.vars
 pnpm db:migrate:local
 ```
