@@ -113,7 +113,9 @@ export function createAuth(db: AppDatabase) {
       window: 60,
       max: 100,
       customRules: {
-        "/sign-in/username": { window: 60, max: 5 },
+        // Demo data is local-only, so the local seeded acceptance suite can
+        // sign in each browser context without changing the production limit.
+        "/sign-in/username": { window: 60, max: appEnv.SEED_DEMO_DATA === "true" ? 20 : 5 },
       },
     },
     databaseHooks: {

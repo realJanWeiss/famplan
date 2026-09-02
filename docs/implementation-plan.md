@@ -55,7 +55,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   permanent cascade behavior. **Acceptance:** browser and MCP edits agree,
   two members can review a recipe, and deletion removes its child records.
 
-- [ ] **5. Meal planning** — Add date/slot/recipe/servings CRUD, the three
+- [x] **5. Meal planning** — Add date/slot/recipe/servings CRUD, the three
   allowed slots, the one-item-per-household/date/slot constraint, and recipe
   deletion behavior. **Acceptance:** assign, edit, and remove a meal in the
   browser and MCP and verify deletion behavior.

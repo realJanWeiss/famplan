@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { registerAuthTools } from "./mcp/auth";
 import { registerProductTools } from "./mcp/products";
 import { registerRecipeTools } from "./mcp/recipes";
+import { registerMealPlanTools } from "./mcp/meal-plan";
 import { getAppContext, publicError, type AppContext } from "./context";
 
 function createServer(ctx: AppContext) {
@@ -10,6 +11,7 @@ function createServer(ctx: AppContext) {
   registerAuthTools(server, ctx);
   registerProductTools(server, ctx);
   registerRecipeTools(server, ctx);
+  registerMealPlanTools(server, ctx);
   return server;
 }
 
