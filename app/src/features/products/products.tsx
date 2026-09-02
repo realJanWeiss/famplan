@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
+import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
 import {
   addProduct,
@@ -80,13 +81,9 @@ export function ProductsPanel() {
         </Field.Root>
       </div>
 
-      <form
+      <Form
+        formApi={form}
         className="product-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-        noValidate
       >
         <form.Field name="name">
           {(field) => (
@@ -133,7 +130,7 @@ export function ProductsPanel() {
             </Button>
           )}
         </div>
-      </form>
+      </Form>
 
       {error instanceof Error && (
         <p className="form-error product-error" role="alert">

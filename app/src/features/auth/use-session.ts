@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { authClient } from "./client";
 import { getMe } from "./server";
+
+export type LoginFormValues = {
+  username: string;
+  password: string;
+};
 
 function setHouseholdCookie(householdId: number | null) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
@@ -35,13 +40,8 @@ export function useSession() {
     onError: () => setLoginError(true),
   });
 
-  function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    loginMutation.mutate({
-      username: String(form.get("username") ?? ""),
-      password: String(form.get("password") ?? ""),
-    });
+  function signIn(values: LoginFormValues) {
+    loginMutation.mutate(values);
   }
 
   async function signOut() {

@@ -15,7 +15,7 @@ import {
 const recipeID = z.object({ recipeID: z.number().int().positive() });
 const ingredient = z.object({
   product_id: z.number().int().positive(),
-  quantity_value: z.number().finite().nonnegative().nullable(),
+  quantity_value: z.number().nonnegative().nullable(),
   unit_code: z.string().nullable(),
   optional: z.boolean().default(false),
   note: z.string().nullable(),
@@ -23,7 +23,7 @@ const ingredient = z.object({
 const recipeInput = z.object({
   name: z.string(),
   description: z.string().nullable(),
-  servings: z.number().finite().positive(),
+  servings: z.number().positive(),
   ingredients: z.array(ingredient),
   steps: z.array(z.object({ instruction: z.string() })),
 }) satisfies z.ZodType<RecipeInput>;

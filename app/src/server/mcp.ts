@@ -37,7 +37,7 @@ const recipeID = z.object({ recipe_id: z.number().int().positive() });
 
 const ingredient = z.object({
   product_id: z.number().int().positive(),
-  quantity_value: z.number().finite().nonnegative().nullable().default(null),
+  quantity_value: z.number().nonnegative().nullable().default(null),
   unit_code: z.string().nullable().default(null),
   optional: z.boolean().default(false),
   note: z.string().nullable().default(null),
@@ -48,7 +48,7 @@ const recipeStep = z.object({ instruction: z.string() });
 const recipeCreateInput = z.object({
   name: z.string(),
   description: z.string().nullable().default(null),
-  servings: z.number().finite().positive(),
+  servings: z.number().positive(),
   ingredients: z.array(ingredient).default([]),
   steps: z.array(recipeStep).default([]),
 });
@@ -56,7 +56,7 @@ const recipeCreateInput = z.object({
 const recipeUpdateInput = recipeID.extend({
   name: z.string().optional(),
   description: z.string().nullable().optional(),
-  servings: z.number().finite().positive().optional(),
+  servings: z.number().positive().optional(),
   ingredients: z.array(ingredient).nullable().optional(),
   steps: z.array(recipeStep).nullable().optional(),
 });

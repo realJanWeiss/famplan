@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
+import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
 import {
   addRecipe,
@@ -177,13 +178,7 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
           <span className="recipe-editor__hint">Ingredients can have an unspecified amount.</span>
         </div>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-          noValidate
-        >
+        <Form formApi={form}>
           <div className="recipe-core-fields">
             <form.Field name="name">
               {(field) => (
@@ -426,7 +421,7 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
               </Button>
             )}
           </div>
-        </form>
+        </Form>
       </section>
 
       <section className="recipe-list-section" aria-labelledby="recipe-list-heading">
@@ -585,12 +580,9 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
             ))}
           </ul>
         )}
-        <form
+        <Form
+          formApi={reviewForm}
           className="recipe-review-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void reviewForm.handleSubmit();
-          }}
         >
           <reviewForm.Field name="rating">
             {(field) => (
@@ -634,7 +626,7 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
               Remove my review
             </Button>
           )}
-        </form>
+        </Form>
         {reviewMutation.error instanceof Error && (
           <p className="form-error recipe-error" role="alert">
             {reviewMutation.error.message}
