@@ -1,23 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-
-const mcpHeaders = {
-  Accept: "application/json, text/event-stream",
-  "Content-Type": "application/json",
-};
-
-async function callTool(request: APIRequestContext, name: string, args: Record<string, unknown>) {
-  const response = await request.post("/mcp", {
-    data: {
-      jsonrpc: "2.0",
-      id: Date.now(),
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    headers: mcpHeaders,
-  });
-  expect(response.status()).toBe(200);
-  return response.json();
-}
+import { expect, test } from "@playwright/test";
+import { callTool, toolData } from "./helpers/mcp";
 
 test("products share MCP and browser behavior", async ({ page }) => {
   await page.goto("/");
@@ -27,16 +9,17 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await page.getByRole("link", { name: "Products", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
 
-  const units = await callTool(page.request, "list_units", {});
-  expect(
-    JSON.parse(units.result.content[0].text).units.map((unit: { code: string }) => unit.code),
-  ).toContain("ml");
+  const units = toolData<{ units: Array<{ code: string }> }>(
+    await callTool(page.request, "list_units", {}),
+  );
+  expect(units.units.map((unit) => unit.code)).toContain("ml");
 
-  const created = await callTool(page.request, "create_product", {
-    name: "  Olive   Oil ",
-    default_unit_code: "ml",
-  });
-  const createdProduct = JSON.parse(created.result.content[0].text);
+  const createdProduct = toolData<Record<string, unknown>>(
+    await callTool(page.request, "create_product", {
+      name: "  Olive   Oil ",
+      default_unit_code: "ml",
+    }),
+  );
   expect(createdProduct).toMatchObject({
     name: "Olive Oil",
     normalized_name: "olive oil",
@@ -44,7 +27,7 @@ test("products share MCP and browser behavior", async ({ page }) => {
   });
 
   const duplicate = await callTool(page.request, "create_product", { name: "olive oil" });
-  expect(duplicate.result.isError).toBe(true);
+  expect(duplicate.result?.isError).toBe(true);
 
   await page.reload();
   await expect(page.getByText("Olive Oil", { exact: true })).toBeVisible();

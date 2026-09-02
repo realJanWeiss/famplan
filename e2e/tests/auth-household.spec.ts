@@ -1,50 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-
-const mcpHeaders = {
-  Accept: "application/json, text/event-stream",
-  "Content-Type": "application/json",
-};
-
-async function initializeMCP(
-  request: APIRequestContext,
-  extraHeaders: Record<string, string> = {},
-) {
-  const response = await request.post("/mcp", {
-    data: {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "initialize",
-      params: {
-        protocolVersion: "2025-06-18",
-        capabilities: {},
-        clientInfo: { name: "famplan-e2e", version: "1.0" },
-      },
-    },
-    headers: { ...mcpHeaders, ...extraHeaders },
-  });
-  expect(response.status()).toBe(200);
-}
-
-async function callTool(
-  request: APIRequestContext,
-  name: string,
-  args: Record<string, unknown>,
-  extraHeaders: Record<string, string> = {},
-) {
-  const response = await request.post("/mcp", {
-    data: {
-      jsonrpc: "2.0",
-      id: Date.now(),
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    headers: { ...mcpHeaders, ...extraHeaders },
-  });
-  expect(response.status()).toBe(200);
-  const message = await response.json();
-  expect(message.error).toBeUndefined();
-  return JSON.parse(message.result.content[0].text) as Record<string, any>;
-}
+import { expect, test } from "@playwright/test";
+import { callTool, initializeMCP, mcpHeaders, toolData } from "./helpers/mcp";
 
 test("Better Auth sessions protect the Start app and MCP", async ({ page, request }) => {
   await page.goto("/");
@@ -74,18 +29,20 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   expect((await sessionResponse.json()).user.username).toBe("jan");
 
   await initializeMCP(page.request);
-  const me = await callTool(page.request, "me", {});
+  const me = toolData<Record<string, any>>(await callTool(page.request, "me", {}));
   expect(me).toMatchObject({
     user: { username: "jan" },
     household: { name: "Famplan Family" },
   });
   const primaryHouseholdId = me.household.id as number;
 
-  const provisioned = await callTool(page.request, "provision_user", {
-    username: "maria",
-    display_name: "Maria",
-    password: "maria-password",
-  });
+  const provisioned = toolData<Record<string, any>>(
+    await callTool(page.request, "provision_user", {
+      username: "maria",
+      display_name: "Maria",
+      password: "maria-password",
+    }),
+  );
   expect(provisioned).toMatchObject({
     user: { username: "maria", display_name: "Maria" },
     membership: { household_id: primaryHouseholdId, role: "member" },
@@ -96,7 +53,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   expect(mariaLogin.status()).toBe(200);
   expect(await mariaLogin.json()).not.toHaveProperty("token");
   await initializeMCP(request);
-  const mariaHouseholds = await callTool(request, "households", {});
+  const mariaHouseholds = toolData<Record<string, any>>(await callTool(request, "households", {}));
   expect(mariaHouseholds.households).toHaveLength(1);
   expect(mariaHouseholds.households[0]).toMatchObject({ name: "Famplan Family" });
 
@@ -110,10 +67,12 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   const sessionCookie = cookies.find((cookie) => cookie.name.endsWith("session_token"));
   expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 
-  const secondHousehold = await callTool(page.request, "create_household", {
-    name: "Jan Secondary Household",
-    timezone: "Europe/Vienna",
-  });
+  const secondHousehold = toolData<Record<string, any>>(
+    await callTool(page.request, "create_household", {
+      name: "Jan Secondary Household",
+      timezone: "Europe/Vienna",
+    }),
+  );
   expect(secondHousehold).toMatchObject({ name: "Jan Secondary Household", role: "owner" });
 
   await page.reload();
@@ -125,19 +84,25 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   ).toBeVisible();
   await householdSelector.selectOption(String(primaryHouseholdId));
 
-  const issuedKey = await callTool(page.request, "create_api_key", { name: "MCP acceptance" });
+  const issuedKey = toolData<Record<string, any>>(
+    await callTool(page.request, "create_api_key", { name: "MCP acceptance" }),
+  );
   expect(issuedKey.secret).toMatch(/^fp_[A-Za-z0-9_-]{43}$/);
   expect(JSON.stringify(issuedKey)).not.toContain("key_hash");
   const authorization = { Authorization: `Bearer ${issuedKey.secret}` };
 
   await page.context().clearCookies();
   await initializeMCP(page.request, authorization);
-  const apiKeyMe = await callTool(page.request, "me", {}, authorization);
+  const apiKeyMe = toolData<Record<string, any>>(
+    await callTool(page.request, "me", {}, authorization),
+  );
   expect(apiKeyMe).toMatchObject({
     user: { username: "jan" },
     household: { name: "Famplan Family" },
   });
-  const apiKeyMetadata = await callTool(page.request, "list_api_keys", {}, authorization);
+  const apiKeyMetadata = toolData<Record<string, any>>(
+    await callTool(page.request, "list_api_keys", {}, authorization),
+  );
   expect(JSON.stringify(apiKeyMetadata)).not.toContain(issuedKey.secret);
   expect(JSON.stringify(apiKeyMetadata)).not.toContain("key_hash");
 
@@ -156,7 +121,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   });
   expect(lenaLogin.status()).toBe(200);
   await initializeMCP(request);
-  const lenaHouseholds = await callTool(request, "households", {});
+  const lenaHouseholds = toolData<Record<string, any>>(await callTool(request, "households", {}));
   expect(lenaHouseholds.households).toHaveLength(1);
   expect(lenaHouseholds.households[0]).toMatchObject({ name: "Famplan Family" });
 
@@ -172,11 +137,8 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   });
   expect(crossHousehold.status()).toBe(403);
 
-  const revoked = await callTool(
-    page.request,
-    "revoke_api_key",
-    { id: issuedKey.id },
-    authorization,
+  const revoked = toolData<Record<string, any>>(
+    await callTool(page.request, "revoke_api_key", { id: issuedKey.id }, authorization),
   );
   expect(revoked).toMatchObject({ revoked: true, id: issuedKey.id });
   const revokedRequest = await page.request.post("/mcp", {

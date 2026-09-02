@@ -10,6 +10,10 @@ type FeaturePlaceholderProps = {
   relatedLabel: string;
 };
 
+export function featurePlaceholderRoute(props: FeaturePlaceholderProps) {
+  return { component: () => <FeaturePlaceholder {...props} /> };
+}
+
 export function FeaturePlaceholder({
   eyebrow,
   title,

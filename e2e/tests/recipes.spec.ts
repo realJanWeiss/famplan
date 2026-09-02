@@ -1,26 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-
-const mcpHeaders = {
-  Accept: "application/json, text/event-stream",
-  "Content-Type": "application/json",
-};
-
-async function callTool(request: APIRequestContext, name: string, args: Record<string, unknown>) {
-  const response = await request.post("/mcp", {
-    data: {
-      jsonrpc: "2.0",
-      id: Date.now(),
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    headers: mcpHeaders,
-  });
-  expect(response.status()).toBe(200);
-  const message = await response.json();
-  expect(message.error).toBeUndefined();
-  expect(message.result.isError).not.toBe(true);
-  return JSON.parse(message.result.content[0].text) as Record<string, any>;
-}
+import { expect, test } from "@playwright/test";
+import { callTool, toolData } from "./helpers/mcp";
 
 test("recipes share ordered contents and reviews across MCP and browser", async ({ page }) => {
   await page.goto("/");
@@ -29,19 +8,23 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
 
-  const productResult = await callTool(page.request, "create_product", {
-    name: "Recipe test tomatoes",
-  });
-  const product = productResult as { id: number };
+  const productResult = toolData<{ id: number }>(
+    await callTool(page.request, "create_product", {
+      name: "Recipe test tomatoes",
+    }),
+  );
+  const product = productResult;
 
-  const created = await callTool(page.request, "create_recipe", {
-    name: "Family Tomato Pasta",
-    servings: 4,
-    ingredients: [
-      { product_id: product.id, quantity_value: null, unit_code: null, optional: false },
-    ],
-    steps: [{ instruction: "Cook and serve." }],
-  });
+  const created = toolData<Record<string, any>>(
+    await callTool(page.request, "create_recipe", {
+      name: "Family Tomato Pasta",
+      servings: 4,
+      ingredients: [
+        { product_id: product.id, quantity_value: null, unit_code: null, optional: false },
+      ],
+      steps: [{ instruction: "Cook and serve." }],
+    }),
+  );
   expect(created).toMatchObject({
     name: "Family Tomato Pasta",
     ingredients: [{ product_id: product.id, quantity_value: null, unit_code: null }],
@@ -59,7 +42,7 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await page.getByRole("button", { name: "Add review" }).click();
   await expect(page.getByText("The whole family loved it.")).toBeVisible();
 
-  await callTool(page.request, "delete_recipe", { recipe_id: created.id });
+  toolData(await callTool(page.request, "delete_recipe", { recipe_id: created.id }));
   await page.reload();
   await expect(page.getByText("No recipes yet. Add the first one above.")).toBeVisible();
 });

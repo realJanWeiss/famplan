@@ -12,7 +12,7 @@ import {
   removeRecipeReview,
   saveRecipeReview,
 } from "./server";
-import { getProducts, getUnits } from "../products/server";
+import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import type { Product } from "../products/service";
 import type { Recipe, RecipeInput } from "./service";
 
@@ -110,14 +110,8 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
     queryKey: ["recipes"],
     queryFn: () => getRecipes(),
   });
-  const productsQuery = useQuery({
-    queryKey: ["products", true],
-    queryFn: () => getProducts({ data: { includeArchived: true } }),
-  });
-  const unitsQuery = useQuery({
-    queryKey: ["units"],
-    queryFn: () => getUnits(),
-  });
+  const productsQuery = useQuery(productsQueryOptions(true));
+  const unitsQuery = useQuery(unitsQueryOptions);
   const saveMutation = useMutation({
     mutationFn: (values: RecipeFormValues) =>
       editingRecipeID === null

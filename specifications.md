@@ -16,7 +16,7 @@ inventory, and todos. It has two interfaces:
 - an MCP server for assistants and other external clients.
 
 MCP remains the foremost automation interface. The browser application remains
-a complete interface and must expose the same business behavior as MCP.
+a complete interface.
 
 The TanStack Start application is the only production runtime. The browser,
 server functions, Better Auth routes, and MCP endpoint run from the same
@@ -107,9 +107,7 @@ The application uses the scaffolded configuration:
 
 - React and TypeScript;
 - TanStack Start with TanStack Router's file-based routing;
-- server-side rendering and Start server capabilities, rather than a
-  client-only SPA;
-- React Compiler;
+- server-side rendering and Start server capabilities;
 - TanStack Form for mutations and form state;
 - TanStack Query for client caching and asynchronous UI state where it adds
   value;

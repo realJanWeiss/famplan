@@ -8,9 +8,8 @@ import {
   addProduct,
   archiveProductByID,
   editProduct as updateProduct,
-  getProducts,
-  getUnits,
 } from "./server";
+import { productsQueryOptions, unitsQueryOptions } from "./queries";
 import type { Product } from "./service";
 
 type ProductFormValues = {
@@ -23,14 +22,8 @@ export function ProductsPanel() {
   const [showArchived, setShowArchived] = useState(false);
   const [editingProductID, setEditingProductID] = useState<number | null>(null);
 
-  const unitsQuery = useQuery({
-    queryKey: ["units"],
-    queryFn: () => getUnits(),
-  });
-  const productsQuery = useQuery({
-    queryKey: ["products", showArchived],
-    queryFn: () => getProducts({ data: { includeArchived: showArchived } }),
-  });
+  const unitsQuery = useQuery(unitsQueryOptions);
+  const productsQuery = useQuery(productsQueryOptions(showArchived));
   const productMutation = useMutation({
     mutationFn: (values: ProductFormValues) => {
       const input = { name: values.name, default_unit_code: values.defaultUnitCode || null };
