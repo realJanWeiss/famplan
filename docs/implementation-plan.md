@@ -21,7 +21,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   secure cookies, household selection, administrative provisioning, and
   scoped MCP API-key credentials are implemented and covered by acceptance
   checks.
-- [ ] Remaining household workspaces: todos and recurring todos.
+- [ ] Remaining household workspaces: recurring todos.
 - [ ] MCP and release hardening: complete tool coverage, limits, observability,
   migration verification, and deployment checks.
 
@@ -69,7 +69,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   and check-with-inventory paths are atomic. Browser/MCP acceptance coverage
   passes against a fresh local D1 database.
 
-- [ ] **8. Todos** — Add CRUD, assignee, due date, open/completed/cancelled
+- [x] **8. Todos** — Add CRUD, assignee, due date, open/completed/cancelled
   states, assigned/unassigned/all filters, undated-first ordering, and
   completion audit fields. **Acceptance:** assign, filter, complete/cancel,
   and verify ordering in the browser and MCP.
