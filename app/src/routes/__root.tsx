@@ -1,5 +1,7 @@
 import { HeadContent, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 
+import { Kicker } from "../components/ui/text";
+import styles from "../components/layout/public-page.module.css";
 import appCss from "../styles.css?url";
 
 import type { QueryClient } from "@tanstack/react-query";
@@ -35,11 +37,13 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootNotFound() {
   return (
-    <main className="app-shell">
-      <section className="welcome-card" aria-labelledby="not-found-heading">
-        <p className="card-kicker">404</p>
-        <h1 id="not-found-heading">Page not found</h1>
-        <p>That Famplan page does not exist.</p>
+    <main className={styles.shell}>
+      <section className={styles.welcomeCard} aria-labelledby="not-found-heading">
+        <Kicker>404</Kicker>
+        <h1 className={styles.title} id="not-found-heading">
+          Page not found
+        </h1>
+        <p className={styles.welcomeDescription}>That Famplan page does not exist.</p>
       </section>
     </main>
   );

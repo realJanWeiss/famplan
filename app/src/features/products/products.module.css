@@ -1,0 +1,106 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.title {
+  margin-bottom: 0;
+  color: #26382d;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.4fr) minmax(10rem, 0.8fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #edf1ea;
+}
+
+.formActions,
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.error {
+  margin-top: 1rem;
+}
+
+.empty {
+  margin: 1.25rem 0 0;
+  color: #68766e;
+}
+
+.list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #edf1ea;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row strong {
+  display: block;
+  color: #34483a;
+}
+
+.rowMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+  color: #86918a;
+  font-size: 0.8rem;
+}
+
+.archivedBadge {
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  color: #8a6940;
+  background: #faeddc;
+  font-size: 0.7rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .form {
+    grid-template-columns: 1fr;
+  }
+
+  .formActions {
+    flex-wrap: wrap;
+  }
+
+  .row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

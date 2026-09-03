@@ -1,0 +1,59 @@
+.loginCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-top: 3rem;
+}
+
+.loginTitle {
+  margin-bottom: 0.35rem;
+  color: #26382d;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.loginForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(8rem, 1fr)) auto;
+  align-items: end;
+  gap: 0.75rem;
+  min-width: min(100%, 34rem);
+}
+
+.sessionLoading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 3rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid #e2e9de;
+  border-radius: 0.9rem;
+  color: #68766e;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: 0.88rem;
+}
+
+.sessionLoadingDot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #d19b4a;
+  box-shadow: 0 0 0 0.25rem rgba(209, 155, 74, 0.12);
+}
+
+@media (max-width: 640px) {
+  .loginCard {
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 2rem;
+  }
+
+  .loginForm {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    width: 100%;
+  }
+}

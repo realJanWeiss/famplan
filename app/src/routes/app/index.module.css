@@ -1,0 +1,188 @@
+.overviewIntro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 1rem;
+  padding: 1.45rem 1.6rem;
+  border: 1px solid #e1eadc;
+  border-radius: 1.15rem;
+  background: linear-gradient(115deg, #edf5e9, #f9fbf7);
+}
+
+.overviewTitle {
+  margin: 0;
+  color: #34483a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.overviewDescription {
+  max-width: 32rem;
+  margin: 0;
+  color: #68766e;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.workspaceGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.workspaceCard {
+  display: flex;
+  position: relative;
+  min-height: 13.2rem;
+  flex-direction: column;
+  padding: 1.35rem;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 1.15rem;
+  color: #34483a;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.workspaceCard::after {
+  position: absolute;
+  right: -1.2rem;
+  bottom: -2.5rem;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.38);
+  content: "";
+}
+
+.workspaceCard:hover,
+.workspaceCard:focus-visible {
+  border-color: rgba(77, 124, 89, 0.22);
+  box-shadow: 0 0.9rem 1.8rem rgba(72, 91, 70, 0.1);
+  outline: none;
+  transform: translateY(-0.18rem);
+}
+
+.workspaceCard:focus-visible {
+  outline: 2px solid #4d7c59;
+  outline-offset: 2px;
+}
+
+.cardWarm {
+  background: #faeddc;
+}
+
+.cardGreen {
+  background: #e1eddf;
+}
+
+.cardBlue {
+  background: #e2ecf1;
+}
+
+.cardYellow {
+  background: #f5edcf;
+}
+
+.cardPurple {
+  background: #ebe5f1;
+}
+
+.cardTeal {
+  background: #dceee9;
+}
+
+.cardTopline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cardIcon {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  color: #42664b;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 1.15rem;
+}
+
+.cardStatus {
+  padding: 0.27rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.statusPlanned {
+  color: #7a7867;
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.statusReady {
+  color: #356344;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.cardTitle,
+.cardDescription,
+.cardArrow {
+  z-index: 1;
+}
+
+.cardTitle {
+  margin-top: auto;
+  font-size: 1.16rem;
+  font-weight: 800;
+}
+
+.cardDescription {
+  max-width: 19rem;
+  margin-top: 0.4rem;
+  color: #64736a;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.cardArrow {
+  align-self: flex-end;
+  margin-top: 0.65rem;
+  color: #4d7c59;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .overviewIntro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 1.25rem;
+  }
+
+  .workspaceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspaceCard {
+    min-height: 12rem;
+    padding: 1.1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .workspaceGrid {
+    grid-template-columns: 1fr;
+  }
+}

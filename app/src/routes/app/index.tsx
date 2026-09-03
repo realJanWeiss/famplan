@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/app-shell";
+import { Kicker } from "../../components/ui/text";
 import { useSession } from "../../features/auth/use-session";
+import styles from "./index.module.css";
 
 const workspaces = [
   {
@@ -53,6 +55,20 @@ const workspaces = [
   },
 ] as const;
 
+const toneClassNames = {
+  warm: styles.cardWarm,
+  green: styles.cardGreen,
+  blue: styles.cardBlue,
+  yellow: styles.cardYellow,
+  purple: styles.cardPurple,
+  teal: styles.cardTeal,
+};
+
+const statusClassNames = {
+  Planned: styles.statusPlanned,
+  Ready: styles.statusReady,
+};
+
 export const Route = createFileRoute("/app/")({
   component: function OverviewRoute() {
     const session = useSession();
@@ -66,37 +82,37 @@ export const Route = createFileRoute("/app/")({
           description="Choose a workspace to keep one part of family life moving together."
         />
 
-        <section className="overview-intro" aria-labelledby="overview-heading">
+        <section className={styles.overviewIntro} aria-labelledby="overview-heading">
           <div>
-            <p className="card-kicker">Your household at a glance</p>
-            <h2 id="overview-heading">Everything has a place.</h2>
+            <Kicker>Your household at a glance</Kicker>
+            <h2 className={styles.overviewTitle} id="overview-heading">
+              Everything has a place.
+            </h2>
           </div>
-          <p>
+          <p className={styles.overviewDescription}>
             Famplan is growing one focused workspace at a time. Start with products today, then make
             the rest of your household plan your own as each area comes online.
           </p>
         </section>
 
-        <section className="workspace-grid" aria-label="Household workspaces">
+        <section className={styles.workspaceGrid} aria-label="Household workspaces">
           {workspaces.map((workspace) => (
             <Link
-              className={`workspace-card workspace-card--${workspace.tone}`}
+              className={`${styles.workspaceCard} ${toneClassNames[workspace.tone]}`}
               key={workspace.to}
               to={workspace.to}
             >
-              <span className="workspace-card__topline">
-                <span className="workspace-card__icon" aria-hidden="true">
+              <span className={styles.cardTopline}>
+                <span className={styles.cardIcon} aria-hidden="true">
                   {workspace.icon}
                 </span>
-                <span
-                  className={`workspace-card__status workspace-card__status--${workspace.status.toLowerCase()}`}
-                >
+                <span className={`${styles.cardStatus} ${statusClassNames[workspace.status]}`}>
                   {workspace.status}
                 </span>
               </span>
-              <span className="workspace-card__title">{workspace.title}</span>
-              <span className="workspace-card__description">{workspace.description}</span>
-              <span className="workspace-card__arrow" aria-hidden="true">
+              <span className={styles.cardTitle}>{workspace.title}</span>
+              <span className={styles.cardDescription}>{workspace.description}</span>
+              <span className={styles.cardArrow} aria-hidden="true">
                 →
               </span>
             </Link>

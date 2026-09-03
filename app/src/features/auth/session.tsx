@@ -3,7 +3,10 @@ import { useForm } from "@tanstack/react-form";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
+import { Panel } from "../../components/ui/panel";
+import { Kicker, FormError } from "../../components/ui/text";
 import { useSession, type LoginFormValues } from "./use-session";
+import styles from "./session.module.css";
 
 type LoginCardProps = {
   onSubmit: (values: LoginFormValues) => void;
@@ -21,10 +24,14 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
   });
 
   return (
-    <section className="login-card" aria-labelledby="login-heading">
-      <p className="card-kicker">Welcome back</p>
-      <h2 id="login-heading">Sign in to your household.</h2>
-      <Form formApi={form} className="login-form">
+    <Panel className={styles.loginCard} aria-labelledby="login-heading">
+      <div>
+        <Kicker>Welcome back</Kicker>
+        <h2 className={styles.loginTitle} id="login-heading">
+          Sign in to your household.
+        </h2>
+      </div>
+      <Form formApi={form} className={styles.loginForm}>
         <form.Field name="username">
           {(field) => (
             <Field.Root>
@@ -56,16 +63,12 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
             </Field.Root>
           )}
         </form.Field>
-        {error && (
-          <p className="form-error" role="alert">
-            That username or password was not recognised.
-          </p>
-        )}
+        {error && <FormError>That username or password was not recognised.</FormError>}
         <Button type="submit" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </Form>
-    </section>
+    </Panel>
   );
 }
 
@@ -73,8 +76,8 @@ export function LoginOrSession() {
   const session = useSession();
   if (session.checkingSession) {
     return (
-      <section className="session-loading" aria-live="polite">
-        <span className="session-loading__dot" aria-hidden="true" />
+      <section className={styles.sessionLoading} aria-live="polite">
+        <span className={styles.sessionLoadingDot} aria-hidden="true" />
         <span>Checking your household session…</span>
       </section>
     );

@@ -5,6 +5,9 @@ import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
+import { Panel } from "../../components/ui/panel";
+import { SectionHeading } from "../../components/ui/section-heading";
+import { FormError } from "../../components/ui/text";
 import { getRecipes } from "../recipes/server";
 import { addMealPlanItem, editMealPlanItem, removeMealPlanItem } from "./server";
 import { mealPlanQueryOptions } from "./queries";
@@ -117,16 +120,13 @@ export function MealPlanPanel() {
 
   return (
     <div className={styles.workspace}>
-      <section className={styles.editor} aria-labelledby="meal-plan-editor-heading">
-        <div className={styles.sectionHeading}>
-          <div>
-            <p className="card-kicker">Make room for what matters</p>
-            <h2 id="meal-plan-editor-heading">
-              {editingMealPlanItemID === null ? "Plan a meal" : "Edit planned meal"}
-            </h2>
-          </div>
-          <span className={styles.editorHint}>One recipe per meal slot.</span>
-        </div>
+      <Panel variant="solid" aria-labelledby="meal-plan-editor-heading">
+        <SectionHeading
+          eyebrow="Make room for what matters"
+          title={editingMealPlanItemID === null ? "Plan a meal" : "Edit planned meal"}
+          titleId="meal-plan-editor-heading"
+          aside="One recipe per meal slot."
+        />
 
         <Form formApi={form} className={styles.form}>
           <form.Field name="plannedDate">
@@ -210,9 +210,7 @@ export function MealPlanPanel() {
             )}
           </form.Field>
           {error instanceof Error && (
-            <p className={`form-error ${styles.error}`} role="alert">
-              {error.message}
-            </p>
+            <FormError className={styles.error}>{error.message}</FormError>
           )}
           <div className={styles.formActions}>
             <Button type="submit" disabled={saveMutation.isPending || recipes.length === 0}>
@@ -229,18 +227,15 @@ export function MealPlanPanel() {
             )}
           </div>
         </Form>
-      </section>
+      </Panel>
 
-      <section className={styles.listSection} aria-labelledby="meal-plan-list-heading">
-        <div className={styles.sectionHeading}>
-          <div>
-            <p className="card-kicker">Shared with your household</p>
-            <h2 id="meal-plan-list-heading">Your meal plan</h2>
-          </div>
-          <span className={styles.count}>
-            {items.length} {items.length === 1 ? "meal" : "meals"}
-          </span>
-        </div>
+      <Panel variant="solid" aria-labelledby="meal-plan-list-heading">
+        <SectionHeading
+          eyebrow="Shared with your household"
+          title="Your meal plan"
+          titleId="meal-plan-list-heading"
+          aside={`${items.length} ${items.length === 1 ? "meal" : "meals"}`}
+        />
         {mealPlanQuery.isLoading ? (
           <p className={styles.empty}>Loading meal plan…</p>
         ) : items.length === 0 ? (
@@ -284,7 +279,7 @@ export function MealPlanPanel() {
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

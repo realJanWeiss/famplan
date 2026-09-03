@@ -1,0 +1,19 @@
+.panel {
+  padding: 1.5rem;
+  border: 1px solid #e2e9de;
+  border-radius: 1.35rem;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 1rem 2.5rem rgba(72, 91, 70, 0.06);
+}
+
+.solid {
+  border-color: #e4ebe1;
+  background: #fff;
+  box-shadow: 0 0.9rem 2.5rem rgb(62 84 67 / 5%);
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 1.25rem;
+  }
+}

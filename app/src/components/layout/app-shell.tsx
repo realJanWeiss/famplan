@@ -56,6 +56,17 @@ function initials(displayName: string) {
     .toUpperCase();
 }
 
+function Brand({ className }: { className: string }) {
+  return (
+    <Link className={className} to="/app" aria-label="Famplan overview">
+      <span className={styles.brandMark} aria-hidden="true">
+        f
+      </span>
+      <span className={styles.brandName}>Famplan</span>
+    </Link>
+  );
+}
+
 export function AppShell({
   user,
   household,
@@ -68,12 +79,7 @@ export function AppShell({
   return (
     <div className={styles.frame}>
       <aside className={styles.sidebar}>
-        <Link className={styles.brand} to="/app" aria-label="Famplan overview">
-          <span className={styles.brandMark} aria-hidden="true">
-            f
-          </span>
-          <span className={styles.brandName}>Famplan</span>
-        </Link>
+        <Brand className={styles.brand} />
 
         <div className={styles.household}>
           <label className={styles.householdLabel} htmlFor="household-select">
@@ -107,12 +113,7 @@ export function AppShell({
 
       <div className={styles.main}>
         <header className={styles.topbar}>
-          <Link className={styles.mobileBrand} to="/app" aria-label="Famplan overview">
-            <span className={styles.brandMark} aria-hidden="true">
-              f
-            </span>
-            <span className={styles.brandName}>Famplan</span>
-          </Link>
+          <Brand className={styles.mobileBrand} />
           <div className={styles.userArea}>
             <div className={styles.userIdentity}>
               <span className={styles.avatar} aria-hidden="true">
@@ -164,8 +165,8 @@ export function PageHeader({ eyebrow, title, description, action }: PageHeaderPr
 
 export function AppLoading() {
   return (
-    <main className="app-loading" aria-live="polite">
-      <span className="loading-mark" aria-hidden="true">
+    <main className={styles.loading} aria-live="polite">
+      <span className={styles.loadingMark} aria-hidden="true">
         f
       </span>
       <p>Opening your household…</p>

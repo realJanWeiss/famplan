@@ -1,0 +1,48 @@
+.root {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.compact {
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+
+.heading {
+  margin: 0;
+  color: #26382d;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.headingH2 {
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+}
+
+.headingH3 {
+  font-size: 1.35rem;
+}
+
+.headingH4 {
+  font-size: 1.2rem;
+}
+
+.aside {
+  color: #86918a;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .root {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .compact {
+    align-items: flex-start;
+  }
+}

@@ -5,9 +5,12 @@ import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
+import { Panel } from "../../components/ui/panel";
+import { FormError, Kicker } from "../../components/ui/text";
 import { addProduct, archiveProductByID, editProduct as updateProduct } from "./server";
 import { productsQueryOptions, unitsQueryOptions } from "./queries";
 import type { Product } from "./service";
+import styles from "./products.module.css";
 
 type ProductFormValues = {
   name: string;
@@ -61,11 +64,13 @@ export function ProductsPanel() {
   const error = productMutation.error ?? archiveMutation.error;
 
   return (
-    <section className="products-panel" aria-labelledby="products-heading">
-      <div className="products-panel__header">
+    <Panel aria-labelledby="products-heading">
+      <div className={styles.header}>
         <div>
-          <p className="card-kicker">Household pantry</p>
-          <h2 id="products-heading">Products</h2>
+          <Kicker>Household pantry</Kicker>
+          <h2 className={styles.title} id="products-heading">
+            Products
+          </h2>
         </div>
         <Field.Root variant="inline">
           <Field.Control
@@ -77,7 +82,7 @@ export function ProductsPanel() {
         </Field.Root>
       </div>
 
-      <Form formApi={form} className="product-form">
+      <Form formApi={form} className={styles.form}>
         <form.Field name="name">
           {(field) => (
             <Field.Root>
@@ -109,7 +114,7 @@ export function ProductsPanel() {
             </Field.Root>
           )}
         </form.Field>
-        <div className="product-form__actions">
+        <div className={styles.formActions}>
           <Button type="submit" disabled={productMutation.isPending}>
             {productMutation.isPending
               ? "Saving…"
@@ -125,33 +130,29 @@ export function ProductsPanel() {
         </div>
       </Form>
 
-      {error instanceof Error && (
-        <p className="form-error product-error" role="alert">
-          {error.message}
-        </p>
-      )}
+      {error instanceof Error && <FormError className={styles.error}>{error.message}</FormError>}
 
       {productsQuery.isLoading ? (
-        <p className="products-empty">Loading products…</p>
+        <p className={styles.empty}>Loading products…</p>
       ) : products.length === 0 ? (
-        <p className="products-empty">
+        <p className={styles.empty}>
           {showArchived ? "No products yet." : "No active products yet. Add the first one above."}
         </p>
       ) : (
-        <ul className="product-list">
+        <ul className={styles.list}>
           {products.map((item) => (
-            <li className="product-row" key={item.id}>
+            <li className={styles.row} key={item.id}>
               <div>
                 <strong>{item.name}</strong>
-                <span className="product-row__meta">
+                <span className={styles.rowMeta}>
                   {item.default_unit_code
                     ? (units.find((unit) => unit.code === item.default_unit_code)?.symbol ??
                       item.default_unit_code)
                     : "No default unit"}
-                  {item.archived_at && <span className="archived-badge">Archived</span>}
+                  {item.archived_at && <span className={styles.archivedBadge}>Archived</span>}
                 </span>
               </div>
-              <div className="product-row__actions">
+              <div className={styles.rowActions}>
                 <Button
                   variant="secondary"
                   type="button"
@@ -176,6 +177,6 @@ export function ProductsPanel() {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

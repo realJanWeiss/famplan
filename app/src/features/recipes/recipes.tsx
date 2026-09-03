@@ -5,6 +5,9 @@ import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
+import { Panel } from "../../components/ui/panel";
+import { SectionHeading } from "../../components/ui/section-heading";
+import { FormError, Kicker } from "../../components/ui/text";
 import {
   addRecipe,
   editRecipe,
@@ -16,6 +19,7 @@ import {
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import type { Product } from "../products/service";
 import type { Recipe, RecipeInput } from "./service";
+import styles from "./recipes.module.css";
 
 type RecipesPanelProps = {
   memberID?: number;
@@ -166,20 +170,17 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
   }
 
   return (
-    <div className="recipe-workspace">
-      <section className="recipe-editor" aria-labelledby="recipe-editor-heading">
-        <div className="recipe-section-heading">
-          <div>
-            <p className="card-kicker">Build a family favourite</p>
-            <h2 id="recipe-editor-heading">
-              {editingRecipeID === null ? "New recipe" : "Edit recipe"}
-            </h2>
-          </div>
-          <span className="recipe-editor__hint">Ingredients can have an unspecified amount.</span>
-        </div>
+    <div className={styles.workspace}>
+      <Panel aria-labelledby="recipe-editor-heading">
+        <SectionHeading
+          eyebrow="Build a family favourite"
+          title={editingRecipeID === null ? "New recipe" : "Edit recipe"}
+          titleId="recipe-editor-heading"
+          aside="Ingredients can have an unspecified amount."
+        />
 
         <Form formApi={form}>
-          <div className="recipe-core-fields">
+          <div className={styles.coreFields}>
             <form.Field name="name">
               {(field) => (
                 <Field.Root>
@@ -230,28 +231,30 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
             {(ingredientsField) => {
               const ingredients = ingredientsField.state.value;
               return (
-                <div className="recipe-builder-section">
-                  <div className="recipe-section-heading recipe-section-heading--compact">
-                    <div>
-                      <p className="card-kicker">What goes in</p>
-                      <h3>Ingredients</h3>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => ingredientsField.pushValue(emptyIngredient())}
-                    >
-                      Add ingredient
-                    </Button>
-                  </div>
+                <div className={styles.builderSection}>
+                  <SectionHeading
+                    eyebrow="What goes in"
+                    title="Ingredients"
+                    titleAs="h3"
+                    compact
+                    aside={
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => ingredientsField.pushValue(emptyIngredient())}
+                      >
+                        Add ingredient
+                      </Button>
+                    }
+                  />
                   {ingredients.length === 0 ? (
-                    <p className="recipe-builder-empty">
+                    <p className={styles.builderEmpty}>
                       No ingredients yet. Add the first one above.
                     </p>
                   ) : (
-                    <div className="recipe-ingredient-editor">
+                    <div className={styles.ingredientEditor}>
                       {ingredients.map((ingredient, index) => (
-                        <div className="recipe-ingredient-row" key={ingredient.key}>
+                        <div className={styles.ingredientRow} key={ingredient.key}>
                           <form.Field name={`ingredients[${index}].productID`}>
                             {(field) => (
                               <Field.Root>
@@ -302,7 +305,7 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
                           </form.Field>
                           <form.Field name={`ingredients[${index}].optional`}>
                             {(field) => (
-                              <Field.Root variant="inline" className="recipe-optional-field">
+                              <Field.Root variant="inline" className={styles.optionalField}>
                                 <Field.Control
                                   type="checkbox"
                                   checked={field.state.value}
@@ -317,7 +320,7 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
                           </form.Field>
                           <form.Field name={`ingredients[${index}].note`}>
                             {(field) => (
-                              <Field.Root className="recipe-note-field">
+                              <Field.Root className={styles.noteField}>
                                 <Field.Label>Note</Field.Label>
                                 <Field.Control
                                   value={field.state.value}
@@ -349,26 +352,28 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
             {(stepsField) => {
               const steps = stepsField.state.value;
               return (
-                <div className="recipe-builder-section">
-                  <div className="recipe-section-heading recipe-section-heading--compact">
-                    <div>
-                      <p className="card-kicker">How to make it</p>
-                      <h3>Preparation steps</h3>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => stepsField.pushValue("")}
-                    >
-                      Add step
-                    </Button>
-                  </div>
+                <div className={styles.builderSection}>
+                  <SectionHeading
+                    eyebrow="How to make it"
+                    title="Preparation steps"
+                    titleAs="h3"
+                    compact
+                    aside={
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => stepsField.pushValue("")}
+                      >
+                        Add step
+                      </Button>
+                    }
+                  />
                   {steps.length === 0 ? (
-                    <p className="recipe-builder-empty">
+                    <p className={styles.builderEmpty}>
                       No steps yet. Add the first instruction above.
                     </p>
                   ) : (
-                    <ol className="recipe-step-editor">
+                    <ol className={styles.stepEditor}>
                       {steps.map((_, index) => (
                         <li key={index}>
                           <form.Field name={`steps[${index}]`}>
@@ -403,11 +408,11 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
           </form.Field>
 
           {(saveMutation.error || deleteMutation.error) instanceof Error && (
-            <p className="form-error recipe-error" role="alert">
+            <FormError className={styles.error}>
               {(saveMutation.error ?? (deleteMutation.error as Error)).message}
-            </p>
+            </FormError>
           )}
-          <div className="recipe-form-actions">
+          <div className={styles.formActions}>
             <Button type="submit" disabled={saveMutation.isPending}>
               {saveMutation.isPending
                 ? "Saving…"
@@ -422,24 +427,21 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
             )}
           </div>
         </Form>
-      </section>
+      </Panel>
 
-      <section className="recipe-list-section" aria-labelledby="recipe-list-heading">
-        <div className="recipe-section-heading">
-          <div>
-            <p className="card-kicker">Shared with your household</p>
-            <h2 id="recipe-list-heading">Your recipes</h2>
-          </div>
-          <span className="recipe-count">
-            {recipes.length} {recipes.length === 1 ? "recipe" : "recipes"}
-          </span>
-        </div>
+      <Panel aria-labelledby="recipe-list-heading">
+        <SectionHeading
+          eyebrow="Shared with your household"
+          title="Your recipes"
+          titleId="recipe-list-heading"
+          aside={`${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}`}
+        />
         {recipesQuery.isLoading ? (
-          <p className="recipe-builder-empty">Loading recipes…</p>
+          <p className={styles.builderEmpty}>Loading recipes…</p>
         ) : recipes.length === 0 ? (
-          <p className="recipe-builder-empty">No recipes yet. Add the first one above.</p>
+          <p className={styles.builderEmpty}>No recipes yet. Add the first one above.</p>
         ) : (
-          <div className="recipe-list">
+          <div className={styles.list}>
             {recipes.map((item) => (
               <RecipeCard
                 key={item.id}
@@ -452,7 +454,7 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
             ))}
           </div>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }
@@ -492,15 +494,15 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
   });
 
   return (
-    <article className="recipe-card">
-      <div className="recipe-card__header">
+    <article className={styles.card}>
+      <div className={styles.cardHeader}>
         <div>
-          <h3>{recipe.name}</h3>
-          <p className="recipe-card__servings">
+          <h3 className={styles.cardTitle}>{recipe.name}</h3>
+          <p className={styles.servings}>
             Makes {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
           </p>
         </div>
-        <div className="recipe-card__actions">
+        <div className={styles.cardActions}>
           <Button
             type="button"
             variant="secondary"
@@ -519,18 +521,18 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
           </Button>
         </div>
       </div>
-      {recipe.description && <p className="recipe-card__description">{recipe.description}</p>}
-      <div className="recipe-card__details">
+      {recipe.description && <p className={styles.description}>{recipe.description}</p>}
+      <div className={styles.details}>
         <div>
-          <p className="card-kicker">Ingredients</p>
+          <Kicker>Ingredients</Kicker>
           {recipe.ingredients.length === 0 ? (
-            <p className="recipe-card__muted">No ingredients listed.</p>
+            <p className={styles.muted}>No ingredients listed.</p>
           ) : (
-            <ul className="recipe-card__ingredients">
+            <ul className={styles.ingredients}>
               {recipe.ingredients.map((ingredient) => (
                 <li key={ingredient.id}>
                   <span>{ingredient.product_name}</span>
-                  <span className="recipe-card__quantity">
+                  <span className={styles.quantity}>
                     {ingredient.quantity_value === null
                       ? "amount unspecified"
                       : `${ingredient.quantity_value} ${ingredient.unit_code ?? ""}`.trim()}
@@ -543,11 +545,11 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
           )}
         </div>
         <div>
-          <p className="card-kicker">Steps</p>
+          <Kicker>Steps</Kicker>
           {recipe.steps.length === 0 ? (
-            <p className="recipe-card__muted">No preparation steps listed.</p>
+            <p className={styles.muted}>No preparation steps listed.</p>
           ) : (
-            <ol className="recipe-card__steps">
+            <ol className={styles.steps}>
               {recipe.steps.map((step) => (
                 <li key={step.id}>{step.instruction}</li>
               ))}
@@ -555,18 +557,16 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
           )}
         </div>
       </div>
-      <div className="recipe-reviews">
-        <div className="recipe-section-heading recipe-section-heading--compact">
-          <div>
-            <p className="card-kicker">Family table</p>
-            <h4>Reviews</h4>
-          </div>
-          <span className="recipe-count">
-            {recipe.reviews.length} {recipe.reviews.length === 1 ? "review" : "reviews"}
-          </span>
-        </div>
+      <div className={styles.reviews}>
+        <SectionHeading
+          eyebrow="Family table"
+          title="Reviews"
+          titleAs="h4"
+          compact
+          aside={`${recipe.reviews.length} ${recipe.reviews.length === 1 ? "review" : "reviews"}`}
+        />
         {recipe.reviews.length > 0 && (
-          <ul className="recipe-review-list">
+          <ul className={styles.reviewList}>
             {recipe.reviews.map((review) => (
               <li key={review.id}>
                 <strong>{review.member_name}</strong>
@@ -580,7 +580,7 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
             ))}
           </ul>
         )}
-        <Form formApi={reviewForm} className="recipe-review-form">
+        <Form formApi={reviewForm} className={styles.reviewForm}>
           <reviewForm.Field name="rating">
             {(field) => (
               <Field.Root>
@@ -625,12 +625,10 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
           )}
         </Form>
         {reviewMutation.error instanceof Error && (
-          <p className="form-error recipe-error" role="alert">
-            {reviewMutation.error.message}
-          </p>
+          <FormError className={styles.error}>{reviewMutation.error.message}</FormError>
         )}
         {products.length === 0 && (
-          <p className="recipe-card__muted">Add products first to build ingredients.</p>
+          <p className={styles.muted}>Add products first to build ingredients.</p>
         )}
       </div>
     </article>
