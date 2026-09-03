@@ -18,7 +18,6 @@ const inventoryCreateInput = z.object({
   unit_code: z.string(),
   expiration_date: z.string().nullable().default(null),
   note: z.string().nullable().default(null),
-  source_shopping_item_id: z.number().int().positive().nullable().default(null),
 });
 
 export function registerInventoryTools(server: McpServer, ctx: AppContext) {
@@ -60,7 +59,6 @@ export function registerInventoryTools(server: McpServer, ctx: AppContext) {
         unit_code: z.string().optional(),
         expiration_date: z.string().nullable().optional(),
         note: z.string().nullable().optional(),
-        source_shopping_item_id: z.number().int().positive().nullable().optional(),
       }),
     },
     async (input) => {
@@ -72,10 +70,6 @@ export function registerInventoryTools(server: McpServer, ctx: AppContext) {
         expiration_date:
           input.expiration_date === undefined ? current.expiration_date : input.expiration_date,
         note: input.note === undefined ? current.note : input.note,
-        source_shopping_item_id:
-          input.source_shopping_item_id === undefined
-            ? current.source_shopping_item_id
-            : input.source_shopping_item_id,
       };
       return toolResult(await updateInventoryItem(ctx, current.id, updatedInput));
     },

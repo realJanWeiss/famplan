@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { account, householdMembers, households, schema, user } from "./schema";
+import { account, householdMembers, households, schema, shoppingLists, user } from "./schema";
 
 export type AppDatabase = DrizzleD1Database<typeof schema>;
 
@@ -75,6 +75,17 @@ export async function ensureDevelopmentSeed(db: AppDatabase) {
   if (!household[0]) {
     throw new Error("development household could not be created");
   }
+
+  await db
+    .insert(shoppingLists)
+    .values({
+      householdId: household[0].id,
+      name: "Grocery",
+      systemKey: "grocery",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing({ target: [shoppingLists.householdId, shoppingLists.systemKey] });
 
   for (const demoUser of demoUsers) {
     const existing = await db

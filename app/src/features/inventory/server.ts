@@ -16,7 +16,6 @@ const inventoryInput = z.object({
   unit_code: z.string(),
   expiration_date: z.string().nullable().default(null),
   note: z.string().nullable().default(null),
-  source_shopping_item_id: z.number().int().positive().nullable().default(null),
 });
 
 export const getInventory = createServerFn({ method: "GET" }).handler(async () => {

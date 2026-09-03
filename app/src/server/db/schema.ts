@@ -377,12 +377,6 @@ export const inventoryItems = sqliteTable(
     productId: integer("product_id")
       .notNull()
       .references(() => products.id),
-    sourceShoppingItemId: integer("source_shopping_item_id").references(
-      () => shoppingListItems.id,
-      {
-        onDelete: "set null",
-      },
-    ),
     quantityValue: real("quantity_value").notNull(),
     unitCode: text("unit_code")
       .notNull()

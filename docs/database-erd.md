@@ -143,7 +143,6 @@ erDiagram
         integer id PK
         integer household_id FK
         integer product_id FK
-        integer source_shopping_item_id FK "nullable"
         real quantity_value
         text unit_code FK
         date expiration_date "nullable"

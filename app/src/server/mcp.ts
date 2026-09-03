@@ -5,6 +5,7 @@ import { registerProductTools } from "./mcp/products";
 import { registerRecipeTools } from "./mcp/recipes";
 import { registerMealPlanTools } from "./mcp/meal-plan";
 import { registerInventoryTools } from "./mcp/inventory";
+import { registerShoppingTools } from "./mcp/shopping";
 import { getAppContext, publicError, type AppContext } from "./context";
 
 function createServer(ctx: AppContext) {
@@ -14,6 +15,7 @@ function createServer(ctx: AppContext) {
   registerRecipeTools(server, ctx);
   registerMealPlanTools(server, ctx);
   registerInventoryTools(server, ctx);
+  registerShoppingTools(server, ctx);
   return server;
 }
 

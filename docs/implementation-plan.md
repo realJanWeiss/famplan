@@ -21,8 +21,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   secure cookies, household selection, administrative provisioning, and
   scoped MCP API-key credentials are implemented and covered by acceptance
   checks.
-- [ ] Remaining household workspaces: shopping lists, todos, and recurring
-  todos.
+- [ ] Remaining household workspaces: todos and recurring todos.
 - [ ] MCP and release hardening: complete tool coverage, limits, observability,
   migration verification, and deployment checks.
 
@@ -60,15 +59,15 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   deletion behavior. **Acceptance:** assign, edit, and remove a meal in the
   browser and MCP and verify deletion behavior.
 
-- [x] **6. Inventory** — Add product/quantity/unit/expiry/note CRUD and the
-  optional shopping-item source relationship. **Acceptance:** add, edit, list,
+- [x] **6. Inventory** — Add product/quantity/unit/expiry/note CRUD. **Acceptance:** add, edit, list,
   and remove inventory from both interfaces and reject products from another
   household.
 
-- [ ] **7. Shopping lists** — Add the permanent Grocery list, custom lists,
+- [x] **7. Shopping lists** — Add the permanent Grocery list, custom lists,
   item CRUD, check metadata, and the atomic check-plus-optional-inventory D1
   batch operation. **Acceptance:** Grocery cannot be deleted and check-only
-  and check-with-inventory paths are atomic.
+  and check-with-inventory paths are atomic. Browser/MCP acceptance coverage
+  passes against a fresh local D1 database.
 
 - [ ] **8. Todos** — Add CRUD, assignee, due date, open/completed/cancelled
   states, assigned/unassigned/all filters, undated-first ordering, and

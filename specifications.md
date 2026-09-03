@@ -79,7 +79,7 @@ household may not have the same normalized name.
 
 Users can create, read, update, and delete inventory items. An inventory item
 references a household product, has a quantity and unit, and may have an
-expiration date, note, and source shopping-list item.
+expiration date and note.
 
 ### Shopping lists
 

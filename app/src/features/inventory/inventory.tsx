@@ -21,7 +21,6 @@ type InventoryFormValues = {
   unitCode: string;
   expirationDate: string;
   note: string;
-  sourceShoppingItemID: string;
 };
 
 function emptyInventoryForm(): InventoryFormValues {
@@ -31,7 +30,6 @@ function emptyInventoryForm(): InventoryFormValues {
     unitCode: "",
     expirationDate: "",
     note: "",
-    sourceShoppingItemID: "",
   };
 }
 
@@ -42,7 +40,6 @@ function inventoryFormValues(item: InventoryItem): InventoryFormValues {
     unitCode: item.unit_code,
     expirationDate: item.expiration_date ?? "",
     note: item.note ?? "",
-    sourceShoppingItemID: item.source_shopping_item_id ? String(item.source_shopping_item_id) : "",
   };
 }
 
@@ -53,9 +50,6 @@ function inventoryInput(values: InventoryFormValues): InventoryInput {
     unit_code: values.unitCode,
     expiration_date: values.expirationDate || null,
     note: values.note.trim() || null,
-    source_shopping_item_id: values.sourceShoppingItemID
-      ? Number(values.sourceShoppingItemID)
-      : null,
   };
 }
 
@@ -114,7 +108,6 @@ export function InventoryPanel() {
     form.setFieldValue("unitCode", values.unitCode);
     form.setFieldValue("expirationDate", values.expirationDate);
     form.setFieldValue("note", values.note);
-    form.setFieldValue("sourceShoppingItemID", values.sourceShoppingItemID);
   }
 
   const items = inventoryQuery.data?.items ?? [];

@@ -34,7 +34,7 @@ const workspaces = [
     description: "Turn the next shop into a shared, checkable list.",
     icon: "🛒",
     to: "/app/shopping",
-    status: "Planned",
+    status: "Ready",
     tone: "yellow",
   },
   {

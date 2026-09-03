@@ -1,13 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { AppContext } from "../../server/context";
 import { AppError } from "../../server/context";
-import {
-  inventoryItems,
-  products,
-  shoppingListItems,
-  shoppingLists,
-  units,
-} from "../../server/db/schema";
+import { inventoryItems, products, units } from "../../server/db/schema";
 import { iso } from "../../server/format";
 
 export type InventoryInput = {
@@ -16,7 +10,6 @@ export type InventoryInput = {
   unit_code: string;
   expiration_date: string | null;
   note: string | null;
-  source_shopping_item_id: number | null;
 };
 
 export type InventoryItem = {
@@ -24,7 +17,6 @@ export type InventoryItem = {
   household_id: number;
   product_id: number;
   product_name: string;
-  source_shopping_item_id: number | null;
   quantity_value: number;
   unit_code: string;
   unit_name: string;
@@ -71,7 +63,6 @@ function normalizeInput(input: InventoryInput) {
     unit_code: unitCode,
     expiration_date: input.expiration_date?.trim() ? normalizeDate(input.expiration_date) : null,
     note: normalizeNote(input.note),
-    source_shopping_item_id: input.source_shopping_item_id ?? null,
   };
 }
 
@@ -93,40 +84,12 @@ async function validateUnit(ctx: AppContext, unitCode: string) {
   if (!rows[0]) throw new AppError("BAD_REQUEST", "unit not found");
 }
 
-async function validateSourceShoppingItem(
-  ctx: AppContext,
-  sourceShoppingItemID: number | null,
-  productID: number,
-) {
-  if (sourceShoppingItemID === null) return;
-  if (!Number.isInteger(sourceShoppingItemID) || sourceShoppingItemID <= 0) {
-    throw new AppError("BAD_REQUEST", "shopping item not found");
-  }
-
-  const rows = await ctx.db
-    .select({ productId: shoppingListItems.productId })
-    .from(shoppingListItems)
-    .innerJoin(shoppingLists, eq(shoppingLists.id, shoppingListItems.shoppingListId))
-    .where(
-      and(
-        eq(shoppingListItems.id, sourceShoppingItemID),
-        eq(shoppingLists.householdId, ctx.identity.householdId),
-      ),
-    )
-    .limit(1);
-  if (!rows[0]) throw new AppError("BAD_REQUEST", "shopping item not found");
-  if (rows[0].productId !== productID) {
-    throw new AppError("BAD_REQUEST", "shopping item product does not match inventory product");
-  }
-}
-
 function inventorySelect() {
   return {
     id: inventoryItems.id,
     householdId: inventoryItems.householdId,
     productId: inventoryItems.productId,
     productName: products.name,
-    sourceShoppingItemId: inventoryItems.sourceShoppingItemId,
     quantityValue: inventoryItems.quantityValue,
     unitCode: inventoryItems.unitCode,
     unitName: units.name,
@@ -143,7 +106,6 @@ type InventoryRow = {
   householdId: number;
   productId: number;
   productName: string;
-  sourceShoppingItemId: number | null;
   quantityValue: number;
   unitCode: string;
   unitName: string;
@@ -160,7 +122,6 @@ function toPublicInventoryItem(row: InventoryRow): InventoryItem {
     household_id: row.householdId,
     product_id: row.productId,
     product_name: row.productName,
-    source_shopping_item_id: row.sourceShoppingItemId,
     quantity_value: row.quantityValue,
     unit_code: row.unitCode,
     unit_name: row.unitName,
@@ -211,7 +172,6 @@ export async function createInventoryItem(ctx: AppContext, input: InventoryInput
   const normalized = normalizeInput(input);
   await validateProduct(ctx, normalized.product_id);
   await validateUnit(ctx, normalized.unit_code);
-  await validateSourceShoppingItem(ctx, normalized.source_shopping_item_id, normalized.product_id);
 
   const now = new Date();
   const rows = await ctx.db
@@ -219,7 +179,6 @@ export async function createInventoryItem(ctx: AppContext, input: InventoryInput
     .values({
       householdId: ctx.identity.householdId,
       productId: normalized.product_id,
-      sourceShoppingItemId: normalized.source_shopping_item_id,
       quantityValue: normalized.quantity_value,
       unitCode: normalized.unit_code,
       expirationDate: normalized.expiration_date,
@@ -238,13 +197,11 @@ export async function updateInventoryItem(ctx: AppContext, itemID: number, input
   const normalized = normalizeInput(input);
   await validateProduct(ctx, normalized.product_id);
   await validateUnit(ctx, normalized.unit_code);
-  await validateSourceShoppingItem(ctx, normalized.source_shopping_item_id, normalized.product_id);
 
   const rows = await ctx.db
     .update(inventoryItems)
     .set({
       productId: normalized.product_id,
-      sourceShoppingItemId: normalized.source_shopping_item_id,
       quantityValue: normalized.quantity_value,
       unitCode: normalized.unit_code,
       expirationDate: normalized.expiration_date,

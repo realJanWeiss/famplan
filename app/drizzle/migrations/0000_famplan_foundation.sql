@@ -209,7 +209,6 @@ CREATE TABLE `inventory_items` (
   `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
   `household_id` integer NOT NULL REFERENCES `households`(`id`) ON DELETE CASCADE,
   `product_id` integer NOT NULL REFERENCES `products`(`id`),
-  `source_shopping_item_id` integer REFERENCES `shopping_list_items`(`id`) ON DELETE SET NULL,
   `quantity_value` real NOT NULL CHECK (`quantity_value` >= 0),
   `unit_code` text NOT NULL REFERENCES `units`(`code`),
   `expiration_date` text,

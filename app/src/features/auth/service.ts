@@ -3,7 +3,14 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { AppContext } from "../../server/context";
 import { AppError } from "../../server/context";
 import { issueApiKey } from "../../server/api-keys";
-import { account, apiKeys, householdMembers, households, user } from "../../server/db/schema";
+import {
+  account,
+  apiKeys,
+  householdMembers,
+  households,
+  shoppingLists,
+  user,
+} from "../../server/db/schema";
 
 export const HOUSEHOLD_ROLES = ["owner", "admin", "member"] as const;
 export type HouseholdRole = (typeof HOUSEHOLD_ROLES)[number];
@@ -211,11 +218,20 @@ export async function createHousehold(ctx: AppContext, input: { name: string; ti
     throw new AppError("CONFLICT", "household could not be created");
   }
   try {
-    await ctx.db.insert(householdMembers).values({
-      householdId: household.id,
-      userId: ctx.identity.userId,
-      role: "owner",
-    });
+    await ctx.db.batch([
+      ctx.db.insert(householdMembers).values({
+        householdId: household.id,
+        userId: ctx.identity.userId,
+        role: "owner",
+      }),
+      ctx.db.insert(shoppingLists).values({
+        householdId: household.id,
+        name: "Grocery",
+        systemKey: "grocery",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    ]);
   } catch {
     throw new AppError("CONFLICT", "household could not be created");
   }
