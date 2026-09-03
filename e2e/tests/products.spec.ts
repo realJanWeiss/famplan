@@ -39,6 +39,7 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await page.getByRole("button", { name: "Archive Extra Virgin Olive Oil" }).click();
   await expect(page.getByText("No active products yet. Add the first one above.")).toBeVisible();
   await page.getByLabel("Show archived").check();
-  await expect(page.getByText("Extra Virgin Olive Oil", { exact: true })).toBeVisible();
-  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+  const archivedProduct = page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" });
+  await expect(archivedProduct).toBeVisible();
+  await expect(archivedProduct.getByText("Archived", { exact: true })).toBeVisible();
 });

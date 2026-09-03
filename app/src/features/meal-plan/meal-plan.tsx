@@ -8,6 +8,7 @@ import { OptionField } from "../../components/ui/option-field";
 import { Panel } from "../../components/ui/panel";
 import { SectionHeading } from "../../components/ui/section-heading";
 import { FormError } from "../../components/ui/text";
+import { useSession } from "../auth/use-session";
 import { getRecipes } from "../recipes/server";
 import { addMealPlanItem, editMealPlanItem, removeMealPlanItem } from "./server";
 import { mealPlanQueryOptions } from "./queries";
@@ -68,9 +69,15 @@ function slotLabel(slot: string) {
 
 export function MealPlanPanel() {
   const queryClient = useQueryClient();
+  const session = useSession();
+  const householdID = session.household?.id;
   const [editingMealPlanItemID, setEditingMealPlanItemID] = useState<number | null>(null);
-  const mealPlanQuery = useQuery(mealPlanQueryOptions);
-  const recipesQuery = useQuery({ queryKey: ["recipes"], queryFn: () => getRecipes() });
+  const mealPlanQuery = useQuery(mealPlanQueryOptions(householdID));
+  const recipesQuery = useQuery({
+    queryKey: ["recipes", householdID],
+    queryFn: () => getRecipes(),
+    enabled: householdID !== undefined,
+  });
   const saveMutation = useMutation({
     mutationFn: (values: MealPlanFormValues) =>
       editingMealPlanItemID === null

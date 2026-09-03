@@ -7,6 +7,7 @@ import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
 import { Panel } from "../../components/ui/panel";
 import { FormError, Kicker } from "../../components/ui/text";
+import { useSession } from "../auth/use-session";
 import { addProduct, archiveProductByID, editProduct as updateProduct } from "./server";
 import { productsQueryOptions, unitsQueryOptions } from "./queries";
 import type { Product } from "./service";
@@ -19,11 +20,13 @@ type ProductFormValues = {
 
 export function ProductsPanel() {
   const queryClient = useQueryClient();
+  const session = useSession();
+  const householdID = session.household?.id;
   const [showArchived, setShowArchived] = useState(false);
   const [editingProductID, setEditingProductID] = useState<number | null>(null);
 
   const unitsQuery = useQuery(unitsQueryOptions);
-  const productsQuery = useQuery(productsQueryOptions(showArchived));
+  const productsQuery = useQuery(productsQueryOptions(showArchived, householdID));
   const productMutation = useMutation({
     mutationFn: (values: ProductFormValues) => {
       const input = { name: values.name, default_unit_code: values.defaultUnitCode || null };

@@ -6,9 +6,10 @@ export const unitsQueryOptions = queryOptions({
   queryFn: getUnits,
 });
 
-export function productsQueryOptions(includeArchived: boolean) {
+export function productsQueryOptions(includeArchived: boolean, householdID: number | undefined) {
   return queryOptions({
-    queryKey: ["products", includeArchived],
+    queryKey: ["products", householdID, includeArchived],
     queryFn: () => getProducts({ data: { includeArchived } }),
+    enabled: householdID !== undefined,
   });
 }

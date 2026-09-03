@@ -21,8 +21,8 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   secure cookies, household selection, administrative provisioning, and
   scoped MCP API-key credentials are implemented and covered by acceptance
   checks.
-- [ ] Remaining household workspaces: meal planning, inventory, shopping lists,
-  todos, and recurring todos.
+- [ ] Remaining household workspaces: shopping lists, todos, and recurring
+  todos.
 - [ ] MCP and release hardening: complete tool coverage, limits, observability,
   migration verification, and deployment checks.
 
@@ -60,7 +60,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   deletion behavior. **Acceptance:** assign, edit, and remove a meal in the
   browser and MCP and verify deletion behavior.
 
-- [ ] **6. Inventory** — Add product/quantity/unit/expiry/note CRUD and the
+- [x] **6. Inventory** — Add product/quantity/unit/expiry/note CRUD and the
   optional shopping-item source relationship. **Acceptance:** add, edit, list,
   and remove inventory from both interfaces and reject products from another
   household.

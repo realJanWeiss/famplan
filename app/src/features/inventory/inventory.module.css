@@ -1,0 +1,111 @@
+.workspace {
+  display: grid;
+  gap: 1rem;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.35fr) minmax(7rem, 0.7fr) minmax(9rem, 0.85fr);
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.noteField {
+  grid-column: span 2;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.error {
+  grid-column: 1 / -1;
+}
+
+.empty {
+  margin: 0;
+  color: #68766e;
+}
+
+.list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid #edf1ea;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row strong {
+  display: block;
+  color: #34483a;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  color: #68766e;
+  font-size: 0.82rem;
+}
+
+.rowNote {
+  color: #86918a;
+}
+
+.expiring {
+  color: #8a6940;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .noteField {
+    grid-column: 1 / -1;
+  }
+
+  .formActions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .form {
+    grid-template-columns: 1fr;
+  }
+
+  .noteField,
+  .formActions {
+    grid-column: auto;
+  }
+
+  .row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

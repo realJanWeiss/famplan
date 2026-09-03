@@ -8,6 +8,7 @@ import { OptionField } from "../../components/ui/option-field";
 import { Panel } from "../../components/ui/panel";
 import { SectionHeading } from "../../components/ui/section-heading";
 import { FormError, Kicker } from "../../components/ui/text";
+import { useSession } from "../auth/use-session";
 import {
   addRecipe,
   editRecipe,
@@ -109,13 +110,16 @@ function recipeFormValues(recipe: Recipe): RecipeFormValues {
 
 export function RecipesPanel({ memberID }: RecipesPanelProps) {
   const queryClient = useQueryClient();
+  const session = useSession();
+  const householdID = session.household?.id;
   const [editingRecipeID, setEditingRecipeID] = useState<number | null>(null);
 
   const recipesQuery = useQuery({
-    queryKey: ["recipes"],
+    queryKey: ["recipes", householdID],
     queryFn: () => getRecipes(),
+    enabled: householdID !== undefined,
   });
-  const productsQuery = useQuery(productsQueryOptions(true));
+  const productsQuery = useQuery(productsQueryOptions(true, householdID));
   const unitsQuery = useQuery(unitsQueryOptions);
   const saveMutation = useMutation({
     mutationFn: (values: RecipeFormValues) =>
