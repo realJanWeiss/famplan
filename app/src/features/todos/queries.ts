@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getTodoAssignees, getTodos } from "./server";
+import { getTodoAssignees, getTodoRecurrences, getTodos } from "./server";
 
 export function todosQueryOptions(
   householdID: number | undefined,
@@ -17,6 +17,14 @@ export function todoAssigneesQueryOptions(householdID: number | undefined) {
   return queryOptions({
     queryKey: ["todo-assignees", householdID],
     queryFn: getTodoAssignees,
+    enabled: householdID !== undefined,
+  });
+}
+
+export function todoRecurrencesQueryOptions(householdID: number | undefined) {
+  return queryOptions({
+    queryKey: ["todo-recurrences", householdID],
+    queryFn: getTodoRecurrences,
     enabled: householdID !== undefined,
   });
 }

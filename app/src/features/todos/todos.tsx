@@ -9,9 +9,27 @@ import { Panel } from "../../components/ui/panel";
 import { SectionHeading } from "../../components/ui/section-heading";
 import { FormError } from "../../components/ui/text";
 import { useSession } from "../auth/use-session";
-import { todoAssigneesQueryOptions, todosQueryOptions } from "./queries";
-import { addTodo, editTodo, removeTodo, setTodoStatus } from "./server";
-import type { Todo, TodoStatus } from "./service";
+import {
+  todoAssigneesQueryOptions,
+  todoRecurrencesQueryOptions,
+  todosQueryOptions,
+} from "./queries";
+import {
+  addTodo,
+  addTodoRecurrence,
+  editTodo,
+  editTodoRecurrence,
+  removeTodo,
+  removeTodoRecurrence,
+  setTodoStatus,
+} from "./server";
+import type { Todo, TodoRecurrence, TodoStatus } from "./service";
+import {
+  RECURRENCE_FREQUENCIES,
+  RECURRENCE_WEEKDAYS,
+  type RecurrenceFrequency,
+  type RecurrenceWeekday,
+} from "./recurrence";
 import styles from "./todos.module.css";
 
 type TodoFormValues = {
@@ -24,8 +42,64 @@ type TodoFormValues = {
 type AssigneeFilter = "all" | "assigned" | "unassigned";
 type StatusFilter = "all" | TodoStatus;
 
+type RecurrenceFormValues = {
+  title: string;
+  defaultAssigneeMemberID: string;
+  startDate: string;
+  frequency: RecurrenceFrequency;
+  interval: string;
+  weekdays: RecurrenceWeekday[];
+  endDate: string;
+  active: boolean;
+};
+
 function emptyTodoForm(): TodoFormValues {
   return { title: "", assigneeMemberID: "unassigned", dueDate: "", status: "open" };
+}
+
+function emptyRecurrenceForm(): RecurrenceFormValues {
+  return {
+    title: "",
+    defaultAssigneeMemberID: "unassigned",
+    startDate: "",
+    frequency: "WEEKLY",
+    interval: "1",
+    weekdays: ["MO"],
+    endDate: "",
+    active: true,
+  };
+}
+
+function recurrenceFormValues(recurrence: TodoRecurrence): RecurrenceFormValues {
+  return {
+    title: recurrence.title,
+    defaultAssigneeMemberID:
+      recurrence.default_assignee_member_id === null
+        ? "unassigned"
+        : String(recurrence.default_assignee_member_id),
+    startDate: recurrence.start_date,
+    frequency: recurrence.frequency,
+    interval: String(recurrence.interval),
+    weekdays: recurrence.weekdays,
+    endDate: recurrence.end_date ?? "",
+    active: recurrence.active,
+  };
+}
+
+function recurrenceServerInput(values: RecurrenceFormValues) {
+  return {
+    title: values.title,
+    defaultAssigneeMemberID:
+      values.defaultAssigneeMemberID === "unassigned"
+        ? null
+        : Number(values.defaultAssigneeMemberID),
+    startDate: values.startDate,
+    frequency: values.frequency,
+    interval: Number(values.interval),
+    weekdays: values.weekdays,
+    endDate: values.endDate || null,
+    active: values.active,
+  };
 }
 
 function todoFormValues(todo: Todo): TodoFormValues {
@@ -62,6 +136,26 @@ function statusLabel(status: TodoStatus) {
   return status === "cancelled" ? "Cancelled" : status.slice(0, 1).toUpperCase() + status.slice(1);
 }
 
+const weekdayLabels: Record<RecurrenceWeekday, string> = {
+  MO: "Mon",
+  TU: "Tue",
+  WE: "Wed",
+  TH: "Thu",
+  FR: "Fri",
+  SA: "Sat",
+  SU: "Sun",
+};
+
+function recurrenceDescription(recurrence: TodoRecurrence) {
+  const frequency = recurrence.frequency === "DAILY" ? "day" : "week";
+  const interval =
+    recurrence.interval === 1 ? `Every ${frequency}` : `Every ${recurrence.interval} ${frequency}s`;
+  if (recurrence.frequency === "WEEKLY" && recurrence.weekdays.length > 0) {
+    return `${interval} · ${recurrence.weekdays.map((day) => weekdayLabels[day]).join(", ")}`;
+  }
+  return interval;
+}
+
 export function TodosPanel() {
   const queryClient = useQueryClient();
   const session = useSession();
@@ -69,8 +163,10 @@ export function TodosPanel() {
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [editingTodoID, setEditingTodoID] = useState<number | null>(null);
+  const [editingRecurrenceID, setEditingRecurrenceID] = useState<number | null>(null);
   const todosQuery = useQuery(todosQueryOptions(householdID, assigneeFilter, statusFilter));
   const assigneesQuery = useQuery(todoAssigneesQueryOptions(householdID));
+  const recurrencesQuery = useQuery(todoRecurrencesQueryOptions(householdID));
   const saveMutation = useMutation({
     mutationFn: (values: TodoFormValues) =>
       editingTodoID === null
@@ -78,6 +174,7 @@ export function TodosPanel() {
         : editTodo({ data: { todoID: editingTodoID, ...todoServerInput(values) } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["todos"] });
+      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
       resetForm();
     },
   });
@@ -86,18 +183,45 @@ export function TodosPanel() {
       setTodoStatus({ data: { todoID, status } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["todos"] });
+      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
+    },
+  });
+  const recurrenceSaveMutation = useMutation({
+    mutationFn: (values: RecurrenceFormValues) =>
+      editingRecurrenceID === null
+        ? addTodoRecurrence({ data: recurrenceServerInput(values) })
+        : editTodoRecurrence({
+            data: { todoID: editingRecurrenceID, ...recurrenceServerInput(values) },
+          }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
+      void queryClient.invalidateQueries({ queryKey: ["todos"] });
+      resetRecurrenceForm();
+    },
+  });
+  const recurrenceDeleteMutation = useMutation({
+    mutationFn: (recurrenceID: number) => removeTodoRecurrence({ data: { todoID: recurrenceID } }),
+    onSuccess: (_data, recurrenceID) => {
+      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
+      void queryClient.invalidateQueries({ queryKey: ["todos"] });
+      if (editingRecurrenceID === recurrenceID) resetRecurrenceForm();
     },
   });
   const deleteMutation = useMutation({
     mutationFn: (todoID: number) => removeTodo({ data: { todoID } }),
     onSuccess: (_data, todoID) => {
       void queryClient.invalidateQueries({ queryKey: ["todos"] });
+      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
       if (editingTodoID === todoID) resetForm();
     },
   });
   const form = useForm({
     defaultValues: emptyTodoForm(),
     onSubmit: ({ value }) => saveMutation.mutateAsync(value),
+  });
+  const recurrenceForm = useForm({
+    defaultValues: emptyRecurrenceForm(),
+    onSubmit: ({ value }) => recurrenceSaveMutation.mutateAsync(value),
   });
 
   function resetForm() {
@@ -111,9 +235,26 @@ export function TodosPanel() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function resetRecurrenceForm() {
+    setEditingRecurrenceID(null);
+    recurrenceForm.reset(emptyRecurrenceForm());
+  }
+
+  function editRecurrence(recurrence: TodoRecurrence) {
+    setEditingRecurrenceID(recurrence.id);
+    recurrenceForm.reset(recurrenceFormValues(recurrence));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const todos = todosQuery.data?.todos ?? [];
   const assignees = assigneesQuery.data?.members ?? [];
-  const error = saveMutation.error ?? statusMutation.error ?? deleteMutation.error;
+  const recurrences = recurrencesQuery.data?.recurrences ?? [];
+  const error =
+    recurrenceSaveMutation.error ??
+    recurrenceDeleteMutation.error ??
+    saveMutation.error ??
+    statusMutation.error ??
+    deleteMutation.error;
   const canEdit = assignees.length > 0;
   const emptyMessage =
     assigneeFilter === "assigned"
@@ -154,13 +295,15 @@ export function TodosPanel() {
               <Field.Root>
                 <Field.Label>Assignee</Field.Label>
                 <OptionField
-                  options={assignees.map((member) => ({
-                    value: String(member.id),
-                    label:
-                      member.id === session.household?.member_id
-                        ? `${member.display_name} (you)`
-                        : member.display_name,
-                  })).concat([{ value: "unassigned", label: "Unassigned" }])}
+                  options={assignees
+                    .map((member) => ({
+                      value: String(member.id),
+                      label:
+                        member.id === session.household?.member_id
+                          ? `${member.display_name} (you)`
+                          : member.display_name,
+                    }))
+                    .concat([{ value: "unassigned", label: "Unassigned" }])}
                   value={field.state.value}
                   onValueChange={(value) => field.handleChange(value ?? "")}
                   onBlur={field.handleBlur}
@@ -220,6 +363,227 @@ export function TodosPanel() {
             )}
           </div>
         </Form>
+      </Panel>
+
+      <Panel variant="solid" aria-labelledby="todo-recurrence-heading">
+        <SectionHeading
+          eyebrow="Let the routine carry itself"
+          title={editingRecurrenceID === null ? "Recurring todo" : "Edit recurring todo"}
+          titleId="todo-recurrence-heading"
+          aside="Only the next occurrence is added."
+        />
+
+        <Form formApi={recurrenceForm} className={styles.recurrenceForm}>
+          <recurrenceForm.Field name="title">
+            {(field) => (
+              <Field.Root className={styles.titleField}>
+                <Field.Label>Recurring todo</Field.Label>
+                <Field.Control
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  placeholder="e.g. Put out the bins"
+                  required
+                />
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="defaultAssigneeMemberID">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Assignee</Field.Label>
+                <OptionField
+                  options={assignees
+                    .map((member) => ({
+                      value: String(member.id),
+                      label:
+                        member.id === session.household?.member_id
+                          ? `${member.display_name} (you)`
+                          : member.display_name,
+                    }))
+                    .concat([{ value: "unassigned", label: "Unassigned" }])}
+                  value={field.state.value}
+                  onValueChange={(value) => field.handleChange(value ?? "unassigned")}
+                  onBlur={field.handleBlur}
+                  aria-label="Recurring assignee"
+                  placeholder={canEdit ? "Anyone" : "No household members"}
+                  disabled={!canEdit}
+                />
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="startDate">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Starts</Field.Label>
+                <Field.Control
+                  type="date"
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  required
+                />
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="frequency">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Repeats</Field.Label>
+                <OptionField
+                  options={RECURRENCE_FREQUENCIES.map((frequency) => ({
+                    value: frequency,
+                    label: frequency === "DAILY" ? "Daily" : "Weekly",
+                  }))}
+                  value={field.state.value}
+                  onValueChange={(value) => {
+                    const frequency = (value ?? "WEEKLY") as RecurrenceFrequency;
+                    field.handleChange(frequency);
+                    if (frequency === "DAILY") recurrenceForm.setFieldValue("weekdays", []);
+                  }}
+                  onBlur={field.handleBlur}
+                  aria-label="Frequency"
+                />
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="interval">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Every</Field.Label>
+                <Field.Control
+                  type="number"
+                  min="1"
+                  max="365"
+                  step="1"
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  required
+                />
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="endDate">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Ends</Field.Label>
+                <Field.Control
+                  type="date"
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                />
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="weekdays">
+            {(field) => (
+              <Field.Root className={styles.weekdayField}>
+                <Field.Label>Weekdays</Field.Label>
+                <div className={styles.weekdays} role="group" aria-label="Weekdays">
+                  {RECURRENCE_WEEKDAYS.map((weekday) => (
+                    <label className={styles.weekday} key={weekday}>
+                      <input
+                        type="checkbox"
+                        aria-label={weekdayLabels[weekday]}
+                        checked={field.state.value.includes(weekday)}
+                        disabled={recurrenceForm.getFieldValue("frequency") === "DAILY"}
+                        onChange={(event) => {
+                          const next = event.target.checked
+                            ? [...field.state.value, weekday]
+                            : field.state.value.filter((value) => value !== weekday);
+                          field.handleChange(next);
+                        }}
+                      />
+                      {weekdayLabels[weekday]}
+                    </label>
+                  ))}
+                </div>
+              </Field.Root>
+            )}
+          </recurrenceForm.Field>
+          <recurrenceForm.Field name="active">
+            {(field) => (
+              <label className={styles.activeField}>
+                <input
+                  type="checkbox"
+                  checked={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.checked)}
+                />
+                Keep generating future occurrences
+              </label>
+            )}
+          </recurrenceForm.Field>
+          {error instanceof Error && (
+            <FormError className={styles.error}>{error.message}</FormError>
+          )}
+          <div className={styles.formActions}>
+            <Button type="submit" disabled={recurrenceSaveMutation.isPending}>
+              {recurrenceSaveMutation.isPending
+                ? "Saving…"
+                : editingRecurrenceID === null
+                  ? "Add recurring todo"
+                  : "Save changes"}
+            </Button>
+            {editingRecurrenceID !== null && (
+              <Button type="button" variant="secondary" onClick={resetRecurrenceForm}>
+                Cancel
+              </Button>
+            )}
+          </div>
+        </Form>
+
+        {recurrencesQuery.isError ? (
+          <p className={styles.empty} role="alert">
+            Could not load recurring todos. Please try again.
+          </p>
+        ) : recurrencesQuery.isLoading ? (
+          <p className={styles.empty}>Loading recurring todos…</p>
+        ) : recurrences.length === 0 ? (
+          <p className={styles.empty}>No recurring todos yet.</p>
+        ) : (
+          <ul className={styles.list}>
+            {recurrences.map((recurrence) => (
+              <li className={styles.row} key={recurrence.id}>
+                <div className={styles.rowCopy}>
+                  <div className={styles.rowTitle}>
+                    <strong>{recurrence.title}</strong>
+                    <span className={`${styles.status} ${recurrence.active ? styles.active : ""}`}>
+                      {recurrence.active ? "Active" : "Ended"}
+                    </span>
+                  </div>
+                  <span className={styles.rowMeta}>
+                    {recurrenceDescription(recurrence)}
+                    <span aria-hidden="true">·</span>
+                    {recurrence.next_occurrence_date
+                      ? `Next ${formatDueDate(recurrence.next_occurrence_date)}`
+                      : "No future occurrence"}
+                  </span>
+                </div>
+                <div className={styles.rowActions}>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    aria-label={`Edit recurring ${recurrence.title}`}
+                    onClick={() => editRecurrence(recurrence)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="danger"
+                    type="button"
+                    aria-label={`Remove recurring ${recurrence.title}`}
+                    disabled={recurrenceDeleteMutation.isPending}
+                    onClick={() => recurrenceDeleteMutation.mutate(recurrence.id)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <Panel variant="solid" aria-labelledby="todo-list-heading">
@@ -288,6 +652,12 @@ export function TodosPanel() {
                         ? "Assigned to you"
                         : `Assigned to ${todo.assignee_name}`
                       : "Unassigned"}
+                    {todo.recurrence_id !== null && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Recurring</span>
+                      </>
+                    )}
                   </span>
                   {todo.completed_at && (
                     <span className={styles.audit}>

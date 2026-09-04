@@ -21,7 +21,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   secure cookies, household selection, administrative provisioning, and
   scoped MCP API-key credentials are implemented and covered by acceptance
   checks.
-- [ ] Remaining household workspaces: recurring todos.
+- [x] Remaining household workspaces: recurring todos.
 - [ ] MCP and release hardening: complete tool coverage, limits, observability,
   migration verification, and deployment checks.
 
@@ -74,7 +74,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   completion audit fields. **Acceptance:** assign, filter, complete/cancel,
   and verify ordering in the browser and MCP.
 
-- [ ] **9. Recurring todos** — Add the supported RFC 5545 subset (frequency,
+- [x] **9. Recurring todos** — Add the supported RFC 5545 subset (frequency,
   interval, weekdays, end date), next-occurrence-only materialization, skipped
   missed intervals, idempotent advancement, and an injectable household clock.
   **Acceptance:** completing/cancelling an occurrence produces only the next

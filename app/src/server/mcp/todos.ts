@@ -2,13 +2,19 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
   createTodo,
+  createTodoRecurrence,
   deleteTodo,
+  deleteTodoRecurrence,
   getTodo,
+  getTodoRecurrence,
   listTodoAssignees,
+  listTodoRecurrences,
   listTodos,
   updateTodo,
+  updateTodoRecurrence,
   updateTodoStatus,
   type TodoInput,
+  type TodoRecurrenceInput,
 } from "../../features/todos/service";
 import type { AppContext } from "../context";
 import { registerTool, toolResult } from "./shared";
@@ -20,6 +26,18 @@ const todoCreateInput = z.object({
   assignee_member_id: z.number().int().positive().nullable().default(null),
   due_date: z.string().nullable().default(null),
   status: todoStatus.default("open"),
+});
+const recurrenceFrequency = z.enum(["DAILY", "WEEKLY"]);
+const recurrenceWeekday = z.enum(["MO", "TU", "WE", "TH", "FR", "SA", "SU"]);
+const recurrenceCreateInput = z.object({
+  title: z.string(),
+  default_assignee_member_id: z.number().int().positive().nullable().default(null),
+  start_date: z.string(),
+  frequency: recurrenceFrequency.default("WEEKLY"),
+  interval: z.number().int().positive().default(1),
+  weekdays: z.array(recurrenceWeekday).default([]),
+  end_date: z.string().nullable().default(null),
+  active: z.boolean().default(true),
 });
 
 export function registerTodoTools(server: McpServer, ctx: AppContext) {
@@ -47,6 +65,97 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
           status_filter,
         }),
       ),
+  );
+
+  registerTool(
+    server,
+    "list_todo_recurrences",
+    {
+      description: "List recurring todo definitions in the authenticated household.",
+    },
+    async () => toolResult(await listTodoRecurrences(ctx)),
+  );
+
+  registerTool(
+    server,
+    "get_todo_recurrence",
+    {
+      description: "Get one recurring todo definition by ID.",
+      inputSchema: todoID,
+    },
+    async ({ todo_id }) => toolResult(await getTodoRecurrence(ctx, todo_id)),
+  );
+
+  registerTool(
+    server,
+    "create_todo_recurrence",
+    {
+      description:
+        "Create a recurring todo. It materializes only the next daily or weekly occurrence.",
+      inputSchema: recurrenceCreateInput,
+    },
+    async (input) => {
+      const recurrence: TodoRecurrenceInput = {
+        title: input.title,
+        default_assignee_member_id: input.default_assignee_member_id,
+        start_date: input.start_date,
+        frequency: input.frequency,
+        interval: input.interval,
+        weekdays: input.weekdays,
+        end_date: input.end_date,
+        active: input.active,
+      };
+      return toolResult(await createTodoRecurrence(ctx, recurrence));
+    },
+  );
+
+  registerTool(
+    server,
+    "update_todo_recurrence",
+    {
+      description: "Update a recurring todo definition and its open occurrence.",
+      inputSchema: todoID.extend({
+        title: z.string().optional(),
+        default_assignee_member_id: z.number().int().positive().nullable().optional(),
+        start_date: z.string().optional(),
+        frequency: recurrenceFrequency.optional(),
+        interval: z.number().int().positive().optional(),
+        weekdays: z.array(recurrenceWeekday).optional(),
+        end_date: z.string().nullable().optional(),
+        active: z.boolean().optional(),
+      }),
+    },
+    async (input) => {
+      const current = await getTodoRecurrence(ctx, input.todo_id);
+      return toolResult(
+        await updateTodoRecurrence(ctx, input.todo_id, {
+          title: input.title ?? current.title,
+          default_assignee_member_id:
+            input.default_assignee_member_id === undefined
+              ? current.default_assignee_member_id
+              : input.default_assignee_member_id,
+          start_date: input.start_date ?? current.start_date,
+          frequency: input.frequency ?? current.frequency,
+          interval: input.interval ?? current.interval,
+          weekdays: input.weekdays ?? current.weekdays,
+          end_date: input.end_date === undefined ? current.end_date : input.end_date,
+          active: input.active === undefined ? current.active : input.active,
+        }),
+      );
+    },
+  );
+
+  registerTool(
+    server,
+    "delete_todo_recurrence",
+    {
+      description: "Delete a recurring todo definition and its materialized occurrence.",
+      inputSchema: todoID,
+    },
+    async ({ todo_id }) => {
+      await deleteTodoRecurrence(ctx, todo_id);
+      return toolResult({ deleted: true, todo_id });
+    },
   );
 
   registerTool(

@@ -13,6 +13,16 @@
   gap: 0.75rem;
 }
 
+.recurrenceForm {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.55fr) minmax(10rem, 1fr) minmax(9rem, 0.85fr) minmax(
+      9rem,
+      0.8fr
+    );
+  align-items: end;
+  gap: 0.75rem;
+}
+
 .titleField {
   min-width: 0;
 }
@@ -31,6 +41,42 @@
 .formActions {
   display: flex;
   gap: 0.5rem;
+}
+
+.weekdayField {
+  grid-column: 1 / -1;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.weekday,
+.activeField {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #526259;
+  font-size: 0.82rem;
+}
+
+.weekday {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #dce5da;
+  border-radius: 0.55rem;
+  background: #fbfcfa;
+}
+
+.weekday:has(input:checked) {
+  border-color: #88a77f;
+  background: #eaf2e7;
+  color: #34483a;
+}
+
+.activeField {
+  grid-column: 1 / -1;
 }
 
 .error {
@@ -100,6 +146,11 @@
   background: #e3efe0;
 }
 
+.active {
+  color: #4d7c59;
+  background: #e3efe0;
+}
+
 .cancelled {
   color: #8a6940;
   background: #f4eadb;
@@ -134,8 +185,17 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  .recurrenceForm {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .titleField,
   .error {
+    grid-column: 1 / -1;
+  }
+
+  .recurrenceForm .titleField,
+  .recurrenceForm .error {
     grid-column: 1 / -1;
   }
 }
@@ -145,8 +205,19 @@
     grid-template-columns: 1fr;
   }
 
+  .recurrenceForm {
+    grid-template-columns: 1fr;
+  }
+
   .titleField,
   .error {
+    grid-column: auto;
+  }
+
+  .recurrenceForm .titleField,
+  .recurrenceForm .error,
+  .activeField,
+  .weekdayField {
     grid-column: auto;
   }
 
