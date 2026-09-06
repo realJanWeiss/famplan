@@ -22,8 +22,9 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   scoped MCP API-key credentials are implemented and covered by acceptance
   checks.
 - [x] Remaining household workspaces: recurring todos.
-- [ ] MCP and release hardening: complete tool coverage, limits, observability,
-  migration verification, and deployment checks.
+- [x] MCP external-surface hardening: complete tool coverage, authentication,
+  protocol errors, request limits, and observability.
+- [ ] Release hardening: migration verification and deployment checks.
 
 ## Delivery sequence
 
@@ -80,7 +81,7 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
   **Acceptance:** completing/cancelling an occurrence produces only the next
   future occurrence and respects the end date.
 
-- [ ] **10. MCP and external-surface hardening** — Complete tool coverage for
+- [x] **10. MCP and external-surface hardening** — Complete tool coverage for
   all implemented features, bearer/API-key authentication, protocol error
   mapping, Worker-compatible MCP behavior, health checks, rate and payload
   limits, and no module-memory domain state. **Acceptance:** an MCP client can

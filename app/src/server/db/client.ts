@@ -13,6 +13,8 @@ export type AppEnv = {
   BETTER_AUTH_URL?: string;
   BETTER_AUTH_TRUSTED_ORIGINS?: string;
   SEED_DEMO_DATA?: string;
+  MCP_RATE_LIMIT_MAX?: string;
+  MCP_RATE_LIMIT_WINDOW_SECONDS?: string;
 };
 
 export function getEnv(): AppEnv {

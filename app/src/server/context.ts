@@ -21,6 +21,10 @@ export type HouseholdMembership = {
 
 export type AppIdentity = HouseholdMembership & {
   memberships: HouseholdMembership[];
+  credential: {
+    kind: "api_key" | "session";
+    id: string;
+  };
 };
 
 export type AppContext = {
@@ -82,21 +86,25 @@ function bearerToken(request: Request) {
 
 async function authenticateBearerSession(db: AppDatabase, token: string) {
   const authenticated = await db
-    .select({ userId: session.userId })
+    .select({ id: session.id, userId: session.userId })
     .from(session)
     .innerJoin(user, eq(user.id, session.userId))
     .where(
       and(eq(session.token, token), gt(session.expiresAt, new Date()), isNull(user.disabledAt)),
     )
     .limit(1);
-  return authenticated[0]?.userId;
+  return authenticated[0];
 }
 
 async function authenticatedUser(
   db: AppDatabase,
   auth: AppAuth,
   request: Request,
-): Promise<{ userId: string; fixedHouseholdId?: number }> {
+): Promise<{
+  userId: string;
+  fixedHouseholdId?: number;
+  credential: AppIdentity["credential"];
+}> {
   const token = bearerToken(request);
   if (token !== undefined) {
     if (token.startsWith(API_KEY_PREFIX)) {
@@ -104,14 +112,21 @@ async function authenticatedUser(
       if (!apiKey) {
         throw new AppError("UNAUTHORIZED", "unauthorized");
       }
-      return { userId: apiKey.userId, fixedHouseholdId: apiKey.householdId };
+      return {
+        userId: apiKey.userId,
+        fixedHouseholdId: apiKey.householdId,
+        credential: { kind: "api_key" as const, id: apiKey.apiKeyId },
+      };
     }
 
-    const userId = await authenticateBearerSession(db, token);
-    if (!userId) {
+    const authenticatedSession = await authenticateBearerSession(db, token);
+    if (!authenticatedSession) {
       throw new AppError("UNAUTHORIZED", "unauthorized");
     }
-    return { userId };
+    return {
+      userId: authenticatedSession.userId,
+      credential: { kind: "session" as const, id: authenticatedSession.id },
+    };
   }
 
   const authSession = await auth.api.getSession({ headers: request.headers });
@@ -127,7 +142,10 @@ async function authenticatedUser(
   if (!activeUser[0]) {
     throw new AppError("UNAUTHORIZED", "unauthorized");
   }
-  return { userId: authSession.user.id };
+  return {
+    userId: authSession.user.id,
+    credential: { kind: "session" as const, id: authSession.session.id },
+  };
 }
 
 async function membershipsForUser(db: AppDatabase, userId: string) {
@@ -212,6 +230,7 @@ export async function getAppContext(request?: Request): Promise<AppContext> {
     identity: {
       ...membership,
       memberships,
+      credential: principal.credential,
     },
   };
 }
@@ -258,7 +277,8 @@ export function publicError(error: unknown) {
                 ? 409
                 : 400,
       error: error.message,
+      code: error.code,
     };
   }
-  return { status: 500, error: "internal server error" };
+  return { status: 500, error: "internal server error", code: "INTERNAL" as const };
 }
