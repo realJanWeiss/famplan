@@ -72,7 +72,7 @@ function householdIdFromValue(value: string | undefined) {
   return Number.isSafeInteger(householdId) && householdId > 0 ? householdId : undefined;
 }
 
-function bearerToken(request: Request) {
+export function bearerToken(request: Request) {
   const authorization = request.headers.get("authorization");
   if (authorization === null) {
     return undefined;
@@ -167,7 +167,7 @@ async function membershipsForUser(db: AppDatabase, userId: string) {
     .orderBy(asc(householdMembers.householdId), asc(householdMembers.id));
 }
 
-function selectedMembership(
+export function selectedMembership(
   memberships: HouseholdMembership[],
   request: Request,
   fixedHouseholdId?: number,

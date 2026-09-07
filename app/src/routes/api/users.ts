@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { provisionUser } from "../../features/auth/service";
-import { AppError, getAppContext, publicError } from "../../server/context";
+import { getAppContext, publicError } from "../../server/context";
+import { requireSameOriginForCookieAuth } from "../../server/request-security";
 
 const provisionUserInput = z.object({
   username: z.string().trim().min(3).max(30),
@@ -16,16 +17,6 @@ function jsonError(error: unknown) {
     { error: { code: response.code, message: response.error } },
     { status: response.status, headers: { "cache-control": "no-store" } },
   );
-}
-
-function requireSameOriginForCookieAuth(request: Request) {
-  if (request.headers.has("authorization")) {
-    return;
-  }
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin) {
-    throw new AppError("FORBIDDEN", "origin not allowed");
-  }
 }
 
 async function provision({ request }: { request: Request }) {
