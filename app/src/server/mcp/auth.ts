@@ -3,7 +3,6 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   addHouseholdMember,
-  createApiKey,
   createHousehold,
   listApiKeys,
   revokeApiKey,
@@ -14,11 +13,6 @@ import { registerTool, toolResult } from "./shared";
 
 const userID = z.string().trim().min(1).max(128);
 const householdRole = z.enum(["admin", "member"]);
-const createApiKeyInput = z.object({
-  name: z.string().trim().min(1).max(100),
-  user_id: userID.optional(),
-  expires_at: z.string().max(80).optional(),
-});
 
 async function householdResult(ctx: AppContext) {
   const members = await ctx.db
@@ -108,24 +102,6 @@ export function registerAuthTools(server: McpServer, ctx: AppContext) {
     },
     async ({ user_id, role }) =>
       toolResult(await addHouseholdMember(ctx, { userId: user_id, role })),
-  );
-
-  registerTool(
-    server,
-    "create_api_key",
-    {
-      description:
-        "Create a household-bound bearer API key. The secret is returned once and cannot be recovered.",
-      inputSchema: createApiKeyInput,
-    },
-    async ({ name, user_id, expires_at }) =>
-      toolResult(
-        await createApiKey(ctx, {
-          name,
-          userId: user_id,
-          expiresAt: expires_at ? new Date(expires_at) : undefined,
-        }),
-      ),
   );
 
   registerTool(

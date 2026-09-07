@@ -9,7 +9,6 @@ const expectedTools = [
   "cancel_todo",
   "check_shopping_list_item",
   "complete_todo",
-  "create_api_key",
   "create_household",
   "create_inventory_item",
   "create_meal_plan_item",
@@ -109,15 +108,11 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
     error: { code: "NOT_FOUND", message: "product not found" },
   });
 
-  const issuedKey = toolData<{ secret: string }>(
-    await callTool(page.request, "create_api_key", { name: "MCP limit acceptance" }),
-  );
-  const authorization = { Authorization: `Bearer ${issuedKey.secret}` };
-  await initializeMCP(request, authorization);
+  await initializeMCP(page.request);
 
-  const probe = await request.post("/mcp", {
+  const probe = await page.request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 99, method: "tools/list", params: {} },
-    headers: { ...mcpHeaders, ...authorization },
+    headers: mcpHeaders,
   });
   expect(probe.status()).toBe(200);
   const remaining = Number(probe.headers()["x-ratelimit-remaining"]);
@@ -125,9 +120,9 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
 
   const limitedResponses = await Promise.all(
     Array.from({ length: remaining + 1 }, (_, index) =>
-      request.post("/mcp", {
+      page.request.post("/mcp", {
         data: { jsonrpc: "2.0", id: 100 + index, method: "tools/list", params: {} },
-        headers: { ...mcpHeaders, ...authorization },
+        headers: mcpHeaders,
       }),
     ),
   );

@@ -107,9 +107,22 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   ).toBeVisible();
   await householdSelector.selectOption(String(primaryHouseholdId));
 
-  const issuedKey = toolData<Record<string, any>>(
-    await callTool(page.request, "create_api_key", { name: "MCP acceptance" }),
+  await page.getByRole("link", { name: "MCP access" }).click();
+  await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
+  await page.getByLabel("API key name").fill("MCP acceptance");
+  await page.getByRole("button", { name: "Create key" }).click();
+  const secret = await page.locator("code").filter({ hasText: "fp_" }).first().textContent();
+  expect(secret).toBeTruthy();
+  const createdKeys = toolData<{ api_keys: Array<{ id: string; name: string }> }>(
+    await callTool(page.request, "list_api_keys", {}),
   );
+  const createdKey = createdKeys.api_keys.find((key) => key.name === "MCP acceptance");
+  expect(createdKey).toBeDefined();
+  if (!secret || !createdKey) throw new Error("The MCP key was not created");
+  const issuedKey = {
+    id: createdKey.id,
+    secret,
+  };
   expect(issuedKey.secret).toMatch(/^fp_[A-Za-z0-9_-]{43}$/);
   expect(JSON.stringify(issuedKey)).not.toContain("key_hash");
   const authorization = { Authorization: `Bearer ${issuedKey.secret}` };

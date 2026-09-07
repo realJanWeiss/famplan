@@ -12,6 +12,7 @@ const navigation = [
   { label: "Shopping", to: "/app/shopping", icon: "🛒", exact: false },
   { label: "Todos", to: "/app/todos", icon: "✓", exact: false },
   { label: "Products", to: "/app/products", icon: "◉", exact: false },
+  { label: "MCP access", to: "/app/mcp", icon: "↗", exact: false },
 ] as const;
 
 type AppShellProps = {
