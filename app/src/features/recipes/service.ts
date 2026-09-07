@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import { cleanName, iso } from "../../server/format";
+import { normalizeOptionalText } from "../../server/validation";
+import type { RecipeInput } from "./schema";
 import {
   householdMembers,
   products,
@@ -12,24 +13,6 @@ import {
   user,
   units,
 } from "../../server/db/schema";
-
-export type RecipeIngredientInput = {
-  product_id: number;
-  quantity_value: number | null;
-  unit_code: string | null;
-  optional: boolean;
-  note: string | null;
-};
-
-export type RecipeStepInput = { instruction: string };
-
-export type RecipeInput = {
-  name: string;
-  description: string | null;
-  servings: number;
-  ingredients: RecipeIngredientInput[];
-  steps: RecipeStepInput[];
-};
 
 export type Recipe = {
   id: number;
@@ -64,11 +47,6 @@ export type Recipe = {
   updated_at: string;
 };
 
-function optionalText(value: string | null | undefined) {
-  const clean = value?.trim();
-  return clean ? clean : null;
-}
-
 function normalizeInput(input: RecipeInput): RecipeInput {
   const name = cleanName(input.name);
   if (!name) throw new AppError("BAD_REQUEST", "recipe name must not be empty");
@@ -93,7 +71,7 @@ function normalizeInput(input: RecipeInput): RecipeInput {
       quantity_value: quantity,
       unit_code: unit,
       optional: Boolean(ingredient.optional),
-      note: optionalText(ingredient.note),
+      note: normalizeOptionalText(ingredient.note),
     };
   });
 
@@ -105,7 +83,7 @@ function normalizeInput(input: RecipeInput): RecipeInput {
 
   return {
     name,
-    description: optionalText(input.description),
+    description: normalizeOptionalText(input.description),
     servings: input.servings,
     ingredients,
     steps,
@@ -337,13 +315,13 @@ export async function reviewRecipe(
       recipeId: recipeID,
       memberId: ctx.identity.memberId,
       rating: input.rating,
-      comment: optionalText(input.comment),
+      comment: normalizeOptionalText(input.comment),
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: [recipeReviews.recipeId, recipeReviews.memberId],
-      set: { rating: input.rating, comment: optionalText(input.comment), updatedAt: now },
+      set: { rating: input.rating, comment: normalizeOptionalText(input.comment), updatedAt: now },
     })
     .returning({ id: recipeReviews.id });
   const reviewID = rows[0]?.id;

@@ -2,8 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { username } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
-import type { AppDatabase } from "./db/client";
-import { getEnv } from "./db/client";
+import { getEnv, type AppDatabase } from "./db/client";
 import { schema, user } from "./db/schema";
 
 const localTrustedOrigins = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"];

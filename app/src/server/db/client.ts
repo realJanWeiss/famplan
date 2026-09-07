@@ -1,6 +1,5 @@
-import { drizzle } from "drizzle-orm/d1";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { env } from "cloudflare:workers";
-import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { account, householdMembers, households, schema, shoppingLists, user } from "./schema";

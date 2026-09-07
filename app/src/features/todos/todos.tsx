@@ -479,9 +479,9 @@ export function TodosPanel() {
           </recurrenceForm.Field>
           <recurrenceForm.Field name="weekdays">
             {(field) => (
-              <Field.Root className={styles.weekdayField}>
-                <Field.Label>Weekdays</Field.Label>
-                <div className={styles.weekdays} role="group" aria-label="Weekdays">
+              <fieldset className={styles.weekdayField}>
+                <legend>Weekdays</legend>
+                <div className={styles.weekdays}>
                   {RECURRENCE_WEEKDAYS.map((weekday) => (
                     <label className={styles.weekday} key={weekday}>
                       <input
@@ -500,7 +500,7 @@ export function TodosPanel() {
                     </label>
                   ))}
                 </div>
-              </Field.Root>
+              </fieldset>
             )}
           </recurrenceForm.Field>
           <recurrenceForm.Field name="active">

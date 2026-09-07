@@ -1,5 +1,6 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { productInputSchema } from "../../features/products/schema";
 import {
   archiveProduct,
   createProduct,
@@ -13,10 +14,7 @@ import { registerTool, toolResult } from "./shared";
 
 const productID = z.object({ product_id: z.number().int().positive() });
 
-const productUpdateInput = productID.extend({
-  name: z.string().optional(),
-  default_unit_code: z.string().nullable().optional(),
-});
+const productUpdateInput = productID.extend(productInputSchema.partial().shape);
 
 export function registerProductTools(server: McpServer, ctx: AppContext) {
   registerTool(
@@ -51,13 +49,9 @@ export function registerProductTools(server: McpServer, ctx: AppContext) {
     "create_product",
     {
       description: "Create a household product with an optional default unit.",
-      inputSchema: {
-        name: z.string(),
-        default_unit_code: z.string().nullable().optional(),
-      },
+      inputSchema: productInputSchema,
     },
-    async ({ name, default_unit_code }) =>
-      toolResult(await createProduct(ctx, { name, default_unit_code: default_unit_code ?? null })),
+    async (input) => toolResult(await createProduct(ctx, input)),
   );
 
   registerTool(

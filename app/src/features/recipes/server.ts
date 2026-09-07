@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getAppContext } from "../../server/context";
+import { recipeInputSchema } from "./schema";
 import {
   createRecipe,
   deleteRecipe,
@@ -9,25 +10,9 @@ import {
   listRecipes,
   reviewRecipe,
   updateRecipe,
-  type RecipeInput,
 } from "./service";
 
 const recipeID = z.object({ recipeID: z.number().int().positive() });
-const ingredient = z.object({
-  product_id: z.number().int().positive(),
-  quantity_value: z.number().nonnegative().nullable(),
-  unit_code: z.string().nullable(),
-  optional: z.boolean().default(false),
-  note: z.string().nullable(),
-});
-const recipeInput = z.object({
-  name: z.string(),
-  description: z.string().nullable(),
-  servings: z.number().positive(),
-  ingredients: z.array(ingredient),
-  steps: z.array(z.object({ instruction: z.string() })),
-}) satisfies z.ZodType<RecipeInput>;
-
 export const getRecipes = createServerFn({ method: "GET" }).handler(async () => {
   return listRecipes(await getAppContext());
 });
@@ -37,11 +22,11 @@ export const getRecipeByID = createServerFn({ method: "GET" })
   .handler(async ({ data }) => getRecipe(await getAppContext(), data.recipeID));
 
 export const addRecipe = createServerFn({ method: "POST" })
-  .validator(recipeInput)
+  .validator(recipeInputSchema)
   .handler(async ({ data }) => createRecipe(await getAppContext(), data));
 
 export const editRecipe = createServerFn({ method: "POST" })
-  .validator(recipeID.extend(recipeInput.shape))
+  .validator(recipeID.extend(recipeInputSchema.shape))
   .handler(async ({ data }) => {
     const { recipeID: id, ...input } = data;
     return updateRecipe(await getAppContext(), id, input);

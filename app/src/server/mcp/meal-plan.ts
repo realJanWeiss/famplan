@@ -1,25 +1,17 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { mealPlanInputSchema, type MealPlanInput } from "../../features/meal-plan/schema";
 import {
   createMealPlanItem,
   deleteMealPlanItem,
   getMealPlanItem,
   listMealPlan,
   updateMealPlanItem,
-  type MealPlanInput,
 } from "../../features/meal-plan/service";
 import type { AppContext } from "../context";
 import { registerTool, toolResult } from "./shared";
 
 const mealPlanItemID = z.object({ meal_plan_item_id: z.number().int().positive() });
-const mealPlanInput = z.object({
-  planned_date: z.string(),
-  meal_slot: z.string(),
-  recipe_id: z.number().int().positive(),
-  servings: z.number().positive(),
-  note: z.string().nullable().default(null),
-});
-
 export function registerMealPlanTools(server: McpServer, ctx: AppContext) {
   registerTool(
     server,
@@ -52,7 +44,7 @@ export function registerMealPlanTools(server: McpServer, ctx: AppContext) {
     "create_meal_plan_item",
     {
       description: "Assign a household recipe to a date and breakfast, lunch, or dinner slot.",
-      inputSchema: mealPlanInput,
+      inputSchema: mealPlanInputSchema,
     },
     async (input) => toolResult(await createMealPlanItem(ctx, input)),
   );

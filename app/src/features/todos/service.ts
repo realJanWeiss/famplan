@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import { cleanName, iso } from "../../server/format";
 import { householdMembers, todoRecurrences, todos, user } from "../../server/db/schema";
+import { normalizeOptionalIsoDate } from "../../server/validation";
 import {
   formatRecurrenceRule,
   householdDate,
@@ -114,19 +114,6 @@ function normalizeStatusFilter(value: string | null | undefined): TodoStatus | n
   return normalizeStatus(value);
 }
 
-function normalizeDate(value: string | null | undefined) {
-  const date = value?.trim();
-  if (!date) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new AppError("BAD_REQUEST", "due date must use YYYY-MM-DD format");
-  }
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    throw new AppError("BAD_REQUEST", "due date must be a valid calendar date");
-  }
-  return date;
-}
-
 function normalizeRecurrenceInput(input: TodoRecurrenceInput) {
   const title = cleanName(input.title);
   if (!title) throw new AppError("BAD_REQUEST", "recurring todo title must not be empty");
@@ -138,9 +125,9 @@ function normalizeRecurrenceInput(input: TodoRecurrenceInput) {
     throw new AppError("BAD_REQUEST", "assignee not found");
   }
 
-  const startDate = normalizeDate(input.start_date);
+  const startDate = normalizeOptionalIsoDate(input.start_date, "due date");
   if (!startDate) throw new AppError("BAD_REQUEST", "recurrence start date is required");
-  const endDate = normalizeDate(input.end_date);
+  const endDate = normalizeOptionalIsoDate(input.end_date, "due date");
   if (endDate && endDate < startDate) {
     throw new AppError("BAD_REQUEST", "recurrence end date must not be before its start date");
   }
@@ -201,7 +188,7 @@ function normalizeInput(input: TodoInput): TodoInput {
   return {
     title,
     assignee_member_id: input.assignee_member_id,
-    due_date: normalizeDate(input.due_date),
+    due_date: normalizeOptionalIsoDate(input.due_date, "due date"),
     status: normalizeStatus(input.status),
   };
 }

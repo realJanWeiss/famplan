@@ -1,16 +1,9 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import { inventoryItems, products, units } from "../../server/db/schema";
 import { iso } from "../../server/format";
-
-export type InventoryInput = {
-  product_id: number;
-  quantity_value: number;
-  unit_code: string;
-  expiration_date: string | null;
-  note: string | null;
-};
+import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
+import type { InventoryInput } from "./schema";
 
 export type InventoryItem = {
   id: number;
@@ -26,23 +19,6 @@ export type InventoryItem = {
   created_at: string;
   updated_at: string;
 };
-
-function normalizeDate(value: string) {
-  const date = value.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new AppError("BAD_REQUEST", "expiration date must use YYYY-MM-DD format");
-  }
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    throw new AppError("BAD_REQUEST", "expiration date must be a valid calendar date");
-  }
-  return date;
-}
-
-function normalizeNote(value: string | null | undefined) {
-  const note = value?.trim();
-  return note ? note : null;
-}
 
 function normalizeInput(input: InventoryInput) {
   if (!Number.isInteger(input.product_id) || input.product_id <= 0) {
@@ -61,8 +37,8 @@ function normalizeInput(input: InventoryInput) {
     product_id: input.product_id,
     quantity_value: input.quantity_value,
     unit_code: unitCode,
-    expiration_date: input.expiration_date?.trim() ? normalizeDate(input.expiration_date) : null,
-    note: normalizeNote(input.note),
+    expiration_date: normalizeOptionalIsoDate(input.expiration_date, "expiration date"),
+    note: normalizeOptionalText(input.note),
   };
 }
 

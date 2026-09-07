@@ -19,7 +19,8 @@ import {
 } from "./server";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import type { Product } from "../products/service";
-import type { Recipe, RecipeInput } from "./service";
+import type { RecipeInput } from "./schema";
+import type { Recipe } from "./service";
 import styles from "./recipes.module.css";
 
 type RecipesPanelProps = {

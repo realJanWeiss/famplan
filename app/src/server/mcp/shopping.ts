@@ -1,5 +1,12 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import {
+  checkShoppingListItemInputSchema,
+  shoppingListInputSchema,
+  shoppingListItemCreateSchema,
+  shoppingListItemInputSchema,
+  type ShoppingListItemUpdateInput,
+} from "../../features/shopping/schema";
 import {
   checkShoppingListItem,
   createShoppingList,
@@ -12,28 +19,12 @@ import {
   listShoppingLists,
   updateShoppingList,
   updateShoppingListItem,
-  type ShoppingListItemUpdateInput,
 } from "../../features/shopping/service";
 import type { AppContext } from "../context";
 import { registerTool, toolResult } from "./shared";
 
 const shoppingListID = z.object({ shopping_list_id: z.number().int().positive() });
 const shoppingListItemID = z.object({ shopping_list_item_id: z.number().int().positive() });
-const shoppingListInput = z.object({ name: z.string() });
-const shoppingListItemInput = z.object({
-  shopping_list_id: z.number().int().positive(),
-  product_id: z.number().int().positive(),
-  quantity_value: z.number().nonnegative(),
-  unit_code: z.string(),
-  note: z.string().nullable().default(null),
-});
-const shoppingInventoryInput = z.object({
-  quantity_value: z.number().nonnegative(),
-  unit_code: z.string(),
-  expiration_date: z.string().nullable().default(null),
-  note: z.string().nullable().default(null),
-});
-
 export function registerShoppingTools(server: McpServer, ctx: AppContext) {
   registerTool(
     server,
@@ -57,7 +48,7 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
     "create_shopping_list",
     {
       description: "Create a custom shopping list in the authenticated household.",
-      inputSchema: shoppingListInput,
+      inputSchema: shoppingListInputSchema,
     },
     async ({ name }) => toolResult(await createShoppingList(ctx, { name })),
   );
@@ -67,7 +58,7 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
     "update_shopping_list",
     {
       description: "Rename a custom shopping list in the authenticated household.",
-      inputSchema: shoppingListID.extend(shoppingListInput.shape),
+      inputSchema: shoppingListID.extend(shoppingListInputSchema.shape),
     },
     async ({ shopping_list_id, name }) =>
       toolResult(await updateShoppingList(ctx, shopping_list_id, { name })),
@@ -112,7 +103,7 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
     "create_shopping_list_item",
     {
       description: "Add a product quantity to an authenticated household shopping list.",
-      inputSchema: shoppingListItemInput,
+      inputSchema: shoppingListItemCreateSchema,
     },
     async (input) => {
       const { shopping_list_id: listID, ...itemInput } = input;
@@ -126,11 +117,8 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
     {
       description: "Update a shopping item, optionally moving it to another household list.",
       inputSchema: shoppingListItemID.extend({
+        ...shoppingListItemInputSchema.partial().shape,
         shopping_list_id: z.number().int().positive().optional(),
-        product_id: z.number().int().positive().optional(),
-        quantity_value: z.number().nonnegative().optional(),
-        unit_code: z.string().optional(),
-        note: z.string().nullable().optional(),
       }),
     },
     async (input) => {
@@ -165,10 +153,7 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
     {
       description:
         "Check or uncheck a shopping item. Checking may atomically add the product to inventory.",
-      inputSchema: shoppingListItemID.extend({
-        checked: z.boolean().default(true),
-        inventory: shoppingInventoryInput.nullable().default(null),
-      }),
+      inputSchema: shoppingListItemID.extend(checkShoppingListItemInputSchema.shape),
     },
     async ({ shopping_list_item_id, checked, inventory }) =>
       toolResult(await checkShoppingListItem(ctx, shopping_list_item_id, { checked, inventory })),

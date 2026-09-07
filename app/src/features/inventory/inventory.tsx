@@ -12,7 +12,8 @@ import { useSession } from "../auth/use-session";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import { inventoryQueryOptions } from "./queries";
 import { addInventoryItem, editInventoryItem, removeInventoryItem } from "./server";
-import type { InventoryInput, InventoryItem } from "./service";
+import type { InventoryInput } from "./schema";
+import type { InventoryItem } from "./service";
 import styles from "./inventory.module.css";
 
 type InventoryFormValues = {

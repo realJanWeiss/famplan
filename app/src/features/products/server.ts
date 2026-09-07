@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getAppContext } from "../../server/context";
+import { productInputSchema } from "./schema";
 import {
   archiveProduct,
   createProduct,
@@ -11,11 +12,6 @@ import {
 } from "./service";
 
 const productID = z.object({ productID: z.number().int().positive() });
-const productInput = z.object({
-  name: z.string(),
-  default_unit_code: z.string().nullable(),
-});
-
 export const getUnits = createServerFn({ method: "GET" }).handler(async () => {
   return listUnits(await getAppContext());
 });
@@ -29,11 +25,11 @@ export const getProductByID = createServerFn({ method: "GET" })
   .handler(async ({ data }) => getProduct(await getAppContext(), data.productID));
 
 export const addProduct = createServerFn({ method: "POST" })
-  .validator(productInput)
+  .validator(productInputSchema)
   .handler(async ({ data }) => createProduct(await getAppContext(), data));
 
 export const editProduct = createServerFn({ method: "POST" })
-  .validator(productID.extend(productInput.shape))
+  .validator(productID.extend(productInputSchema.shape))
   .handler(async ({ data }) => {
     const { productID: id, ...input } = data;
     return updateProduct(await getAppContext(), id, input);

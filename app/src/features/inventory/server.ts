@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getAppContext } from "../../server/context";
+import { inventoryInputSchema } from "./schema";
 import {
   createInventoryItem,
   deleteInventoryItem,
@@ -10,14 +11,6 @@ import {
 } from "./service";
 
 const inventoryItemID = z.object({ inventoryItemID: z.number().int().positive() });
-const inventoryInput = z.object({
-  product_id: z.number().int().positive(),
-  quantity_value: z.number().nonnegative(),
-  unit_code: z.string(),
-  expiration_date: z.string().nullable().default(null),
-  note: z.string().nullable().default(null),
-});
-
 export const getInventory = createServerFn({ method: "GET" }).handler(async () => {
   return listInventory(await getAppContext());
 });
@@ -27,11 +20,11 @@ export const getInventoryItemByID = createServerFn({ method: "GET" })
   .handler(async ({ data }) => getInventoryItem(await getAppContext(), data.inventoryItemID));
 
 export const addInventoryItem = createServerFn({ method: "POST" })
-  .validator(inventoryInput)
+  .validator(inventoryInputSchema)
   .handler(async ({ data }) => createInventoryItem(await getAppContext(), data));
 
 export const editInventoryItem = createServerFn({ method: "POST" })
-  .validator(inventoryItemID.extend(inventoryInput.shape))
+  .validator(inventoryItemID.extend(inventoryInputSchema.shape))
   .handler(async ({ data }) => {
     const { inventoryItemID: id, ...input } = data;
     return updateInventoryItem(await getAppContext(), id, input);

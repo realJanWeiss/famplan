@@ -45,6 +45,15 @@
 
 .weekdayField {
   grid-column: 1 / -1;
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #53645a;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .weekdays {

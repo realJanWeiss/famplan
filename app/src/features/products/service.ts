@@ -1,8 +1,8 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import { products, units } from "../../server/db/schema";
 import { cleanName, iso } from "../../server/format";
+import type { ProductInput } from "./schema";
 
 export type Unit = {
   code: string;
@@ -95,10 +95,7 @@ async function validateUnit(ctx: AppContext, code: string | null | undefined) {
   return row[0].code;
 }
 
-export async function createProduct(
-  ctx: AppContext,
-  input: { name: string; default_unit_code: string | null },
-) {
+export async function createProduct(ctx: AppContext, input: ProductInput) {
   const name = cleanName(input.name);
   if (!name) throw new AppError("BAD_REQUEST", "product name must not be empty");
   const defaultUnitCode = await validateUnit(ctx, input.default_unit_code);
@@ -125,11 +122,7 @@ export async function createProduct(
   }
 }
 
-export async function updateProduct(
-  ctx: AppContext,
-  productId: number,
-  input: { name: string; default_unit_code: string | null },
-) {
+export async function updateProduct(ctx: AppContext, productId: number, input: ProductInput) {
   await getProduct(ctx, productId);
   const name = cleanName(input.name);
   if (!name) throw new AppError("BAD_REQUEST", "product name must not be empty");

@@ -12,7 +12,8 @@ import { useSession } from "../auth/use-session";
 import { getRecipes } from "../recipes/server";
 import { addMealPlanItem, editMealPlanItem, removeMealPlanItem } from "./server";
 import { mealPlanQueryOptions } from "./queries";
-import type { MealPlanInput, MealPlanItem } from "./service";
+import type { MealPlanInput } from "./schema";
+import type { MealPlanItem } from "./service";
 import styles from "./meal-plan.module.css";
 
 type MealPlanFormValues = {

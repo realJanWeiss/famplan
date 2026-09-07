@@ -154,12 +154,6 @@ export function ShoppingPanel() {
   });
 
   useEffect(() => {
-    if (activeList && selectedListID !== activeList.id) {
-      setSelectedListID(activeList.id);
-    }
-  }, [activeList, selectedListID]);
-
-  useEffect(() => {
     if (activeList && editingItemID === null) {
       itemForm.setFieldValue("shoppingListID", String(activeList.id));
     }

@@ -1,19 +1,12 @@
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import { iso } from "../../server/format";
 import { mealPlanItems, recipes } from "../../server/db/schema";
+import { normalizeIsoDate, normalizeOptionalText } from "../../server/validation";
+import type { MealPlanInput } from "./schema";
 
 export const MEAL_SLOTS = ["breakfast", "lunch", "dinner"] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];
-
-export type MealPlanInput = {
-  planned_date: string;
-  meal_slot: string;
-  recipe_id: number;
-  servings: number;
-  note: string | null;
-};
 
 export type MealPlanListInput = {
   from_date?: string | null;
@@ -34,29 +27,12 @@ export type MealPlanItem = {
   updated_at: string;
 };
 
-function normalizeDate(value: string, fieldName = "planned date") {
-  const date = value.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new AppError("BAD_REQUEST", `${fieldName} must use YYYY-MM-DD format`);
-  }
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    throw new AppError("BAD_REQUEST", `${fieldName} must be a valid calendar date`);
-  }
-  return date;
-}
-
 function normalizeSlot(value: string): MealSlot {
   const slot = value.trim().toLowerCase();
   if (!MEAL_SLOTS.includes(slot as MealSlot)) {
     throw new AppError("BAD_REQUEST", "meal slot must be breakfast, lunch, or dinner");
   }
   return slot as MealSlot;
-}
-
-function normalizeNote(value: string | null | undefined) {
-  const note = value?.trim();
-  return note ? note : null;
 }
 
 function normalizeInput(input: MealPlanInput): Omit<MealPlanInput, "meal_slot"> & {
@@ -69,11 +45,11 @@ function normalizeInput(input: MealPlanInput): Omit<MealPlanInput, "meal_slot"> 
     throw new AppError("BAD_REQUEST", "planned servings must be greater than zero");
   }
   return {
-    planned_date: normalizeDate(input.planned_date),
+    planned_date: normalizeIsoDate(input.planned_date, "planned date"),
     meal_slot: normalizeSlot(input.meal_slot),
     recipe_id: input.recipe_id,
     servings: input.servings,
-    note: normalizeNote(input.note),
+    note: normalizeOptionalText(input.note),
   };
 }
 
@@ -151,8 +127,8 @@ async function loadMealPlanItem(ctx: AppContext, itemID: number) {
 }
 
 export async function listMealPlan(ctx: AppContext, input: MealPlanListInput = {}) {
-  const fromDate = input.from_date ? normalizeDate(input.from_date, "from date") : null;
-  const toDate = input.to_date ? normalizeDate(input.to_date, "to date") : null;
+  const fromDate = input.from_date ? normalizeIsoDate(input.from_date, "from date") : null;
+  const toDate = input.to_date ? normalizeIsoDate(input.to_date, "to date") : null;
   if (fromDate && toDate && fromDate > toDate) {
     throw new AppError("BAD_REQUEST", "from date must not be after to date");
   }

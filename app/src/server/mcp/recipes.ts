@@ -1,5 +1,11 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import {
+  recipeIngredientSchema,
+  recipeInputSchema,
+  recipeStepSchema,
+  type RecipeInput,
+} from "../../features/recipes/schema";
 import {
   createRecipe,
   deleteRecipe,
@@ -8,37 +14,18 @@ import {
   listRecipes,
   reviewRecipe,
   updateRecipe,
-  type RecipeInput,
 } from "../../features/recipes/service";
 import type { AppContext } from "../context";
 import { registerTool, toolResult } from "./shared";
 
 const recipeID = z.object({ recipe_id: z.number().int().positive() });
 
-const ingredient = z.object({
-  product_id: z.number().int().positive(),
-  quantity_value: z.number().nonnegative().nullable().default(null),
-  unit_code: z.string().nullable().default(null),
-  optional: z.boolean().default(false),
-  note: z.string().nullable().default(null),
-});
-
-const recipeStep = z.object({ instruction: z.string() });
-
-const recipeCreateInput = z.object({
-  name: z.string(),
-  description: z.string().nullable().default(null),
-  servings: z.number().positive(),
-  ingredients: z.array(ingredient).default([]),
-  steps: z.array(recipeStep).default([]),
-});
-
 const recipeUpdateInput = recipeID.extend({
   name: z.string().optional(),
   description: z.string().nullable().optional(),
   servings: z.number().positive().optional(),
-  ingredients: z.array(ingredient).nullable().optional(),
-  steps: z.array(recipeStep).nullable().optional(),
+  ingredients: z.array(recipeIngredientSchema).nullable().optional(),
+  steps: z.array(recipeStepSchema).nullable().optional(),
 });
 
 const reviewInput = recipeID.extend({
@@ -69,7 +56,7 @@ export function registerRecipeTools(server: McpServer, ctx: AppContext) {
     "create_recipe",
     {
       description: "Create a household recipe with ordered ingredients and steps.",
-      inputSchema: recipeCreateInput,
+      inputSchema: recipeInputSchema,
     },
     async (input) => toolResult(await createRecipe(ctx, input)),
   );

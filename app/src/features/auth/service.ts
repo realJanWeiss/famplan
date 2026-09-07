@@ -1,7 +1,6 @@
 import { hashPassword } from "better-auth/crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import { issueApiKey } from "../../server/api-keys";
 import {
   account,

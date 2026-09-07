@@ -1,6 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { AppContext } from "../../server/context";
-import { AppError } from "../../server/context";
+import { AppError, type AppContext } from "../../server/context";
 import {
   inventoryItems,
   products,
@@ -9,36 +8,17 @@ import {
   units,
 } from "../../server/db/schema";
 import { cleanName, iso } from "../../server/format";
+import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
+import type {
+  CheckShoppingListItemInput,
+  ShoppingInventoryInput,
+  ShoppingListInput,
+  ShoppingListItemInput,
+  ShoppingListItemUpdateInput,
+} from "./schema";
 
 export const GROCERY_SYSTEM_KEY = "grocery" as const;
 export const GROCERY_LIST_NAME = "Grocery" as const;
-
-export type ShoppingListItemInput = {
-  product_id: number;
-  quantity_value: number;
-  unit_code: string;
-  note: string | null;
-};
-
-export type ShoppingListUpdateInput = {
-  name: string;
-};
-
-export type ShoppingListItemUpdateInput = ShoppingListItemInput & {
-  shopping_list_id?: number;
-};
-
-export type ShoppingInventoryInput = {
-  quantity_value: number;
-  unit_code: string;
-  expiration_date?: string | null;
-  note?: string | null;
-};
-
-export type CheckShoppingListItemInput = {
-  checked?: boolean;
-  inventory?: ShoppingInventoryInput | null;
-};
 
 export type ShoppingListItem = {
   id: number;
@@ -83,23 +63,6 @@ function normalizeListName(value: string) {
   return name;
 }
 
-function normalizeDate(value: string, fieldName: string) {
-  const date = value.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new AppError("BAD_REQUEST", `${fieldName} must use YYYY-MM-DD format`);
-  }
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    throw new AppError("BAD_REQUEST", `${fieldName} must be a valid calendar date`);
-  }
-  return date;
-}
-
-function normalizeNote(value: string | null | undefined) {
-  const note = value?.trim();
-  return note ? note : null;
-}
-
 function normalizeItemInput(input: ShoppingListItemInput) {
   if (!Number.isInteger(input.product_id) || input.product_id <= 0) {
     throw new AppError("BAD_REQUEST", "product not found");
@@ -114,7 +77,7 @@ function normalizeItemInput(input: ShoppingListItemInput) {
     product_id: input.product_id,
     quantity_value: input.quantity_value,
     unit_code: unitCode,
-    note: normalizeNote(input.note),
+    note: normalizeOptionalText(input.note),
   };
 }
 
@@ -128,10 +91,8 @@ function normalizeInventoryInput(input: ShoppingInventoryInput) {
   return {
     quantity_value: input.quantity_value,
     unit_code: unitCode,
-    expiration_date: input.expiration_date?.trim()
-      ? normalizeDate(input.expiration_date, "expiration date")
-      : null,
-    note: normalizeNote(input.note),
+    expiration_date: normalizeOptionalIsoDate(input.expiration_date, "expiration date"),
+    note: normalizeOptionalText(input.note),
   };
 }
 
@@ -376,7 +337,7 @@ export async function listShoppingListItems(ctx: AppContext, listID: number) {
   return { items: await listItemsForList(ctx, listID) };
 }
 
-export async function createShoppingList(ctx: AppContext, input: ShoppingListUpdateInput) {
+export async function createShoppingList(ctx: AppContext, input: ShoppingListInput) {
   await ensureGroceryList(ctx);
   const name = normalizeListName(input.name);
   try {
@@ -404,7 +365,7 @@ export async function createShoppingList(ctx: AppContext, input: ShoppingListUpd
 export async function updateShoppingList(
   ctx: AppContext,
   listID: number,
-  input: ShoppingListUpdateInput,
+  input: ShoppingListInput,
 ) {
   const existing = await loadShoppingListRow(ctx, listID);
   if (existing.systemKey === GROCERY_SYSTEM_KEY) {

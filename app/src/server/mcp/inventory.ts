@@ -1,25 +1,17 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { inventoryInputSchema, type InventoryInput } from "../../features/inventory/schema";
 import {
   createInventoryItem,
   deleteInventoryItem,
   getInventoryItem,
   listInventory,
   updateInventoryItem,
-  type InventoryInput,
 } from "../../features/inventory/service";
 import type { AppContext } from "../context";
 import { registerTool, toolResult } from "./shared";
 
 const inventoryItemID = z.object({ inventory_item_id: z.number().int().positive() });
-const inventoryCreateInput = z.object({
-  product_id: z.number().int().positive(),
-  quantity_value: z.number().nonnegative(),
-  unit_code: z.string(),
-  expiration_date: z.string().nullable().default(null),
-  note: z.string().nullable().default(null),
-});
-
 export function registerInventoryTools(server: McpServer, ctx: AppContext) {
   registerTool(
     server,
@@ -43,7 +35,7 @@ export function registerInventoryTools(server: McpServer, ctx: AppContext) {
     "create_inventory_item",
     {
       description: "Add a product quantity to the authenticated household inventory.",
-      inputSchema: inventoryCreateInput,
+      inputSchema: inventoryInputSchema,
     },
     async (input) => toolResult(await createInventoryItem(ctx, input)),
   );
