@@ -212,7 +212,7 @@ function toPublicList(row: ShoppingListRow, items: ShoppingListItem[] = []): Sho
   };
 }
 
-async function ensureGroceryList(ctx: AppContext) {
+export async function ensureGroceryList(ctx: AppContext) {
   const existing = await ctx.db
     .select(shoppingListSelect())
     .from(shoppingLists)

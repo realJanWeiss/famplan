@@ -32,19 +32,14 @@ import {
 } from "./recurrence";
 import styles from "./todos.module.css";
 
-type TodoFormValues = {
+type EditorMode = "once" | "recurring";
+
+type TodoEditorValues = {
   title: string;
   assigneeMemberID: string;
+  mode: EditorMode;
   dueDate: string;
   status: TodoStatus;
-};
-
-type AssigneeFilter = "all" | "assigned" | "unassigned";
-type StatusFilter = "all" | TodoStatus;
-
-type RecurrenceFormValues = {
-  title: string;
-  defaultAssigneeMemberID: string;
   startDate: string;
   frequency: RecurrenceFrequency;
   interval: string;
@@ -53,14 +48,16 @@ type RecurrenceFormValues = {
   active: boolean;
 };
 
-function emptyTodoForm(): TodoFormValues {
-  return { title: "", assigneeMemberID: "unassigned", dueDate: "", status: "open" };
-}
+type AssigneeFilter = "all" | "assigned" | "unassigned";
+type StatusFilter = "all" | TodoStatus;
 
-function emptyRecurrenceForm(): RecurrenceFormValues {
+function emptyEditor(): TodoEditorValues {
   return {
     title: "",
-    defaultAssigneeMemberID: "unassigned",
+    assigneeMemberID: "unassigned",
+    mode: "once",
+    dueDate: "",
+    status: "open",
     startDate: "",
     frequency: "WEEKLY",
     interval: "1",
@@ -70,13 +67,15 @@ function emptyRecurrenceForm(): RecurrenceFormValues {
   };
 }
 
-function recurrenceFormValues(recurrence: TodoRecurrence): RecurrenceFormValues {
+function recurrenceEditorValues(recurrence: TodoRecurrence): TodoEditorValues {
   return {
+    ...emptyEditor(),
     title: recurrence.title,
-    defaultAssigneeMemberID:
+    assigneeMemberID:
       recurrence.default_assignee_member_id === null
         ? "unassigned"
         : String(recurrence.default_assignee_member_id),
+    mode: "recurring",
     startDate: recurrence.start_date,
     frequency: recurrence.frequency,
     interval: String(recurrence.interval),
@@ -86,13 +85,11 @@ function recurrenceFormValues(recurrence: TodoRecurrence): RecurrenceFormValues 
   };
 }
 
-function recurrenceServerInput(values: RecurrenceFormValues) {
+function recurrenceServerInput(values: TodoEditorValues) {
   return {
     title: values.title,
     defaultAssigneeMemberID:
-      values.defaultAssigneeMemberID === "unassigned"
-        ? null
-        : Number(values.defaultAssigneeMemberID),
+      values.assigneeMemberID === "unassigned" ? null : Number(values.assigneeMemberID),
     startDate: values.startDate,
     frequency: values.frequency,
     interval: Number(values.interval),
@@ -102,8 +99,9 @@ function recurrenceServerInput(values: RecurrenceFormValues) {
   };
 }
 
-function todoFormValues(todo: Todo): TodoFormValues {
+function todoEditorValues(todo: Todo): TodoEditorValues {
   return {
+    ...emptyEditor(),
     title: todo.title,
     assigneeMemberID:
       todo.assignee_member_id === null ? "unassigned" : String(todo.assignee_member_id),
@@ -112,7 +110,7 @@ function todoFormValues(todo: Todo): TodoFormValues {
   };
 }
 
-function todoServerInput(values: TodoFormValues) {
+function todoServerInput(values: TodoEditorValues) {
   return {
     title: values.title,
     assigneeMemberID:
@@ -167,15 +165,24 @@ export function TodosPanel() {
   const todosQuery = useQuery(todosQueryOptions(householdID, assigneeFilter, statusFilter));
   const assigneesQuery = useQuery(todoAssigneesQueryOptions(householdID));
   const recurrencesQuery = useQuery(todoRecurrencesQueryOptions(householdID));
-  const saveMutation = useMutation({
-    mutationFn: (values: TodoFormValues) =>
-      editingTodoID === null
+  const editorSaveMutation = useMutation({
+    mutationFn: (values: TodoEditorValues) => {
+      if (values.mode === "recurring") {
+        return editingRecurrenceID === null
+          ? addTodoRecurrence({ data: recurrenceServerInput(values) })
+          : editTodoRecurrence({
+              data: { todoID: editingRecurrenceID, ...recurrenceServerInput(values) },
+            });
+      }
+
+      return editingTodoID === null
         ? addTodo({ data: todoServerInput(values) })
-        : editTodo({ data: { todoID: editingTodoID, ...todoServerInput(values) } }),
+        : editTodo({ data: { todoID: editingTodoID, ...todoServerInput(values) } });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["todos"] });
       void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
-      resetForm();
+      resetEditor();
     },
   });
   const statusMutation = useMutation({
@@ -186,25 +193,12 @@ export function TodosPanel() {
       void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
     },
   });
-  const recurrenceSaveMutation = useMutation({
-    mutationFn: (values: RecurrenceFormValues) =>
-      editingRecurrenceID === null
-        ? addTodoRecurrence({ data: recurrenceServerInput(values) })
-        : editTodoRecurrence({
-            data: { todoID: editingRecurrenceID, ...recurrenceServerInput(values) },
-          }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
-      void queryClient.invalidateQueries({ queryKey: ["todos"] });
-      resetRecurrenceForm();
-    },
-  });
   const recurrenceDeleteMutation = useMutation({
     mutationFn: (recurrenceID: number) => removeTodoRecurrence({ data: { todoID: recurrenceID } }),
     onSuccess: (_data, recurrenceID) => {
       void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
       void queryClient.invalidateQueries({ queryKey: ["todos"] });
-      if (editingRecurrenceID === recurrenceID) resetRecurrenceForm();
+      if (editingRecurrenceID === recurrenceID) resetEditor();
     },
   });
   const deleteMutation = useMutation({
@@ -212,37 +206,31 @@ export function TodosPanel() {
     onSuccess: (_data, todoID) => {
       void queryClient.invalidateQueries({ queryKey: ["todos"] });
       void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
-      if (editingTodoID === todoID) resetForm();
+      if (editingTodoID === todoID) resetEditor();
     },
   });
   const form = useForm({
-    defaultValues: emptyTodoForm(),
-    onSubmit: ({ value }) => saveMutation.mutateAsync(value),
-  });
-  const recurrenceForm = useForm({
-    defaultValues: emptyRecurrenceForm(),
-    onSubmit: ({ value }) => recurrenceSaveMutation.mutateAsync(value),
+    defaultValues: emptyEditor(),
+    onSubmit: ({ value }) => editorSaveMutation.mutateAsync(value),
   });
 
-  function resetForm() {
+  function resetEditor() {
     setEditingTodoID(null);
-    form.reset(emptyTodoForm());
+    setEditingRecurrenceID(null);
+    form.reset(emptyEditor());
   }
 
   function editItem(todo: Todo) {
+    setEditingRecurrenceID(null);
     setEditingTodoID(todo.id);
-    form.reset(todoFormValues(todo));
+    form.reset(todoEditorValues(todo));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function resetRecurrenceForm() {
-    setEditingRecurrenceID(null);
-    recurrenceForm.reset(emptyRecurrenceForm());
-  }
-
   function editRecurrence(recurrence: TodoRecurrence) {
+    setEditingTodoID(null);
     setEditingRecurrenceID(recurrence.id);
-    recurrenceForm.reset(recurrenceFormValues(recurrence));
+    form.reset(recurrenceEditorValues(recurrence));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -250,11 +238,11 @@ export function TodosPanel() {
   const assignees = assigneesQuery.data?.members ?? [];
   const recurrences = recurrencesQuery.data?.recurrences ?? [];
   const error =
-    recurrenceSaveMutation.error ??
     recurrenceDeleteMutation.error ??
-    saveMutation.error ??
+    editorSaveMutation.error ??
     statusMutation.error ??
     deleteMutation.error;
+  const isEditing = editingTodoID !== null || editingRecurrenceID !== null;
   const canEdit = assignees.length > 0;
   const emptyMessage =
     assigneeFilter === "assigned"
@@ -270,12 +258,18 @@ export function TodosPanel() {
       <Panel variant="solid" aria-labelledby="todo-editor-heading">
         <SectionHeading
           eyebrow="Keep life moving"
-          title={editingTodoID === null ? "New todo" : "Edit todo"}
+          title={
+            editingRecurrenceID !== null
+              ? "Edit recurring todo"
+              : editingTodoID !== null
+                ? "Edit todo"
+                : "New todo"
+          }
           titleId="todo-editor-heading"
-          aside="Share the jobs that keep home running."
+          aside="One place for one-time jobs and household routines."
         />
 
-        <Form formApi={form} className={styles.form}>
+        <Form formApi={form} className={styles.editorForm}>
           <form.Field name="title">
             {(field) => (
               <Field.Root className={styles.titleField}>
@@ -284,7 +278,7 @@ export function TodosPanel() {
                   value={field.state.value}
                   onValueChange={field.handleChange}
                   onBlur={field.handleBlur}
-                  placeholder="e.g. Book the dentist appointment"
+                  placeholder="e.g. Book the dentist or put out the bins"
                   required
                 />
               </Field.Root>
@@ -314,50 +308,201 @@ export function TodosPanel() {
               </Field.Root>
             )}
           </form.Field>
-          <form.Field name="dueDate">
+          <form.Field name="mode">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Due date</Field.Label>
-                <Field.Control
-                  type="date"
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              </Field.Root>
-            )}
-          </form.Field>
-          <form.Field name="status">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Status</Field.Label>
+              <Field.Root className={styles.modeField}>
+                <Field.Label>Schedule</Field.Label>
                 <OptionField
                   options={[
-                    { value: "open", label: "Open" },
-                    { value: "completed", label: "Completed" },
-                    { value: "cancelled", label: "Cancelled" },
+                    { value: "once", label: "One time" },
+                    { value: "recurring", label: "Repeats" },
                   ]}
                   value={field.state.value}
-                  onValueChange={(value) => field.handleChange((value ?? "open") as TodoStatus)}
+                  onValueChange={(value) => {
+                    const mode = (value ?? "once") as EditorMode;
+                    field.handleChange(mode);
+                    if (mode === "recurring" && !form.getFieldValue("startDate")) {
+                      form.setFieldValue("startDate", form.getFieldValue("dueDate"));
+                    }
+                    if (mode === "once" && !form.getFieldValue("dueDate")) {
+                      form.setFieldValue("dueDate", form.getFieldValue("startDate"));
+                    }
+                  }}
                   onBlur={field.handleBlur}
-                  aria-label="Status"
+                  aria-label="Schedule"
+                  disabled={isEditing}
                 />
               </Field.Root>
             )}
           </form.Field>
+
+          <form.Subscribe selector={(state) => state.values.mode}>
+            {(mode) =>
+              mode === "once" ? (
+                <>
+                  <form.Field name="dueDate">
+                    {(field) => (
+                      <Field.Root>
+                        <Field.Label>Due date</Field.Label>
+                        <Field.Control
+                          type="date"
+                          value={field.state.value}
+                          onValueChange={field.handleChange}
+                          onBlur={field.handleBlur}
+                        />
+                      </Field.Root>
+                    )}
+                  </form.Field>
+                  <form.Field name="status">
+                    {(field) => (
+                      <Field.Root>
+                        <Field.Label>Status</Field.Label>
+                        <OptionField
+                          options={[
+                            { value: "open", label: "Open" },
+                            { value: "completed", label: "Completed" },
+                            { value: "cancelled", label: "Cancelled" },
+                          ]}
+                          value={field.state.value}
+                          onValueChange={(value) =>
+                            field.handleChange((value ?? "open") as TodoStatus)
+                          }
+                          onBlur={field.handleBlur}
+                          aria-label="Status"
+                        />
+                      </Field.Root>
+                    )}
+                  </form.Field>
+                </>
+              ) : (
+                <div className={styles.recurrenceFields}>
+                  <form.Field name="startDate">
+                    {(field) => (
+                      <Field.Root>
+                        <Field.Label>Starts</Field.Label>
+                        <Field.Control
+                          type="date"
+                          value={field.state.value}
+                          onValueChange={field.handleChange}
+                          onBlur={field.handleBlur}
+                          required
+                        />
+                      </Field.Root>
+                    )}
+                  </form.Field>
+                  <form.Field name="frequency">
+                    {(field) => (
+                      <Field.Root>
+                        <Field.Label>Repeats</Field.Label>
+                        <OptionField
+                          options={RECURRENCE_FREQUENCIES.map((frequency) => ({
+                            value: frequency,
+                            label: frequency === "DAILY" ? "Daily" : "Weekly",
+                          }))}
+                          value={field.state.value}
+                          onValueChange={(value) => {
+                            const frequency = (value ?? "WEEKLY") as RecurrenceFrequency;
+                            field.handleChange(frequency);
+                            if (frequency === "DAILY") form.setFieldValue("weekdays", []);
+                          }}
+                          onBlur={field.handleBlur}
+                          aria-label="Frequency"
+                        />
+                      </Field.Root>
+                    )}
+                  </form.Field>
+                  <form.Field name="interval">
+                    {(field) => (
+                      <Field.Root>
+                        <Field.Label>Every</Field.Label>
+                        <Field.Control
+                          type="number"
+                          min="1"
+                          max="365"
+                          step="1"
+                          value={field.state.value}
+                          onValueChange={field.handleChange}
+                          onBlur={field.handleBlur}
+                          required
+                        />
+                      </Field.Root>
+                    )}
+                  </form.Field>
+                  <form.Field name="endDate">
+                    {(field) => (
+                      <Field.Root>
+                        <Field.Label>Ends</Field.Label>
+                        <Field.Control
+                          type="date"
+                          value={field.state.value}
+                          onValueChange={field.handleChange}
+                          onBlur={field.handleBlur}
+                        />
+                      </Field.Root>
+                    )}
+                  </form.Field>
+                  <form.Field name="weekdays">
+                    {(field) => (
+                      <fieldset className={styles.weekdayField}>
+                        <legend>Weekdays</legend>
+                        <div className={styles.weekdays}>
+                          {RECURRENCE_WEEKDAYS.map((weekday) => (
+                            <label className={styles.weekday} key={weekday}>
+                              <input
+                                type="checkbox"
+                                aria-label={weekdayLabels[weekday]}
+                                checked={field.state.value.includes(weekday)}
+                                disabled={form.getFieldValue("frequency") === "DAILY"}
+                                onChange={(event) => {
+                                  const next = event.target.checked
+                                    ? [...field.state.value, weekday]
+                                    : field.state.value.filter((value) => value !== weekday);
+                                  field.handleChange(next);
+                                }}
+                              />
+                              {weekdayLabels[weekday]}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    )}
+                  </form.Field>
+                  <form.Field name="active">
+                    {(field) => (
+                      <label className={styles.activeField}>
+                        <input
+                          type="checkbox"
+                          checked={field.state.value}
+                          onChange={(event) => field.handleChange(event.target.checked)}
+                        />
+                        Keep generating future occurrences
+                      </label>
+                    )}
+                  </form.Field>
+                  <p className={styles.recurrenceHint}>Only the next occurrence is added.</p>
+                </div>
+              )
+            }
+          </form.Subscribe>
           {error instanceof Error && (
             <FormError className={styles.error}>{error.message}</FormError>
           )}
           <div className={styles.formActions}>
-            <Button type="submit" disabled={saveMutation.isPending}>
-              {saveMutation.isPending
-                ? "Saving…"
-                : editingTodoID === null
-                  ? "Add todo"
-                  : "Save changes"}
-            </Button>
-            {editingTodoID !== null && (
-              <Button type="button" variant="secondary" onClick={resetForm}>
+            <form.Subscribe selector={(state) => state.values.mode}>
+              {(mode) => (
+                <Button type="submit" disabled={editorSaveMutation.isPending}>
+                  {editorSaveMutation.isPending
+                    ? "Saving…"
+                    : isEditing
+                      ? "Save changes"
+                      : mode === "recurring"
+                        ? "Add recurring todo"
+                        : "Add todo"}
+                </Button>
+              )}
+            </form.Subscribe>
+            {isEditing && (
+              <Button type="button" variant="secondary" onClick={resetEditor}>
                 Cancel
               </Button>
             )}
@@ -367,173 +512,11 @@ export function TodosPanel() {
 
       <Panel variant="solid" aria-labelledby="todo-recurrence-heading">
         <SectionHeading
-          eyebrow="Let the routine carry itself"
-          title={editingRecurrenceID === null ? "Recurring todo" : "Edit recurring todo"}
+          eyebrow="On repeat"
+          title="Recurring schedules"
           titleId="todo-recurrence-heading"
-          aside="Only the next occurrence is added."
+          aside={`${recurrences.length} ${recurrences.length === 1 ? "schedule" : "schedules"}`}
         />
-
-        <Form formApi={recurrenceForm} className={styles.recurrenceForm}>
-          <recurrenceForm.Field name="title">
-            {(field) => (
-              <Field.Root className={styles.titleField}>
-                <Field.Label>Recurring todo</Field.Label>
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  placeholder="e.g. Put out the bins"
-                  required
-                />
-              </Field.Root>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="defaultAssigneeMemberID">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Assignee</Field.Label>
-                <OptionField
-                  options={assignees
-                    .map((member) => ({
-                      value: String(member.id),
-                      label:
-                        member.id === session.household?.member_id
-                          ? `${member.display_name} (you)`
-                          : member.display_name,
-                    }))
-                    .concat([{ value: "unassigned", label: "Unassigned" }])}
-                  value={field.state.value}
-                  onValueChange={(value) => field.handleChange(value ?? "unassigned")}
-                  onBlur={field.handleBlur}
-                  aria-label="Recurring assignee"
-                  placeholder={canEdit ? "Anyone" : "No household members"}
-                  disabled={!canEdit}
-                />
-              </Field.Root>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="startDate">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Starts</Field.Label>
-                <Field.Control
-                  type="date"
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  required
-                />
-              </Field.Root>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="frequency">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Repeats</Field.Label>
-                <OptionField
-                  options={RECURRENCE_FREQUENCIES.map((frequency) => ({
-                    value: frequency,
-                    label: frequency === "DAILY" ? "Daily" : "Weekly",
-                  }))}
-                  value={field.state.value}
-                  onValueChange={(value) => {
-                    const frequency = (value ?? "WEEKLY") as RecurrenceFrequency;
-                    field.handleChange(frequency);
-                    if (frequency === "DAILY") recurrenceForm.setFieldValue("weekdays", []);
-                  }}
-                  onBlur={field.handleBlur}
-                  aria-label="Frequency"
-                />
-              </Field.Root>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="interval">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Every</Field.Label>
-                <Field.Control
-                  type="number"
-                  min="1"
-                  max="365"
-                  step="1"
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  required
-                />
-              </Field.Root>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="endDate">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Ends</Field.Label>
-                <Field.Control
-                  type="date"
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              </Field.Root>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="weekdays">
-            {(field) => (
-              <fieldset className={styles.weekdayField}>
-                <legend>Weekdays</legend>
-                <div className={styles.weekdays}>
-                  {RECURRENCE_WEEKDAYS.map((weekday) => (
-                    <label className={styles.weekday} key={weekday}>
-                      <input
-                        type="checkbox"
-                        aria-label={weekdayLabels[weekday]}
-                        checked={field.state.value.includes(weekday)}
-                        disabled={recurrenceForm.getFieldValue("frequency") === "DAILY"}
-                        onChange={(event) => {
-                          const next = event.target.checked
-                            ? [...field.state.value, weekday]
-                            : field.state.value.filter((value) => value !== weekday);
-                          field.handleChange(next);
-                        }}
-                      />
-                      {weekdayLabels[weekday]}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-          </recurrenceForm.Field>
-          <recurrenceForm.Field name="active">
-            {(field) => (
-              <label className={styles.activeField}>
-                <input
-                  type="checkbox"
-                  checked={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.checked)}
-                />
-                Keep generating future occurrences
-              </label>
-            )}
-          </recurrenceForm.Field>
-          {error instanceof Error && (
-            <FormError className={styles.error}>{error.message}</FormError>
-          )}
-          <div className={styles.formActions}>
-            <Button type="submit" disabled={recurrenceSaveMutation.isPending}>
-              {recurrenceSaveMutation.isPending
-                ? "Saving…"
-                : editingRecurrenceID === null
-                  ? "Add recurring todo"
-                  : "Save changes"}
-            </Button>
-            {editingRecurrenceID !== null && (
-              <Button type="button" variant="secondary" onClick={resetRecurrenceForm}>
-                Cancel
-              </Button>
-            )}
-          </div>
-        </Form>
-
         {recurrencesQuery.isError ? (
           <p className={styles.empty} role="alert">
             Could not load recurring todos. Please try again.

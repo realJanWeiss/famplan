@@ -94,6 +94,32 @@ have a note. It can be checked and records when and by whom it was checked.
 Checking an item does not change inventory by itself. A check operation may
 optionally create an inventory item as part of the same atomic operation.
 
+### Grocery generation from planned meals
+
+From the meal-plan page or MCP, users can preview Grocery requirements for an
+inclusive date range of at most 31 days, then apply the reviewed shortfall.
+Ingredients scale by planned servings divided by recipe servings and combine
+by product and compatible unit dimension. The preview shows required quantity,
+recorded inventory, unchecked Grocery quantity, and quantity to add.
+
+Inventory subtraction is optional and enabled by default. Only inventory with
+no expiration date or an expiration date on or after the range end is counted.
+Optional ingredients are excluded unless selected. Archived products and
+unspecified amounts are excluded and reported for manual review. Incompatible
+units remain separate and are reported; mass and volume are never converted
+using an assumed density.
+
+Applying preserves existing shopping items and adds the remaining shortfalls
+in one atomic batch. A changed preview requires rebuilding before applying.
+Concurrent applications cannot add the same outstanding quantity twice. Fresh
+previews account for unchecked Grocery items, including earlier additions;
+checked items are excluded. Generation does not reserve or consume inventory,
+and never removes purchases when the meal plan is reduced. The first version
+supports at most 100 product/dimension groups per preview.
+
+MCP exposes `preview_grocery_list` and `apply_grocery_list`. Applying requires
+the preview's date range, options, and `preview_token`.
+
 ### Meal planning
 
 Users can assign a recipe to a household date and one required meal slot:

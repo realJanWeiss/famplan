@@ -15,6 +15,7 @@ import { mealPlanQueryOptions } from "./queries";
 import type { MealPlanInput } from "./schema";
 import type { MealPlanItem } from "./service";
 import styles from "./meal-plan.module.css";
+import { GroceryBuilder } from "../shopping/grocery-builder";
 
 type MealPlanFormValues = {
   plannedDate: string;
@@ -128,6 +129,7 @@ export function MealPlanPanel() {
 
   return (
     <div className={styles.workspace}>
+      <GroceryBuilder key={householdID} />
       <Panel variant="solid" aria-labelledby="meal-plan-editor-heading">
         <SectionHeading
           eyebrow="Make room for what matters"

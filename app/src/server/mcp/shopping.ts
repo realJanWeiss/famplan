@@ -1,3 +1,8 @@
+import {
+  groceryApplyInputSchema,
+  groceryPreviewInputSchema,
+} from "../../features/shopping/grocery-schema";
+import { applyGroceries, previewGroceries } from "../../features/shopping/grocery-service";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
@@ -26,6 +31,27 @@ import { registerTool, toolResult } from "./shared";
 const shoppingListID = z.object({ shopping_list_id: z.number().int().positive() });
 const shoppingListItemID = z.object({ shopping_list_item_id: z.number().int().positive() });
 export function registerShoppingTools(server: McpServer, ctx: AppContext) {
+  registerTool(
+    server,
+    "preview_grocery_list",
+    {
+      description:
+        "Preview Grocery shortfalls for up to 31 days of planned meals, scaling servings and compatible units. Optionally subtract inventory lasting through the range and include optional ingredients. Accounts for unchecked Grocery items; reports ingredients needing manual review. Return the preview to the user before applying.",
+      inputSchema: groceryPreviewInputSchema,
+    },
+    async (input) => toolResult(await previewGroceries(ctx, input)),
+  );
+  registerTool(
+    server,
+    "apply_grocery_list",
+    {
+      description:
+        "Add the reviewed grocery shortfall atomically. Pass the date range, options, and preview_token from preview_grocery_list. Changed previews are rejected; concurrent applications do not duplicate shortfalls. Existing items are preserved.",
+      inputSchema: groceryApplyInputSchema,
+    },
+    async (input) => toolResult(await applyGroceries(ctx, input)),
+  );
+
   registerTool(
     server,
     "list_shopping_lists",

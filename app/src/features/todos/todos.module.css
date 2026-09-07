@@ -3,24 +3,23 @@
   gap: 1rem;
 }
 
-.form {
+.editorForm {
   display: grid;
-  grid-template-columns: minmax(12rem, 1.55fr) minmax(10rem, 1fr) minmax(9rem, 0.85fr) minmax(
-      9rem,
-      0.8fr
-    );
+  grid-template-columns: minmax(14rem, 1.45fr) minmax(10rem, 1fr) minmax(9rem, 0.8fr);
   align-items: end;
   gap: 0.75rem;
 }
 
-.recurrenceForm {
+.recurrenceFields {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(12rem, 1.55fr) minmax(10rem, 1fr) minmax(9rem, 0.85fr) minmax(
-      9rem,
-      0.8fr
-    );
+  grid-template-columns: repeat(4, minmax(9rem, 1fr));
   align-items: end;
   gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #e2e9df;
+  border-radius: 0.85rem;
+  background: #f8faf6;
 }
 
 .titleField {
@@ -39,8 +38,17 @@
 }
 
 .formActions {
+  grid-column: 1 / -1;
   display: flex;
   gap: 0.5rem;
+}
+
+.recurrenceHint {
+  grid-column: 2 / -1;
+  align-self: center;
+  margin: 0;
+  color: #78847c;
+  font-size: 0.78rem;
 }
 
 .weekdayField {
@@ -190,11 +198,11 @@
 }
 
 @media (max-width: 900px) {
-  .form {
+  .editorForm {
     grid-template-columns: 1fr 1fr;
   }
 
-  .recurrenceForm {
+  .recurrenceFields {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -203,19 +211,19 @@
     grid-column: 1 / -1;
   }
 
-  .recurrenceForm .titleField,
-  .recurrenceForm .error {
-    grid-column: 1 / -1;
+  .modeField {
+    grid-column: auto;
   }
 }
 
 @media (max-width: 640px) {
-  .form {
+  .editorForm {
     grid-template-columns: 1fr;
   }
 
-  .recurrenceForm {
+  .recurrenceFields {
     grid-template-columns: 1fr;
+    padding: 0.8rem;
   }
 
   .titleField,
@@ -223,10 +231,9 @@
     grid-column: auto;
   }
 
-  .recurrenceForm .titleField,
-  .recurrenceForm .error,
   .activeField,
-  .weekdayField {
+  .weekdayField,
+  .recurrenceHint {
     grid-column: auto;
   }
 

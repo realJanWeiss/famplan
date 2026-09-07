@@ -4,6 +4,8 @@ import { callTool, initializeMCP, mcpHeaders, toolData } from "./helpers/mcp";
 const expectedTools = [
   "add_household_member",
   "archive_product",
+  "apply_grocery_list",
+  "preview_grocery_list",
   "cancel_todo",
   "check_shopping_list_item",
   "complete_todo",
