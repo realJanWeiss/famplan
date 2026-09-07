@@ -36,13 +36,26 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   });
   const primaryHouseholdId = me.household.id as number;
 
-  const provisioned = toolData<Record<string, any>>(
-    await callTool(page.request, "provision_user", {
+  const unauthenticatedProvision = await request.post("/api/users", {
+    data: {
+      username: "unauthorized",
+      display_name: "Unauthorized",
+      password: "unauthorized-password",
+    },
+    headers: { Origin: "http://127.0.0.1:5173" },
+  });
+  expect(unauthenticatedProvision.status()).toBe(401);
+
+  const provisionResponse = await page.request.post("/api/users", {
+    data: {
       username: "maria",
       display_name: "Maria",
       password: "maria-password",
-    }),
-  );
+    },
+    headers: { Origin: "http://127.0.0.1:5173" },
+  });
+  expect(provisionResponse.status()).toBe(201);
+  const provisioned = (await provisionResponse.json()) as Record<string, any>;
   expect(provisioned).toMatchObject({
     user: { username: "maria", display_name: "Maria" },
     membership: { household_id: primaryHouseholdId, role: "member" },
@@ -56,6 +69,16 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   const mariaHouseholds = toolData<Record<string, any>>(await callTool(request, "households", {}));
   expect(mariaHouseholds.households).toHaveLength(1);
   expect(mariaHouseholds.households[0]).toMatchObject({ name: "Famplan Family" });
+
+  const memberProvision = await request.post("/api/users", {
+    data: {
+      username: "forbidden",
+      display_name: "Forbidden",
+      password: "forbidden-password",
+    },
+    headers: { Origin: "http://127.0.0.1:5173" },
+  });
+  expect(memberProvision.status()).toBe(403);
 
   const mariaLogout = await request.post("/api/auth/sign-out", {
     data: {},

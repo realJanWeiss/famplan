@@ -24,7 +24,10 @@ service, server functions, MCP tools, browser UI, and acceptance coverage.
 - [x] Remaining household workspaces: recurring todos.
 - [x] MCP external-surface hardening: complete tool coverage, authentication,
   protocol errors, request limits, and observability.
-- [ ] Release hardening: migration verification and deployment checks.
+- [ ] Release hardening: local migration, build, restart, persistence, SSR,
+  cookie, log, and cross-feature checks are automated by
+  `pnpm verify:release`; production provisioning and deployment verification
+  remain. See `docs/release-checklist.md`.
 
 ## Delivery sequence
 

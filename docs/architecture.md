@@ -65,6 +65,7 @@ Server routes are reserved for callers that need an HTTP endpoint independent
 of the Start application. The initial routes are:
 
 - Better Auth's handler route;
+- POST /api/users for administrator-only account provisioning;
 - /mcp for the MCP transport;
 - a minimal health route for deployment probes;
 - any explicitly approved future integration endpoint.

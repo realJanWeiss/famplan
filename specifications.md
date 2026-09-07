@@ -31,7 +31,9 @@ Cloudflare Worker.
 - A user may belong to one or more households. Every household-owned record is
   isolated by the authenticated household membership.
 - The initial product uses username and password sign-in. Account provisioning
-  is administrative; public self-registration is not required for the MVP.
+  is available only to authenticated administrators through `POST /api/users`;
+  it is not an MCP tool, and public self-registration is not required for the
+  MVP.
 - The account display name and username are distinct concepts. A username is a
   sign-in identifier; a display name is shown in the application.
 
@@ -122,7 +124,8 @@ The application source and deployment configuration live under app/.
 TanStack Start server functions are the default application boundary for
 browser reads and writes. They provide typed, same-origin calls from route
 loaders and components. Server routes are used for externally callable HTTP
-surfaces such as Better Auth, health checks, and MCP.
+surfaces such as Better Auth, administrative account provisioning, health
+checks, and MCP.
 
 The application does not require a standalone REST API. A compatibility or
 public HTTP API may be added later as a deliberate decision; it must call the

@@ -10,9 +10,12 @@
     "generate-routes": "tsr generate",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply famplan --local",
+    "test": "vitest run",
     "build": "vite build",
+    "verify:release": "pnpm build && node scripts/verify-release.mjs",
+    "verify:deployment-config": "node scripts/verify-deployment-config.mjs",
     "preview": "vite preview",
-    "deploy": "pnpm run build && wrangler deploy",
+    "deploy": "pnpm verify:deployment-config && pnpm build && wrangler deploy",
     "lint": "oxlint",
     "fmt": "oxfmt"
   },
@@ -56,6 +59,7 @@
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
+    "vitest": "^5.0.0",
     "wrangler": "^4.70.0"
   },
   "packageManager": "pnpm@11.25.0"

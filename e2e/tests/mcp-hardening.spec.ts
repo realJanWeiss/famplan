@@ -47,7 +47,6 @@ const expectedTools = [
   "list_todos",
   "list_units",
   "me",
-  "provision_user",
   "review_recipe",
   "revoke_api_key",
   "update_inventory_item",

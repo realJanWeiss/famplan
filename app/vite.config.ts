@@ -8,6 +8,8 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
+const verificationConfigPath = process.env.CLOUDFLARE_VITE_CONFIG_PATH;
+
 const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
@@ -16,6 +18,16 @@ const config = defineConfig({
   plugins: [
     devtools(),
     cloudflare({
+      configPath: verificationConfigPath,
+      config: verificationConfigPath
+        ? {
+            vars: {
+              BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
+              BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "",
+              SEED_DEMO_DATA: process.env.SEED_DEMO_DATA ?? "false",
+            },
+          }
+        : undefined,
       persistState: process.env.CLOUDFLARE_VITE_PERSIST_STATE_PATH
         ? { path: process.env.CLOUDFLARE_VITE_PERSIST_STATE_PATH }
         : undefined,

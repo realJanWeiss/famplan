@@ -6,7 +6,6 @@ import {
   createApiKey,
   createHousehold,
   listApiKeys,
-  provisionUser,
   revokeApiKey,
 } from "../../features/auth/service";
 import { publicMe, type AppContext } from "../context";
@@ -15,12 +14,6 @@ import { registerTool, toolResult } from "./shared";
 
 const userID = z.string().trim().min(1).max(128);
 const householdRole = z.enum(["admin", "member"]);
-const provisionUserInput = z.object({
-  username: z.string().trim().min(3).max(30),
-  display_name: z.string().trim().min(1).max(100),
-  password: z.string().min(12).max(128),
-  role: householdRole.optional(),
-});
 const createApiKeyInput = z.object({
   name: z.string().trim().min(1).max(100),
   user_id: userID.optional(),
@@ -104,17 +97,6 @@ export function registerAuthTools(server: McpServer, ctx: AppContext) {
       },
     },
     async ({ name, timezone }) => toolResult(await createHousehold(ctx, { name, timezone })),
-  );
-
-  registerTool(
-    server,
-    "provision_user",
-    {
-      description: "Provision a password account in the selected household (administrator only).",
-      inputSchema: provisionUserInput,
-    },
-    async ({ username, display_name, password, role }) =>
-      toolResult(await provisionUser(ctx, { username, displayName: display_name, password, role })),
   );
 
   registerTool(

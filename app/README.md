@@ -22,9 +22,11 @@ Better Auth is served under `/api/auth/*`, health is available at `/api/health`,
 and the stateless MCP endpoint is `/mcp`. Browser data access uses TanStack
 Start server functions backed by the feature services.
 
-Household administration and scoped MCP API-key management are available
-through the authenticated MCP tools. API-key secrets are shown only in the
-creation response; production deployments must set `BETTER_AUTH_URL` to an
+Password accounts are provisioned with `POST /api/users`, which requires an
+authenticated owner or administrator and creates the account in the selected
+household. Household administration and scoped MCP API-key management remain
+available through authenticated MCP tools. API-key secrets are shown only in
+the creation response; production deployments must set `BETTER_AUTH_URL` to an
 HTTPS origin and provide a strong `BETTER_AUTH_SECRET`.
 
 MCP requests have a 256 KiB payload limit and a D1-backed limit of 60 requests
@@ -35,3 +37,7 @@ included in the structured `mcp_request` Worker log entry.
 
 Build the Worker bundle with `pnpm build`. Deploy it with `pnpm deploy` after
 configuring the D1 database ID and Worker secrets in Wrangler.
+
+Run the local release gate from the repository root with
+`pnpm verify:release`. The production-only deployment and secret checks are
+listed in `docs/release-checklist.md`.
