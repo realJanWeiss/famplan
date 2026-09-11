@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/app-shell";
-import { Kicker } from "../../components/ui/text";
 import { useSession } from "../../features/auth/use-session";
 import styles from "./index.module.css";
 
@@ -10,7 +9,6 @@ const workspaces = [
     description: "Shape the days ahead around breakfast, lunch, and dinner.",
     icon: "◷",
     to: "/app/meal-plan",
-    status: "Planned",
     tone: "warm",
   },
   {
@@ -18,7 +16,6 @@ const workspaces = [
     description: "Keep the family favourites, ingredients, and steps together.",
     icon: "♧",
     to: "/app/recipes",
-    status: "Planned",
     tone: "green",
   },
   {
@@ -26,7 +23,6 @@ const workspaces = [
     description: "Know what is already at home and what is nearing its expiry.",
     icon: "▣",
     to: "/app/inventory",
-    status: "Planned",
     tone: "blue",
   },
   {
@@ -34,7 +30,6 @@ const workspaces = [
     description: "Turn the next shop into a shared, checkable list.",
     icon: "🛒",
     to: "/app/shopping",
-    status: "Ready",
     tone: "yellow",
   },
   {
@@ -42,7 +37,6 @@ const workspaces = [
     description: "Share the small jobs that keep everyday life moving.",
     icon: "✓",
     to: "/app/todos",
-    status: "Planned",
     tone: "purple",
   },
   {
@@ -50,7 +44,6 @@ const workspaces = [
     description: "Maintain the household products used across your planning.",
     icon: "◉",
     to: "/app/products",
-    status: "Ready",
     tone: "teal",
   },
 ] as const;
@@ -62,11 +55,6 @@ const toneClassNames = {
   yellow: styles.cardYellow,
   purple: styles.cardPurple,
   teal: styles.cardTeal,
-};
-
-const statusClassNames = {
-  Planned: styles.statusPlanned,
-  Ready: styles.statusReady,
 };
 
 export const Route = createFileRoute("/app/")({
@@ -92,9 +80,6 @@ export const Route = createFileRoute("/app/")({
               <span className={styles.cardTopline}>
                 <span className={styles.cardIcon} aria-hidden="true">
                   {workspace.icon}
-                </span>
-                <span className={`${styles.cardStatus} ${statusClassNames[workspace.status]}`}>
-                  {workspace.status}
                 </span>
               </span>
               <span className={styles.cardTitle}>{workspace.title}</span>

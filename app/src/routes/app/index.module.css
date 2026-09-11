@@ -87,25 +87,6 @@
   font-size: 1.15rem;
 }
 
-.cardStatus {
-  padding: 0.27rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.statusPlanned {
-  color: #7a7867;
-  background: rgba(255, 255, 255, 0.48);
-}
-
-.statusReady {
-  color: #356344;
-  background: rgba(255, 255, 255, 0.72);
-}
-
 .cardTitle,
 .cardDescription,
 .cardArrow {
