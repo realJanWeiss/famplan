@@ -8,8 +8,11 @@
     {
       "binding": "DB",
       "database_name": "famplan",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "998fe7f9-fcf7-4567-878c-9c1664852d2c",
       "migrations_dir": "drizzle/migrations",
     },
   ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://famplan.weiss-jan.workers.dev",
+  }
 }
