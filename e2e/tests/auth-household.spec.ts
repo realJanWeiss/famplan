@@ -109,7 +109,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
 
   await page.getByRole("link", { name: "MCP access" }).click();
   await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
-  await page.getByLabel("API key name").fill("MCP acceptance");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("MCP acceptance");
   await page.getByRole("button", { name: "Create key" }).click();
   const secret = await page.locator("code").filter({ hasText: "fp_" }).first().textContent();
   expect(secret).toBeTruthy();

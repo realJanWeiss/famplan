@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { callTool, initializeMCP, mcpHeaders, toolData } from "./helpers/mcp";
+import { callTool, initializeMCP, mcpHeaders } from "./helpers/mcp";
 
 const expectedTools = [
   "add_household_member",
