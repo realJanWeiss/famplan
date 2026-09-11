@@ -106,10 +106,6 @@ export function AppShell({
         </div>
 
         <Navigation />
-
-        <p className={styles.sidebarFooter}>
-          A calmer way to keep meals, supplies, and everyday jobs in sync.
-        </p>
       </aside>
 
       <div className={styles.main}>

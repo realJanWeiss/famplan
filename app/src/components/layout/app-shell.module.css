@@ -141,15 +141,6 @@
   color: #4d7c59;
 }
 
-.sidebarFooter {
-  margin-top: auto;
-  padding: 1rem 0.75rem 0;
-  border-top: 1px solid #e6ede3;
-  color: #8a958d;
-  font-size: 0.76rem;
-  line-height: 1.5;
-}
-
 .main {
   min-width: 0;
 }
