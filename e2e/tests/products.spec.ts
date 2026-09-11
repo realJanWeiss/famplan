@@ -42,4 +42,50 @@ test("products share MCP and browser behavior", async ({ page }) => {
   const archivedProduct = page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" });
   await expect(archivedProduct).toBeVisible();
   await expect(archivedProduct.getByText("Archived", { exact: true })).toBeVisible();
+
+  await archivedProduct.getByRole("button", { name: "Unarchive Extra Virgin Olive Oil" }).click();
+  await expect(archivedProduct.getByText("Archived", { exact: true })).not.toBeVisible();
+  await archivedProduct.getByRole("button", { name: "Delete Extra Virgin Olive Oil" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" }),
+  ).not.toBeVisible();
+
+  const mcpProduct = toolData<{ id: number }>(
+    await callTool(page.request, "create_product", { name: "MCP Lifecycle Product" }),
+  );
+  const mcpArchived = toolData<{ archived_at: string | null }>(
+    await callTool(page.request, "archive_product", { product_id: mcpProduct.id }),
+  );
+  expect(mcpArchived.archived_at).not.toBeNull();
+  const mcpUnarchived = toolData<{ archived_at: string | null }>(
+    await callTool(page.request, "unarchive_product", { product_id: mcpProduct.id }),
+  );
+  expect(mcpUnarchived.archived_at).toBeNull();
+  expect(
+    toolData<{ deleted: boolean }>(
+      await callTool(page.request, "delete_product", { product_id: mcpProduct.id }),
+    ),
+  ).toMatchObject({ deleted: true });
+
+  const referencedProduct = toolData<{ id: number }>(
+    await callTool(page.request, "create_product", {
+      name: "Referenced Product",
+      default_unit_code: "kg",
+    }),
+  );
+  const inventoryItem = toolData<{ id: number }>(
+    await callTool(page.request, "create_inventory_item", {
+      product_id: referencedProduct.id,
+      quantity_value: 1,
+      unit_code: "kg",
+    }),
+  );
+  await page.reload();
+  const referencedRow = page.getByRole("listitem").filter({ hasText: "Referenced Product" });
+  await referencedRow.getByRole("button", { name: "Delete Referenced Product" }).click();
+  await expect(page.getByText("product is referenced and cannot be deleted")).toBeVisible();
+
+  await callTool(page.request, "delete_inventory_item", { inventory_item_id: inventoryItem.id });
+  await referencedRow.getByRole("button", { name: "Delete Referenced Product" }).click();
+  await expect(referencedRow).not.toBeVisible();
 });

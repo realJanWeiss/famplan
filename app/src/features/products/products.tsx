@@ -8,7 +8,13 @@ import { OptionField } from "../../components/ui/option-field";
 import { Panel } from "../../components/ui/panel";
 import { FormError, Kicker } from "../../components/ui/text";
 import { useSession } from "../auth/use-session";
-import { addProduct, archiveProductByID, editProduct as updateProduct } from "./server";
+import {
+  addProduct,
+  archiveProductByID,
+  deleteProductByID,
+  editProduct as updateProduct,
+  unarchiveProductByID,
+} from "./server";
 import { productsQueryOptions, unitsQueryOptions } from "./queries";
 import type { Product } from "./service";
 import styles from "./products.module.css";
@@ -51,6 +57,19 @@ export function ProductsPanel() {
       void queryClient.invalidateQueries({ queryKey: ["products"] });
     },
   });
+  const unarchiveMutation = useMutation({
+    mutationFn: (productID: number) => unarchiveProductByID({ data: { productID } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (productID: number) => deleteProductByID({ data: { productID } }),
+    onSuccess: (_data, productID) => {
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
+      if (editingProductID === productID) resetForm();
+    },
+  });
 
   function resetForm() {
     setEditingProductID(null);
@@ -64,7 +83,11 @@ export function ProductsPanel() {
 
   const products = productsQuery.data?.products ?? [];
   const units = unitsQuery.data?.units ?? [];
-  const error = productMutation.error ?? archiveMutation.error;
+  const error =
+    productMutation.error ??
+    archiveMutation.error ??
+    unarchiveMutation.error ??
+    deleteMutation.error;
 
   return (
     <Panel aria-labelledby="products-heading">
@@ -164,7 +187,17 @@ export function ProductsPanel() {
                 >
                   Edit
                 </Button>
-                {!item.archived_at && (
+                {item.archived_at ? (
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    aria-label={`Unarchive ${item.name}`}
+                    disabled={unarchiveMutation.isPending}
+                    onClick={() => unarchiveMutation.mutate(item.id)}
+                  >
+                    Unarchive
+                  </Button>
+                ) : (
                   <Button
                     variant="danger"
                     type="button"
@@ -175,6 +208,15 @@ export function ProductsPanel() {
                     Archive
                   </Button>
                 )}
+                <Button
+                  variant="danger"
+                  type="button"
+                  aria-label={`Delete ${item.name}`}
+                  disabled={deleteMutation.isPending}
+                  onClick={() => deleteMutation.mutate(item.id)}
+                >
+                  Delete
+                </Button>
               </div>
             </li>
           ))}

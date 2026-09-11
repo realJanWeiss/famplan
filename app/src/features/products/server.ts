@@ -5,9 +5,11 @@ import { productInputSchema } from "./schema";
 import {
   archiveProduct,
   createProduct,
+  deleteProduct,
   getProduct,
   listProducts,
   listUnits,
+  unarchiveProduct,
   updateProduct,
 } from "./service";
 
@@ -38,3 +40,14 @@ export const editProduct = createServerFn({ method: "POST" })
 export const archiveProductByID = createServerFn({ method: "POST" })
   .validator(productID)
   .handler(async ({ data }) => archiveProduct(await getAppContext(), data.productID));
+
+export const unarchiveProductByID = createServerFn({ method: "POST" })
+  .validator(productID)
+  .handler(async ({ data }) => unarchiveProduct(await getAppContext(), data.productID));
+
+export const deleteProductByID = createServerFn({ method: "POST" })
+  .validator(productID)
+  .handler(async ({ data }) => {
+    await deleteProduct(await getAppContext(), data.productID);
+    return { deleted: true, product_id: data.productID };
+  });

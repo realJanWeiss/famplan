@@ -1,6 +1,12 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
-import { products, units } from "../../server/db/schema";
+import {
+  inventoryItems,
+  products,
+  recipeIngredients,
+  shoppingListItems,
+  units,
+} from "../../server/db/schema";
 import { cleanName, iso } from "../../server/format";
 import type { ProductInput } from "./schema";
 
@@ -143,14 +149,66 @@ export async function updateProduct(ctx: AppContext, productId: number, input: P
   }
 }
 
-export async function archiveProduct(ctx: AppContext, productId: number) {
+async function setProductArchived(ctx: AppContext, productId: number, archived: boolean) {
   const existing = await getProduct(ctx, productId);
-  if (existing.archived_at) return existing;
+  if (Boolean(existing.archived_at) === archived) return existing;
+  const now = new Date();
   const rows = await ctx.db
     .update(products)
-    .set({ archivedAt: new Date(), updatedAt: new Date() })
+    .set({ archivedAt: archived ? now : null, updatedAt: now })
     .where(and(eq(products.householdId, ctx.identity.householdId), eq(products.id, productId)))
     .returning();
   if (!rows[0]) throw new AppError("NOT_FOUND", "product not found");
   return toProduct(rows[0]);
+}
+
+export function archiveProduct(ctx: AppContext, productId: number) {
+  return setProductArchived(ctx, productId, true);
+}
+
+export function unarchiveProduct(ctx: AppContext, productId: number) {
+  return setProductArchived(ctx, productId, false);
+}
+
+async function hasProductReferences(ctx: AppContext, productId: number) {
+  const [recipeReference, shoppingReference, inventoryReference] = await Promise.all([
+    ctx.db
+      .select({ id: recipeIngredients.id })
+      .from(recipeIngredients)
+      .where(eq(recipeIngredients.productId, productId))
+      .limit(1),
+    ctx.db
+      .select({ id: shoppingListItems.id })
+      .from(shoppingListItems)
+      .where(eq(shoppingListItems.productId, productId))
+      .limit(1),
+    ctx.db
+      .select({ id: inventoryItems.id })
+      .from(inventoryItems)
+      .where(eq(inventoryItems.productId, productId))
+      .limit(1),
+  ]);
+
+  return (
+    recipeReference.length > 0 || shoppingReference.length > 0 || inventoryReference.length > 0
+  );
+}
+
+export async function deleteProduct(ctx: AppContext, productId: number) {
+  await getProduct(ctx, productId);
+  try {
+    if (await hasProductReferences(ctx, productId)) {
+      throw new AppError("CONFLICT", "product is referenced and cannot be deleted");
+    }
+    const rows = await ctx.db
+      .delete(products)
+      .where(and(eq(products.householdId, ctx.identity.householdId), eq(products.id, productId)))
+      .returning({ id: products.id });
+    if (!rows[0]) throw new AppError("NOT_FOUND", "product not found");
+  } catch (error) {
+    if (error instanceof Error && /foreign key/i.test(error.message)) {
+      throw new AppError("CONFLICT", "product is referenced and cannot be deleted");
+    }
+    throw error;
+  }
 }

@@ -18,6 +18,7 @@ const expectedTools = [
   "create_shopping_list_item",
   "create_todo",
   "create_todo_recurrence",
+  "delete_product",
   "delete_inventory_item",
   "delete_meal_plan_item",
   "delete_recipe",
@@ -58,6 +59,7 @@ const expectedTools = [
   "update_shopping_list_item",
   "update_todo",
   "update_todo_recurrence",
+  "unarchive_product",
 ].sort();
 
 test("MCP exposes the complete tool surface with bounded, observable requests", async ({

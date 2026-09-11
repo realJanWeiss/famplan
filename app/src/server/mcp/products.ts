@@ -4,9 +4,11 @@ import { productInputSchema } from "../../features/products/schema";
 import {
   archiveProduct,
   createProduct,
+  deleteProduct,
   getProduct,
   listProducts,
   listUnits,
+  unarchiveProduct,
   updateProduct,
 } from "../../features/products/service";
 import type { AppContext } from "../context";
@@ -83,5 +85,28 @@ export function registerProductTools(server: McpServer, ctx: AppContext) {
       inputSchema: productID,
     },
     async ({ product_id }) => toolResult(await archiveProduct(ctx, product_id)),
+  );
+
+  registerTool(
+    server,
+    "unarchive_product",
+    {
+      description: "Restore an archived household product.",
+      inputSchema: productID,
+    },
+    async ({ product_id }) => toolResult(await unarchiveProduct(ctx, product_id)),
+  );
+
+  registerTool(
+    server,
+    "delete_product",
+    {
+      description: "Permanently delete an unreferenced household product.",
+      inputSchema: productID,
+    },
+    async ({ product_id }) => {
+      await deleteProduct(ctx, product_id);
+      return toolResult({ deleted: true, product_id });
+    },
   );
 }
