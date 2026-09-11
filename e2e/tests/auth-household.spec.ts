@@ -113,16 +113,8 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await page.getByRole("button", { name: "Create key" }).click();
   const secret = await page.locator("code").filter({ hasText: "fp_" }).first().textContent();
   expect(secret).toBeTruthy();
-  const createdKeys = toolData<{ api_keys: Array<{ id: string; name: string }> }>(
-    await callTool(page.request, "list_api_keys", {}),
-  );
-  const createdKey = createdKeys.api_keys.find((key) => key.name === "MCP acceptance");
-  expect(createdKey).toBeDefined();
-  if (!secret || !createdKey) throw new Error("The MCP key was not created");
-  const issuedKey = {
-    id: createdKey.id,
-    secret,
-  };
+  if (!secret) throw new Error("The MCP key was not created");
+  const issuedKey = { secret };
   expect(issuedKey.secret).toMatch(/^fp_[A-Za-z0-9_-]{43}$/);
   expect(JSON.stringify(issuedKey)).not.toContain("key_hash");
   const authorization = { Authorization: `Bearer ${issuedKey.secret}` };
@@ -136,12 +128,6 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
     user: { username: "jan" },
     household: { name: "Famplan Family" },
   });
-  const apiKeyMetadata = toolData<Record<string, any>>(
-    await callTool(page.request, "list_api_keys", {}, authorization),
-  );
-  expect(JSON.stringify(apiKeyMetadata)).not.toContain(issuedKey.secret);
-  expect(JSON.stringify(apiKeyMetadata)).not.toContain("key_hash");
-
   const apiKeyCrossHousehold = await page.request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 5, method: "tools/list", params: {} },
     headers: {
@@ -173,10 +159,20 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   });
   expect(crossHousehold.status()).toBe(403);
 
-  const revoked = toolData<Record<string, any>>(
-    await callTool(page.request, "revoke_api_key", { id: issuedKey.id }, authorization),
-  );
-  expect(revoked).toMatchObject({ revoked: true, id: issuedKey.id });
+  await page.goto("/");
+  await page.getByLabel("Username").fill("jan");
+  await page.getByLabel("Password").fill("jan-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await page.goto("/app/mcp");
+  await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
+  const createdKey = page.locator("li").filter({ hasText: "MCP acceptance" });
+  await expect(createdKey).toBeVisible();
+  const revokeButton = createdKey.getByRole("button", { name: "Revoke" });
+  await revokeButton.click();
+  await expect(revokeButton).toBeDisabled();
+  await expect(revokeButton).toBeEnabled();
+
   const revokedRequest = await page.request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 3, method: "tools/list", params: {} },
     headers: { ...mcpHeaders, ...authorization },

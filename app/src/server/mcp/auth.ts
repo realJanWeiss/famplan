@@ -1,12 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import {
-  addHouseholdMember,
-  createHousehold,
-  listApiKeys,
-  revokeApiKey,
-} from "../../features/auth/service";
+import { addHouseholdMember, createHousehold } from "../../features/auth/service";
 import { publicMe, type AppContext } from "../context";
 import { householdMembers, user } from "../db/schema";
 import { registerTool, toolResult } from "./shared";
@@ -102,22 +97,5 @@ export function registerAuthTools(server: McpServer, ctx: AppContext) {
     },
     async ({ user_id, role }) =>
       toolResult(await addHouseholdMember(ctx, { userId: user_id, role })),
-  );
-
-  registerTool(
-    server,
-    "list_api_keys",
-    { description: "List API-key metadata without exposing secrets or hashes." },
-    async () => toolResult(await listApiKeys(ctx)),
-  );
-
-  registerTool(
-    server,
-    "revoke_api_key",
-    {
-      description: "Revoke a household API key (the owner or an administrator may revoke it).",
-      inputSchema: { id: userID },
-    },
-    async ({ id }) => toolResult(await revokeApiKey(ctx, id)),
   );
 }
