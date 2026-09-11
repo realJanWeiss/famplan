@@ -82,19 +82,6 @@ export const Route = createFileRoute("/app/")({
           description="Choose a workspace to keep one part of family life moving together."
         />
 
-        <section className={styles.overviewIntro} aria-labelledby="overview-heading">
-          <div>
-            <Kicker>Your household at a glance</Kicker>
-            <h2 className={styles.overviewTitle} id="overview-heading">
-              Everything has a place.
-            </h2>
-          </div>
-          <p className={styles.overviewDescription}>
-            Famplan is growing one focused workspace at a time. Start with products today, then make
-            the rest of your household plan your own as each area comes online.
-          </p>
-        </section>
-
         <section className={styles.workspaceGrid} aria-label="Household workspaces">
           {workspaces.map((workspace) => (
             <Link
