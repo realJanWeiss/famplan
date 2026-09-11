@@ -12,6 +12,7 @@
     "db:migrate:local:raw": "wrangler d1 migrations apply famplan --local",
     "seed:demo": "node scripts/seed-demo.ts",
     "db:migrate:local": "pnpm db:migrate:local:raw && pnpm seed:demo",
+    "bootstrap:owner": "node scripts/bootstrap-owner.ts",
     "test": "vitest run",
     "build": "vite build",
     "verify:release": "pnpm build && node scripts/verify-release.mjs",

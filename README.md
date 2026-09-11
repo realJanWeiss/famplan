@@ -20,8 +20,8 @@ Start the application from inside `app/`:
 pnpm dev
 ```
 
-The local app creates an idempotent development household with these
-accounts:
+The local migration command creates an idempotent development household with
+these accounts:
 
 - `jan` / `jan-password`
 - `lena` / `lena-password`
@@ -39,6 +39,8 @@ single Cloudflare Worker.
 Before deployment, replace the placeholder `database_id` in
 `app/wrangler.jsonc` with the real Cloudflare D1 database ID and set a
 private `BETTER_AUTH_SECRET`.
+
+After applying the production migration, create the first owner with `pnpm --dir app bootstrap:owner`.
 
 Read the product and implementation documentation in:
 

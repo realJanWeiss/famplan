@@ -20,6 +20,8 @@ Better Auth is served under `/api/auth/*`, health is available at `/api/health`,
 
 Password accounts are provisioned with `POST /api/users`, which requires an authenticated owner or administrator and creates the account in the selected household. Household administration and scoped MCP API-key management remain available through authenticated MCP tools. API-key secrets are shown only in the creation response; production deployments must set `BETTER_AUTH_URL` to an HTTPS origin and provide a strong `BETTER_AUTH_SECRET`.
 
+After applying the production migrations, create the first owner from an interactive terminal with `pnpm bootstrap:owner`. The command is remote-only, refuses to run against a non-empty database, and never exposes a bootstrap HTTP endpoint. Once the owner signs in, additional family accounts can be provisioned through the administrator-only account workflow.
+
 MCP requests have a 256 KiB payload limit and a D1-backed limit of 60 requests per credential per minute. Deployments can override the rate with the `MCP_RATE_LIMIT_MAX` and `MCP_RATE_LIMIT_WINDOW_SECONDS` Worker variables. Responses include a request ID and rate-limit headers; the same request ID is included in the structured `mcp_request` Worker log entry.
 
 Build the Worker bundle with `pnpm build`. Deploy it with `pnpm deploy` after configuring the D1 database ID and Worker secrets in Wrangler.

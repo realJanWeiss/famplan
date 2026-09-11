@@ -25,6 +25,9 @@ Before the first production deployment:
   the browser UI genuinely uses them.
 - Apply reviewed migrations with
   `wrangler d1 migrations apply famplan --remote` before deploying.
+- On a fresh production database, create the first owner with
+  `pnpm --dir app bootstrap:owner` after applying migrations and before the
+  first sign-in.
 - Deploy with `pnpm --dir app deploy`, then check `/api/health` and sign in.
 - Complete one family workflow in the browser and through an API-key-authenticated
   MCP client. Restart or redeploy the Worker and verify the session and data.
