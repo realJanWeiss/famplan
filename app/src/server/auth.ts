@@ -8,6 +8,12 @@ import { schema, user } from "./db/schema";
 const localTrustedOrigins = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"];
 const localHostnames = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+function positiveInteger(value: string | undefined, fallback: number) {
+  if (!value || !/^\d+$/.test(value)) return fallback;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 function parseBaseURL(baseURL: string) {
   try {
     const url = new URL(baseURL);
@@ -112,9 +118,10 @@ export function createAuth(db: AppDatabase) {
       window: 60,
       max: 100,
       customRules: {
-        // Demo data is local-only, so the local seeded acceptance suite can
-        // sign in each browser context without changing the production limit.
-        "/sign-in/username": { window: 60, max: appEnv.SEED_DEMO_DATA === "true" ? 20 : 5 },
+        "/sign-in/username": {
+          window: 60,
+          max: positiveInteger(appEnv.AUTH_SIGN_IN_RATE_LIMIT_MAX, 5),
+        },
       },
     },
     databaseHooks: {

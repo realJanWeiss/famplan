@@ -24,10 +24,17 @@ const config = defineConfig({
             vars: {
               BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
               BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "",
-              SEED_DEMO_DATA: process.env.SEED_DEMO_DATA ?? "false",
+              AUTH_SIGN_IN_RATE_LIMIT_MAX: process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX ?? "",
             },
           }
-        : undefined,
+        : process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX
+          ? (workerConfig) => ({
+              vars: {
+                ...workerConfig.vars,
+                AUTH_SIGN_IN_RATE_LIMIT_MAX: process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX,
+              },
+            })
+          : undefined,
       persistState: process.env.CLOUDFLARE_VITE_PERSIST_STATE_PATH
         ? { path: process.env.CLOUDFLARE_VITE_PERSIST_STATE_PATH }
         : undefined,

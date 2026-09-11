@@ -7,6 +7,7 @@ import process from "node:process";
 const appDirectory = resolve(import.meta.dirname, "..");
 const wrangler = join(appDirectory, "node_modules", ".bin", "wrangler");
 const vite = join(appDirectory, "node_modules", ".bin", "vite");
+const seedDemo = join(appDirectory, "scripts", "seed-demo.ts");
 const runtimeDirectory = await mkdtemp(join(tmpdir(), "famplan-release-"));
 const stateDirectory = join(runtimeDirectory, "cloudflare-state");
 const verificationConfig = join(runtimeDirectory, "wrangler.json");
@@ -191,7 +192,10 @@ try {
   );
 
   console.log("\nVerifying deep links and creating data through MCP...");
-  await startServer({ BETTER_AUTH_URL: origin, SEED_DEMO_DATA: "true" });
+  await run(process.execPath, [seedDemo], {
+    env: { CLOUDFLARE_VITE_PERSIST_STATE_PATH: stateDirectory },
+  });
+  await startServer({ BETTER_AUTH_URL: origin });
   const deepLink = await fetch(`${origin}/app/products`);
   const deepLinkHtml = await deepLink.text();
   assert(deepLink.ok && deepLinkHtml.includes("Opening your household"), "Deep-link SSR failed");
@@ -227,7 +231,7 @@ try {
 
   console.log("\nRestarting with production auth settings and the same D1 state...");
   const productionOrigin = "https://famplan.example.com";
-  await startServer({ BETTER_AUTH_URL: productionOrigin, SEED_DEMO_DATA: "false" });
+  await startServer({ BETTER_AUTH_URL: productionOrigin });
   const productionSession = await signIn(productionOrigin);
   assert(
     /;\s*Secure(?:;|$)/i.test(productionSession.setCookie),

@@ -29,7 +29,7 @@ interface Env {
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
   BETTER_AUTH_TRUSTED_ORIGINS?: string;
-  SEED_DEMO_DATA?: string;
+  AUTH_SIGN_IN_RATE_LIMIT_MAX?: string;
 }
 
 declare module "cloudflare:workers" {

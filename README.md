@@ -6,7 +6,7 @@
 pnpm install
 ```
 
-The first time, copy the local variables and apply the D1 migration:
+The first time, copy the local variables and apply the D1 migration. This also adds the local demo household and accounts:
 
 ```sh
 cd app

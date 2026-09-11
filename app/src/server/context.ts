@@ -2,7 +2,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { createAuth, type AppAuth } from "./auth";
 import { authenticateApiKey, API_KEY_PREFIX } from "./api-keys";
-import { ensureDevelopmentSeed, getDb, type AppDatabase } from "./db/client";
+import { getDb, type AppDatabase } from "./db/client";
 import { householdMembers, households, session, user } from "./db/schema";
 
 export const HOUSEHOLD_SELECTION_COOKIE = "famplan_household";
@@ -209,7 +209,6 @@ export function selectedMembership(
 
 export async function getAppContext(request?: Request): Promise<AppContext> {
   const db = getDb();
-  await ensureDevelopmentSeed(db);
   const auth = createAuth(db);
   const currentRequest = request ?? getRequest();
   const principal = await authenticatedUser(db, auth, currentRequest);

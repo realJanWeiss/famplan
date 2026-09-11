@@ -21,7 +21,6 @@ Before the first production deployment:
 - Set `BETTER_AUTH_URL` to the public HTTPS origin as a Worker variable.
 - Set a random `BETTER_AUTH_SECRET` of at least 32 characters with
   `wrangler secret put BETTER_AUTH_SECRET`. Never commit it.
-- Leave `SEED_DEMO_DATA` unset (or set it to `false`) in production.
 - Add any additional HTTPS origins to `BETTER_AUTH_TRUSTED_ORIGINS` only when
   the browser UI genuinely uses them.
 - Apply reviewed migrations with

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createAuth } from "../../../server/auth";
-import { ensureDevelopmentSeed, getDb } from "../../../server/db/client";
+import { getDb } from "../../../server/db/client";
 
 function authPath(request: Request) {
   return new URL(request.url).pathname.replace(/\/+$/, "");
@@ -45,7 +45,6 @@ async function removeSessionToken(response: Response) {
 
 async function handleAuth({ request }: { request: Request }) {
   const db = getDb();
-  await ensureDevelopmentSeed(db);
   const path = authPath(request);
   if (path.endsWith("/sign-in/email")) {
     return emailPasswordDisabledResponse();
