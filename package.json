@@ -13,8 +13,8 @@
     "dev": "pnpm --filter app dev",
     "test": "pnpm --filter app test && pnpm --filter e2e test",
     "test:unit": "pnpm --filter app test",
-    "verify:release": "pnpm test && pnpm --filter app verify:release",
     "test:ui": "pnpm --filter e2e test:ui",
+    "verify:release": "pnpm test && pnpm --filter app verify:release",
     "fmt": "pnpm -r fmt",
     "lint": "pnpm -r lint"
   },
