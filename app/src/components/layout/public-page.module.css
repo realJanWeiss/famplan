@@ -31,30 +31,6 @@
   letter-spacing: -0.04em;
 }
 
-.statusPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid #d7e3d1;
-  border-radius: 999px;
-  color: #53645a;
-  background: rgba(255, 255, 255, 0.64);
-  font-size: 0.84rem;
-  font-weight: 650;
-}
-
-.statusDot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: #d19b4a;
-}
-
-.statusPill[data-status="ready"] .statusDot {
-  background: #5d9a6a;
-}
-
 .welcomeCard {
   margin-top: clamp(3.5rem, 12vw, 8rem);
   padding: clamp(2rem, 7vw, 5.5rem);
@@ -142,12 +118,6 @@
 
   .header {
     align-items: flex-start;
-  }
-
-  .statusPill {
-    margin-top: 0.35rem;
-    padding: 0.45rem 0.65rem;
-    font-size: 0.75rem;
   }
 
   .welcomeCard {

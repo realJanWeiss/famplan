@@ -3,7 +3,6 @@ import { Kicker } from "../components/ui/text";
 import styles from "../components/layout/public-page.module.css";
 import { LoginOrSession } from "../features/auth/session";
 import { meQueryOptions } from "../features/auth/queries";
-import { useHealth } from "../features/system/health";
 
 export const Route = createFileRoute("/")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
@@ -14,8 +13,6 @@ export const Route = createFileRoute("/")({
     }
   },
   component: function IndexRoute() {
-    const health = useHealth();
-
     return (
       <main className={styles.shell}>
         <header className={styles.header}>
@@ -23,10 +20,6 @@ export const Route = createFileRoute("/")({
             <p className={styles.eyebrow}>Family life planning</p>
             <h1 className={styles.title}>Famplan</h1>
           </div>
-          <span className={styles.statusPill} data-status={health.isSuccess ? "ready" : "waiting"}>
-            <span className={styles.statusDot} aria-hidden="true" />
-            {health.isSuccess ? "Ready" : "Connecting"}
-          </span>
         </header>
 
         <LoginOrSession />
@@ -74,7 +67,7 @@ export const Route = createFileRoute("/")({
 
         <footer className={styles.footer}>
           <span>Famplan MVP</span>
-          <span>{health.isError ? "API unavailable" : "Household tools are coming together"}</span>
+          <span>Household tools are coming together</span>
         </footer>
       </main>
     );
