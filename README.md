@@ -47,7 +47,7 @@ Read the product and implementation documentation in:
 - specifications.md
 - docs/architecture.md
 - docs/database-erd.md
-- docs/implementation-plan.md
+- docs/release-checklist.md
 
 The end-to-end acceptance tests live under `e2e/`. Install their dependencies
 and run them from the repository root with:

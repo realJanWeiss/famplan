@@ -33,6 +33,3 @@ Before the first production deployment:
   MCP client. Restart or redeploy the Worker and verify the session and data.
 - Confirm `mcp_request` entries are present in Cloudflare logs and contain the
   same request ID returned in the `x-request-id` response header.
-
-Do not check off release verification in the implementation plan until this
-production section has been completed against the deployed Worker.

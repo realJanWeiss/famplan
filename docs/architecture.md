@@ -2,7 +2,7 @@
 
 ## Status
 
-Current architecture as of 2026-09-01. The runtime migration to TanStack Start
+Current architecture as of 2026-09-12. The runtime migration to TanStack Start
 is complete, and this document describes the application that owns Famplan.
 
 ## Context
@@ -175,42 +175,6 @@ logging passwords, cookies, authorization headers, or full household data.
 Cloudflare logs and deployment health checks are the initial observability
 mechanism. Additional metrics or tracing are deferred until the product has a
 working end-to-end baseline.
-
-### Repository folder structure
-
-The current source tree keeps browser routes, feature code, and server-only
-modules separate:
-
-    app/
-    ├── src/
-    │   ├── components/              # UI shared by multiple features
-    │   ├── features/                # feature services, server functions, and UI
-    │   │   ├── auth/
-    │   │   ├── products/
-    │   │   ├── recipes/
-    │   │   └── system/
-    │   ├── integrations/            # router integrations such as Query
-    │   ├── routes/                  # TanStack file routes and server routes
-    │   │   ├── app/                 # authenticated browser area
-    │   │   ├── api/auth/$           # Better Auth handler
-    │   │   ├── api/health.ts        # deployment health probe
-    │   │   └── mcp.ts               # MCP transport
-    │   ├── server/                  # Worker-only auth, context, DB, and MCP code
-    │   │   ├── auth.ts
-    │   │   ├── context.ts
-    │   │   ├── db/
-    │   │   │   ├── client.ts
-    │   │   │   └── schema.ts
-    │   │   └── mcp.ts
-    │   ├── router.tsx
-    │   ├── routeTree.gen.ts
-    │   └── styles.css
-    ├── drizzle/
-    │   └── migrations/
-    ├── package.json
-    ├── vite.config.ts
-    ├── wrangler.jsonc
-    └── worker-configuration.d.ts
 
 Client modules must not import D1, Drizzle, Better Auth server configuration,
 Worker bindings, or other server-only modules. Server-only modules should be

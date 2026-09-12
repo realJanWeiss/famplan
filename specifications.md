@@ -228,4 +228,4 @@ household's current date from the Worker host timezone.
 
 - Database ERD: docs/database-erd.md
 - Application architecture: docs/architecture.md
-- Implementation plan: docs/implementation-plan.md
+- Release checklist: docs/release-checklist.md
