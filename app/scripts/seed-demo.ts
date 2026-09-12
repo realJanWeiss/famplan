@@ -75,8 +75,13 @@ async function buildSeedSql() {
   return `${statements.join("\n\n")}\n`;
 }
 
-if (process.argv.length !== 2) {
-  throw new Error("seed-demo accepts no arguments and always targets the local D1 database");
+const scriptArgs = process.argv.slice(2);
+let configPath: string | undefined;
+if (scriptArgs.length > 0) {
+  if (scriptArgs.length !== 2 || scriptArgs[0] !== "--config" || !scriptArgs[1]) {
+    throw new Error("seed-demo accepts only an optional --config <path> argument");
+  }
+  configPath = scriptArgs[1];
 }
 
 const runtimeDirectory = await mkdtemp(join(tmpdir(), "famplan-demo-seed-"));
@@ -88,6 +93,9 @@ try {
   const persistStatePath = process.env.CLOUDFLARE_VITE_PERSIST_STATE_PATH;
   if (persistStatePath) {
     args.push("--persist-to", persistStatePath);
+  }
+  if (configPath) {
+    args.push("--config", configPath);
   }
   args.push("--file", seedFile);
   await run(wrangler, args);

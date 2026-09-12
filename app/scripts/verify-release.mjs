@@ -64,6 +64,10 @@ function run(command, args, options = {}) {
   });
 }
 
+function runWrangler(args, options = {}) {
+  return run(wrangler, ["--config", verificationConfig, ...args], options);
+}
+
 async function waitForHealth() {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
@@ -155,7 +159,7 @@ function toolData(message) {
 
 try {
   console.log("\nVerifying migrations against a fresh local D1 database...");
-  await run(wrangler, [
+  await runWrangler([
     "d1",
     "migrations",
     "apply",
@@ -164,8 +168,7 @@ try {
     "--persist-to",
     stateDirectory,
   ]);
-  const migrationStatus = await run(
-    wrangler,
+  const migrationStatus = await runWrangler(
     ["d1", "migrations", "list", "famplan", "--local", "--persist-to", stateDirectory],
     { capture: true },
   );
@@ -173,8 +176,7 @@ try {
     /no migrations to apply/i.test(migrationStatus),
     `Fresh database still has pending migrations:\n${migrationStatus}`,
   );
-  const schemaCheck = await run(
-    wrangler,
+  const schemaCheck = await runWrangler(
     [
       "d1",
       "execute",
@@ -192,7 +194,7 @@ try {
   );
 
   console.log("\nVerifying deep links and creating data through MCP...");
-  await run(process.execPath, [seedDemo], {
+  await run(process.execPath, [seedDemo, "--config", verificationConfig], {
     env: { CLOUDFLARE_VITE_PERSIST_STATE_PATH: stateDirectory },
   });
   await startServer({ BETTER_AUTH_URL: origin });
