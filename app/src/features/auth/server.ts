@@ -1,11 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { getAppContext, publicMe } from "../../server/context";
+import { AppError, getAppContext, publicMe } from "../../server/context";
 import { createApiKey, listApiKeys, revokeApiKey } from "./service";
 
 export const getMe = createServerFn({ method: "GET" }).handler(async () => {
-  const context = await getAppContext();
-  return publicMe(context.identity);
+  setResponseHeader("Cache-Control", "private, no-store");
+  try {
+    const context = await getAppContext();
+    return publicMe(context.identity);
+  } catch (error) {
+    if (error instanceof AppError && error.code === "UNAUTHORIZED") {
+      return null;
+    }
+    throw error;
+  }
 });
 
 export const getApiKeys = createServerFn({ method: "GET" }).handler(async () => {

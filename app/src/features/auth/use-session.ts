@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { authClient } from "./client";
-import { getMe } from "./server";
+import { meQueryOptions } from "./queries";
 
 export type LoginFormValues = {
   username: string;
@@ -20,11 +20,7 @@ function setHouseholdCookie(householdId: number | null) {
 export function useSession() {
   const queryClient = useQueryClient();
   const [loginError, setLoginError] = useState(false);
-  const me = useQuery({
-    queryKey: ["me"],
-    queryFn: () => getMe(),
-    retry: false,
-  });
+  const me = useQuery(meQueryOptions);
   const loginMutation = useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
       const result = await authClient.signIn.username({ username, password });
@@ -35,7 +31,7 @@ export function useSession() {
     },
     onSuccess: async () => {
       setLoginError(false);
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
+      await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
     },
     onError: () => setLoginError(true),
   });
@@ -47,7 +43,11 @@ export function useSession() {
   async function signOut() {
     await authClient.signOut();
     setHouseholdCookie(null);
-    await queryClient.invalidateQueries({ queryKey: ["me"] });
+    await queryClient.cancelQueries();
+    queryClient.removeQueries({
+      predicate: ({ queryKey }) => queryKey[0] !== "me" && queryKey[0] !== "health",
+    });
+    queryClient.setQueryData(meQueryOptions.queryKey, null);
   }
 
   async function selectHousehold(householdId: number) {
@@ -55,7 +55,7 @@ export function useSession() {
       return;
     }
     setHouseholdCookie(householdId);
-    await queryClient.invalidateQueries({ queryKey: ["me"] });
+    await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
   }
 
   return {
@@ -65,9 +65,9 @@ export function useSession() {
     households: me.data?.households ?? [],
     loading: loginMutation.isPending || me.isPending,
     checkingSession: me.isPending,
-    authenticated: me.data !== undefined,
+    authenticated: me.data !== undefined && me.data !== null,
     loginError,
-    needsLogin: me.isError,
+    needsLogin: me.data === null || me.isError,
     signIn,
     signOut,
     selectHousehold,

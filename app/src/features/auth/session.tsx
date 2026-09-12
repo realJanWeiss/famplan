@@ -75,17 +75,19 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
 export function LoginOrSession() {
   const session = useSession();
   if (session.checkingSession) {
-    return (
-      <section className={styles.sessionLoading} aria-live="polite">
-        <span className={styles.sessionLoadingDot} aria-hidden="true" />
-        <span>Checking your household session…</span>
-      </section>
-    );
+    return <SessionLoading />;
   }
   if (session.needsLogin) {
-    return (
-      <LoginCard onSubmit={session.signIn} busy={session.loading} error={session.loginError} />
-    );
+    return <LoginCard onSubmit={session.signIn} busy={session.loading} error={session.loginError} />;
   }
   return <Navigate to="/app" replace />;
+}
+
+function SessionLoading() {
+  return (
+    <section className={styles.sessionLoading} aria-live="polite">
+      <span className={styles.sessionLoadingDot} aria-hidden="true" />
+      <span>Checking your household session…</span>
+    </section>
+  );
 }

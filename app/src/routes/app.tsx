@@ -1,8 +1,21 @@
-import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Navigate,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
 import { AppLoading, AppShell } from "../components/layout/app-shell";
+import { meQueryOptions } from "../features/auth/queries";
 import { useSession } from "../features/auth/use-session";
 
 export const Route = createFileRoute("/app")({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.query(meQueryOptions);
+    if (!me) {
+      throw redirect({ to: "/" });
+    }
+  },
   component: function AppLayout() {
     const session = useSession();
 

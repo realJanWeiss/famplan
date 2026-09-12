@@ -1,10 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Kicker } from "../components/ui/text";
 import styles from "../components/layout/public-page.module.css";
 import { LoginOrSession } from "../features/auth/session";
+import { meQueryOptions } from "../features/auth/queries";
 import { useHealth } from "../features/system/health";
 
 export const Route = createFileRoute("/")({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.query(meQueryOptions);
+    if (me) {
+      throw redirect({ to: "/app" });
+    }
+  },
   component: function IndexRoute() {
     const health = useHealth();
 
