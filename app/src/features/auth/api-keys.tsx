@@ -51,7 +51,8 @@ export function ApiKeysPanel() {
           <div>
             <h2 className={styles.title}>Create an MCP key</h2>
             <p className={styles.description}>
-              Use this key as the MCP client&apos;s <code>Bearer</code> token. The secret is shown only once.
+              Use this key as the MCP client&apos;s <code>Bearer</code> token. The secret is shown
+              only once.
             </p>
           </div>
         </div>
@@ -76,7 +77,9 @@ export function ApiKeysPanel() {
             {createMutation.isPending ? "Creating…" : "Create key"}
           </Button>
         </form>
-        {createMutation.isError && <FormError>Could not create the API key. Please try again.</FormError>}
+        {createMutation.isError && (
+          <FormError>Could not create the API key. Please try again.</FormError>
+        )}
       </Panel>
 
       {issuedKey && (
@@ -103,7 +106,9 @@ export function ApiKeysPanel() {
         <div className={styles.panelHeader}>
           <div>
             <h2 className={styles.title}>Active keys</h2>
-            <p className={styles.description}>Revoke a key immediately if you no longer trust that client.</p>
+            <p className={styles.description}>
+              Revoke a key immediately if you no longer trust that client.
+            </p>
           </div>
         </div>
         {keys.isPending && <p className={styles.empty}>Loading keys…</p>}
@@ -115,7 +120,9 @@ export function ApiKeysPanel() {
               <li className={styles.keyRow} key={key.id}>
                 <div>
                   <strong>{key.name}</strong>
-                  <span className={styles.meta}>Expires {new Date(key.expires_at).toLocaleDateString()}</span>
+                  <span className={styles.meta}>
+                    Expires {new Date(key.expires_at).toLocaleDateString()}
+                  </span>
                 </div>
                 <Button
                   type="button"
