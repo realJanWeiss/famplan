@@ -7,7 +7,7 @@ import { meQueryOptions } from "../features/auth/queries";
 export const Route = createFileRoute("/")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
   beforeLoad: async ({ context }) => {
-    const me = await context.queryClient.query(meQueryOptions);
+    const me = await context.queryClient.query({ ...meQueryOptions, staleTime: "static" });
     if (me) {
       throw redirect({ to: "/app" });
     }

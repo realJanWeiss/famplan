@@ -11,7 +11,7 @@ import { useSession } from "../features/auth/use-session";
 export const Route = createFileRoute("/app")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
   beforeLoad: async ({ context }) => {
-    const me = await context.queryClient.query(meQueryOptions);
+    const me = await context.queryClient.query({ ...meQueryOptions, staleTime: "static" });
     if (!me) {
       throw redirect({ to: "/" });
     }
