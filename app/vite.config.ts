@@ -5,7 +5,6 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
-import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
 const verificationConfigPath = process.env.CLOUDFLARE_VITE_CONFIG_PATH;
@@ -40,7 +39,6 @@ const config = defineConfig({
         : undefined,
       viteEnvironment: { name: "ssr" },
     }),
-    tailwindcss(),
     tanstackStart(),
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),

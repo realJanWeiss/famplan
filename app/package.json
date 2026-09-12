@@ -25,7 +25,6 @@
   "dependencies": {
     "@base-ui/react": "1.8.0",
     "@modelcontextprotocol/sdk": "^1.27.1",
-    "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "latest",
     "@tanstack/react-form": "latest",
     "@tanstack/react-query": "latest",
@@ -40,13 +39,11 @@
     "drizzle-orm": "^0.45.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "tailwindcss": "^4.1.18",
     "zod": "4.6.2"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.54.8",
     "@rolldown/plugin-babel": "0.2.4",
-    "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-event-client": "latest",
     "@tanstack/devtools-vite": "latest",
     "@tanstack/router-cli": "1.167.35",
