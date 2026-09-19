@@ -1,112 +1,144 @@
 .workspace {
   display: grid;
+  gap: 1.5rem;
+}
+.dayControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.7rem;
+}
+.dayControls label,
+.sheetForm label,
+.discovery label {
+  display: grid;
+  gap: 0.4rem;
+}
+.dayControls input,
+.sheetForm input,
+.sheetForm select,
+.sheetForm textarea,
+.discovery input {
+  min-height: 44px;
+  padding: 0.7rem;
+  border: 1px solid #cad6ca;
+  border-radius: 0.65rem;
+  background: #fffdf7;
+  font: inherit;
+  width: 100%;
+}
+.split {
+  display: grid;
+  gap: 2rem;
+}
+.agenda {
+  display: grid;
+  gap: 1.5rem;
+}
+.day h3 {
+  font:
+    500 1.5rem Georgia,
+    serif;
+  margin: 0.3rem 0 0.8rem;
+}
+.slot {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.4rem 0.7rem;
+  min-height: 80px;
+  padding: 1rem 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #dce1d5;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.slot span {
+  text-transform: capitalize;
+  color: #68776b;
+}
+.slot strong {
+  font-weight: 550;
+  color: #255647;
+}
+.slot small {
+  grid-column: 2;
+  color: #6c796f;
+}
+.slot:hover,
+.slot:focus-visible {
+  background: #eef2e5;
+  border-radius: 0.6rem;
+}
+.sheetForm {
+  display: grid;
   gap: 1rem;
 }
-
-.form {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.4fr 0.7fr;
-  align-items: end;
-  gap: 0.75rem;
-}
-
-.noteField {
-  grid-column: 1 / 4;
-}
-
 .formActions {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
-
-.error {
-  grid-column: 1 / -1;
+.discovery {
+  padding: 1.3rem;
+  background: #fffdf7;
+  border-radius: 1.2rem;
+  align-self: start;
 }
-
-.empty {
-  margin: 1.25rem 0 0;
-  color: #68766e;
-}
-
-.list {
-  display: grid;
-  gap: 0.65rem;
-  margin: 1.25rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card {
-  display: grid;
-  grid-template-columns: minmax(10rem, 0.75fr) minmax(12rem, 1.6fr) auto;
-  align-items: center;
-  gap: 1rem;
+.recipe {
   padding: 1rem 0;
-  border-bottom: 1px solid #edf1ea;
+  border-bottom: 1px solid #e2e6dc;
+}
+.recipe h3 {
+  margin: 0.3rem 0;
+}
+.recipe p,
+.discovery > p {
+  color: #647268;
+  line-height: 1.5;
+}
+@media (min-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr);
+  }
+  .agenda {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.card:last-child {
-  border-bottom: 0;
-}
-
-.cardDate {
+.dayPicker {
   display: grid;
-  gap: 0.2rem;
+  grid-template-columns: repeat(7, minmax(2.75rem, 1fr));
+  overflow-x: auto;
+  gap: 0.25rem;
+  margin: 1rem 0;
 }
-
-.cardDate strong {
-  color: #34483a;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.15rem;
-  font-weight: 500;
-}
-
-.cardDate span,
-.cardContent p {
-  margin: 0;
-  color: #86918a;
+.dayPicker button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #ecf0e2;
+  color: #315c48;
+  padding: 0.2rem;
+  font: inherit;
   font-size: 0.8rem;
+  cursor: pointer;
 }
-
-.cardContent h3 {
-  margin: 0.15rem 0 0.25rem;
-  color: #34483a;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.35rem;
-  font-weight: 500;
+.dayPicker button[aria-pressed="true"] {
+  background: #286252;
+  color: white;
 }
-
-.cardSlot {
-  color: #bc812f;
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.cardActions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-@media (max-width: 640px) {
-  .form {
-    grid-template-columns: 1fr;
+@media (max-width: 899px) {
+  .day[data-active="false"] {
+    display: none;
   }
-
-  .noteField,
-  .error {
-    grid-column: auto;
-  }
-
-  .card {
-    display: flex;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .formActions,
-  .cardActions {
-    flex-wrap: wrap;
+}
+@media (min-width: 900px) {
+  .dayPicker {
+    display: none;
   }
 }

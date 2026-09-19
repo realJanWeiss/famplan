@@ -1,81 +1,100 @@
 .builder {
-  min-width: 0;
+  padding: 1rem 0;
 }
-
-.description {
-  color: #68766e;
+.builder p {
+  color: #637266;
   line-height: 1.5;
 }
 .form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  align-items: end;
-}
-.options {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
   gap: 1rem;
-  align-items: center;
 }
-.options label {
+.form label,
+.manual label {
+  display: grid;
+  gap: 0.4rem;
+}
+.form label:has(input[type="checkbox"]) {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  min-height: 44px;
+}
+.form input:not([type="checkbox"]),
+.manual input,
+.manual select {
+  min-height: 44px;
+  padding: 0.6rem;
+  border: 1px solid #cbd6c9;
+  border-radius: 0.6rem;
+  background: #fffdf7;
+  font: inherit;
 }
 .preview {
   margin-top: 1.5rem;
-  border-top: 1px solid #edf1ea;
-  padding-top: 1rem;
 }
-.preview h3 {
-  color: #34483a;
+.reviewRow {
+  border-top: 1px solid #dbe2d6;
+  padding: 1.2rem 0;
 }
-.tableScroll {
-  overflow-x: auto;
+.reviewRow h4 {
+  font-size: 1.15rem;
+  margin: 0.25rem 0 0.8rem;
 }
-.tableScroll table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
+.reviewRow h4 span {
+  color: #886626;
+  font-size: 0.85rem;
+  font-weight: 400;
 }
-.tableScroll th,
-.tableScroll td {
-  padding: 0.75rem;
-  text-align: right;
-  border-bottom: 1px solid #edf1ea;
-  white-space: nowrap;
+.reviewRow dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
 }
-.tableScroll th:first-child {
-  text-align: left;
+.reviewRow dt {
+  color: #6d7a70;
+  font-size: 0.85rem;
 }
-.tableScroll th span {
-  font-weight: normal;
-  color: #68766e;
+.reviewRow dd {
+  margin: 0.2rem 0;
 }
-.caption {
-  text-align: left;
-  font-weight: 600;
-  padding: 0.5rem 0;
-}
-.warnings {
-  margin: 1rem 0;
-  padding: 1rem;
-  background: #fff8e9;
+.reviewRow fieldset {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.8rem;
+  border: 1px solid #d8dfcc;
   border-radius: 0.75rem;
-  line-height: 1.5;
+  background: #fffdf4;
 }
-.warnings h4 {
-  margin: 0;
+.reviewRow fieldset > label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.manual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.manual input,
+.manual select {
+  width: 100%;
+  min-width: 0;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: 0.6rem;
 }
-@media (max-width: 640px) {
-  .form {
+.warnings {
+  color: #776344;
+  line-height: 1.5;
+}
+@media (max-width: 400px) {
+  .reviewRow dl,
+  .manual {
     grid-template-columns: 1fr;
   }
 }

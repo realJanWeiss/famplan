@@ -246,3 +246,81 @@
     justify-content: flex-start;
   }
 }
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.toolbar button {
+  gap: 0.5rem;
+}
+.editorForm {
+  grid-template-columns: 1fr 1fr;
+}
+.titleField {
+  grid-column: 1 / -1;
+}
+.recurrenceFields {
+  grid-template-columns: 1fr 1fr;
+}
+.formActions {
+  width: 100%;
+  justify-content: flex-end;
+}
+.formActions > button {
+  flex: 1;
+}
+.row {
+  justify-content: flex-start;
+}
+button.rowCopy {
+  flex: 1;
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.completeButton {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 0;
+}
+.emptyCheck {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid #97ada1;
+  border-radius: 50%;
+}
+@media (max-width: 640px) {
+  .editorForm,
+  .recurrenceFields {
+    grid-template-columns: 1fr;
+  }
+  .row {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters > * {
+    min-width: 0;
+  }
+  .weekday,
+  .activeField {
+    min-height: 2.75rem;
+  }
+  .rowActions {
+    flex-direction: column;
+  }
+}

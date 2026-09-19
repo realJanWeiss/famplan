@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { consumeMcpRateLimit } from "./limits";
 
+const testEnv = env as Env & Record<string, string | undefined>;
+
 function context(count: number, windowStartedAt: number) {
   let inserted: Record<string, unknown> | undefined;
   return {
@@ -19,21 +21,21 @@ function context(count: number, windowStartedAt: number) {
         })),
       },
       identity: { credential: { kind: "api_key", id: "key-1" } },
-    } as Parameters<typeof consumeMcpRateLimit>[0],
+    } as unknown as Parameters<typeof consumeMcpRateLimit>[0],
     inserted: () => inserted,
   };
 }
 
 afterEach(() => {
-  for (const key of Object.keys(env)) {
-    delete env[key];
+  for (const key of Object.keys(testEnv)) {
+    delete testEnv[key];
   }
 });
 
 describe("consumeMcpRateLimit", () => {
   it("denies requests beyond the configured credential-specific limit", async () => {
-    env.MCP_RATE_LIMIT_MAX = "2";
-    env.MCP_RATE_LIMIT_WINDOW_SECONDS = "60";
+    testEnv.MCP_RATE_LIMIT_MAX = "2";
+    testEnv.MCP_RATE_LIMIT_WINDOW_SECONDS = "60";
     const { context: appContext, inserted } = context(3, 100_000);
 
     await expect(consumeMcpRateLimit(appContext, 100_000)).resolves.toEqual({
@@ -47,8 +49,8 @@ describe("consumeMcpRateLimit", () => {
   });
 
   it("uses safe defaults when rate-limit environment values are invalid", async () => {
-    env.MCP_RATE_LIMIT_MAX = "unlimited";
-    env.MCP_RATE_LIMIT_WINDOW_SECONDS = "0";
+    testEnv.MCP_RATE_LIMIT_MAX = "unlimited";
+    testEnv.MCP_RATE_LIMIT_WINDOW_SECONDS = "0";
     const { context: appContext } = context(1, 100_000);
 
     await expect(consumeMcpRateLimit(appContext, 100_000)).resolves.toMatchObject({

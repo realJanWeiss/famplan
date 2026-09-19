@@ -1,4 +1,5 @@
 import { Navigate } from "@tanstack/react-router";
+import { useHydrated } from "../../lib/use-hydrated";
 import { useForm } from "@tanstack/react-form";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
@@ -15,6 +16,7 @@ type LoginCardProps = {
 };
 
 function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
+  const hydrated = useHydrated();
   const form = useForm({
     defaultValues: {
       username: "",
@@ -42,6 +44,7 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
                 onValueChange={field.handleChange}
                 onBlur={field.handleBlur}
                 autoComplete="username"
+                disabled={!hydrated || busy}
                 required
               />
             </Field.Root>
@@ -58,13 +61,14 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
                 onBlur={field.handleBlur}
                 type="password"
                 autoComplete="current-password"
+                disabled={!hydrated || busy}
                 required
               />
             </Field.Root>
           )}
         </form.Field>
         {error && <FormError>That username or password was not recognised.</FormError>}
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={!hydrated || busy}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </Form>
@@ -78,7 +82,9 @@ export function LoginOrSession() {
     return <SessionLoading />;
   }
   if (session.needsLogin) {
-    return <LoginCard onSubmit={session.signIn} busy={session.loading} error={session.loginError} />;
+    return (
+      <LoginCard onSubmit={session.signIn} busy={session.loading} error={session.loginError} />
+    );
   }
   return <Navigate to="/app" replace />;
 }

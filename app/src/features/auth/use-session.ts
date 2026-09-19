@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { authClient } from "./client";
+import { clearShoppingOfflineData } from "../shopping/offline";
 import { meQueryOptions } from "./queries";
 
 export type LoginFormValues = {
@@ -41,6 +42,7 @@ export function useSession() {
   }
 
   async function signOut() {
+    clearShoppingOfflineData();
     await authClient.signOut();
     setHouseholdCookie(null);
     await queryClient.cancelQueries();
@@ -54,6 +56,12 @@ export function useSession() {
     if (!me.data?.households.some((household) => household.id === householdId)) {
       return;
     }
+    if (householdId === me.data.household.id) return;
+    clearShoppingOfflineData();
+    await queryClient.cancelQueries({ predicate: ({ queryKey }) => queryKey[0] !== "me" });
+    queryClient.removeQueries({
+      predicate: ({ queryKey }) => queryKey[0] !== "me" && queryKey[0] !== "health",
+    });
     setHouseholdCookie(householdId);
     await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
   }

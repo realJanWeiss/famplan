@@ -198,11 +198,21 @@ try {
     env: { CLOUDFLARE_VITE_PERSIST_STATE_PATH: stateDirectory },
   });
   await startServer({ BETTER_AUTH_URL: origin });
-  const deepLink = await fetch(`${origin}/app/products`);
-  const deepLinkHtml = await deepLink.text();
-  assert(deepLink.ok && deepLinkHtml.includes("Opening your household"), "Deep-link SSR failed");
+  const signedOutDeepLink = await fetch(`${origin}/app/products`, { redirect: "manual" });
+  assert(
+    signedOutDeepLink.status === 307 && signedOutDeepLink.headers.get("location") === "/",
+    "Signed-out deep link must redirect to sign-in",
+  );
 
   const localSession = await signIn();
+  const deepLink = await fetch(`${origin}/app/products`, {
+    headers: { Cookie: localSession.cookie },
+  });
+  const deepLinkHtml = await deepLink.text();
+  assert(
+    deepLink.ok && deepLinkHtml.includes("Products"),
+    "Authenticated product deep-link SSR failed",
+  );
   await callMcp(
     localSession.cookie,
     "initialize",

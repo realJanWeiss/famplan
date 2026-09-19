@@ -31,6 +31,7 @@ const expectedTools = [
   "get_meal_plan_item",
   "get_product",
   "get_recipe",
+  "get_recipe_availability",
   "get_shopping_list",
   "get_shopping_list_item",
   "get_todo",
@@ -43,11 +44,13 @@ const expectedTools = [
   "list_recipes",
   "list_shopping_list_items",
   "list_shopping_lists",
+  "list_shopping_transfers",
   "list_todo_assignees",
   "list_todo_recurrences",
   "list_todos",
   "list_units",
   "me",
+  "put_away_shopping_items",
   "review_recipe",
   "update_inventory_item",
   "update_meal_plan_item",
@@ -80,7 +83,7 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const malformed = await page.request.post("/mcp", {
     data: "{invalid",

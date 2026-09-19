@@ -212,3 +212,144 @@
     grid-template-columns: 1fr;
   }
 }
+.browseToolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.browseToolbar label:first-child {
+  flex: 1;
+  min-width: 12rem;
+}
+.browseToolbar label,
+.coreFields label {
+  display: grid;
+  gap: 0.4rem;
+}
+.browseToolbar input,
+.browseToolbar select,
+.coreFields input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem;
+  border: 1px solid #c8d4cc;
+  border-radius: 0.7rem;
+  background: #fffdf7;
+  font: inherit;
+}
+.browseToolbar a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.recipeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.browseCard {
+  border-radius: 1.3rem;
+  padding: 1.5rem;
+  background: #fffdf7;
+  border: 1px solid #e0e5d9;
+}
+.browseCard h2 {
+  margin: 0.7rem 0;
+  font-family: Georgia, serif;
+  font-weight: 500;
+  font-size: 1.8rem;
+}
+.browseCard h2 a {
+  text-decoration: none;
+  color: #234e43;
+}
+.browseCard p {
+  color: #5b6c63;
+  line-height: 1.5;
+}
+.browseCard .availability {
+  border-top: 1px solid #e2e6df;
+  padding-top: 1rem;
+  color: #286353;
+}
+.evidence {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.evidence li {
+  padding: 1rem 0;
+  border-bottom: 1px solid #dce3d9;
+}
+.evidence li > span {
+  float: right;
+  color: #397462;
+}
+.evidence p {
+  margin: 0.4rem 0;
+  line-height: 1.5;
+  color: #56685e;
+}
+.cardActions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cooking {
+  max-width: 48rem;
+  margin: auto;
+  width: 100%;
+  padding: 1.5rem;
+  background: #fffdf7;
+  border-radius: 1.5rem;
+}
+.instruction {
+  font-family: Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  line-height: 1.6;
+}
+@media (min-width: 641px) {
+  .ingredientRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.recipeIntro h2 {
+  font:
+    500 clamp(2rem, 6vw, 3rem) Georgia,
+    serif;
+  color: #244f42;
+  letter-spacing: -0.04em;
+  margin: 0.4rem 0 0.7rem;
+}
+.recipeIntro p {
+  color: #647366;
+  line-height: 1.6;
+  margin: 0.3rem 0;
+}
+.recipeActions {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dfe5db;
+}
+.recipeActions summary {
+  cursor: pointer;
+  min-height: 44px;
+  color: #586d5f;
+}
+.card {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.details {
+  grid-template-columns: 1fr;
+}
+.steps {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+.steps li {
+  padding: 0.4rem 0;
+}

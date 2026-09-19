@@ -26,6 +26,10 @@ export const shoppingInventoryInputSchema = z.object({
 
 export const checkShoppingListItemInputSchema = z.object({
   checked: z.boolean().default(true),
+  expected_revision: z.number().int().nonnegative().optional(),
+  expected_user_id: z.string().optional(),
+  expected_household_id: z.number().int().positive().optional(),
+  expected_list_id: z.number().int().positive().optional(),
   inventory: shoppingInventoryInputSchema.nullable().default(null),
 });
 
@@ -34,3 +38,16 @@ export type ShoppingListItemInput = z.infer<typeof shoppingListItemInputSchema>;
 export type ShoppingListItemUpdateInput = z.infer<typeof shoppingListItemUpdateSchema>;
 export type ShoppingInventoryInput = z.input<typeof shoppingInventoryInputSchema>;
 export type CheckShoppingListItemInput = z.input<typeof checkShoppingListItemInputSchema>;
+
+export const putAwayInputSchema = z.object({
+  items: z
+    .array(
+      shoppingInventoryInputSchema.extend({
+        shopping_list_item_id: z.number().int().positive(),
+        expected_revision: z.number().int().nonnegative().optional(),
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+export type PutAwayInput = z.input<typeof putAwayInputSchema>;

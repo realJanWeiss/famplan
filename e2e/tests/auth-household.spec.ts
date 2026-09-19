@@ -21,7 +21,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   );
   await page.getByRole("button", { name: "Sign in" }).click();
   expect(await (await signInResponse).json()).not.toHaveProperty("token");
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByRole("main").getByText("Famplan Family", { exact: true })).toBeVisible();
 
   const sessionResponse = await page.request.get("/api/auth/get-session");
@@ -99,14 +99,17 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   expect(secondHousehold).toMatchObject({ name: "Jan Secondary Household", role: "owner" });
 
   await page.reload();
+  await page.getByRole("button", { name: "Household menu" }).click();
   const householdSelector = page.getByLabel("Switch household");
   await expect(householdSelector).toBeVisible();
   await householdSelector.selectOption(String(secondHousehold.id));
   await expect(
     page.getByRole("main").getByText("Jan Secondary Household", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Household menu" }).click();
   await householdSelector.selectOption(String(primaryHouseholdId));
 
+  await page.getByRole("button", { name: "Household menu" }).click();
   await page.getByRole("link", { name: "MCP access" }).click();
   await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("MCP acceptance");
@@ -163,7 +166,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.goto("/app/mcp");
   await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
   const createdKey = page.locator("li").filter({ hasText: "MCP acceptance" });

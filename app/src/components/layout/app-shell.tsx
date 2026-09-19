@@ -1,19 +1,54 @@
-import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Button } from "../ui/button";
+import { BottomSheet } from "../ui/bottom-sheet";
+import { Icon } from "../ui/icon";
 import styles from "./app-shell.module.css";
 import type { Household, User } from "../../features/auth/types";
+import { useHydrated } from "../../lib/use-hydrated";
 
 const navigation = [
-  { label: "Overview", to: "/app", icon: "⌂", exact: true },
-  { label: "Meal plan", to: "/app/meal-plan", icon: "◷", exact: false },
-  { label: "Recipes", to: "/app/recipes", icon: "♧", exact: false },
-  { label: "Inventory", to: "/app/inventory", icon: "▣", exact: false },
-  { label: "Shopping", to: "/app/shopping", icon: "🛒", exact: false },
-  { label: "Todos", to: "/app/todos", icon: "✓", exact: false },
-  { label: "Products", to: "/app/products", icon: "◉", exact: false },
-  { label: "MCP access", to: "/app/mcp", icon: "↗", exact: false },
+  { label: "Today", to: "/app", icon: "today", paths: ["/app", "/app/todos"] },
+  { label: "Meals", to: "/app/recipes", icon: "meals", paths: ["/app/recipes", "/app/meal-plan"] },
+  { label: "Shop", to: "/app/shopping", icon: "shop", paths: ["/app/shopping"] },
+  { label: "At home", to: "/app/inventory", icon: "home", paths: ["/app/inventory"] },
 ] as const;
+
+function Navigation({ mobile = false }: { mobile?: boolean }) {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname.replace(/\/$/, ""),
+  });
+  return (
+    <nav className={mobile ? styles.mobileNav : styles.nav} aria-label="Household sections">
+      {navigation.map((item) => {
+        const active = item.paths.some((path) => pathname === path);
+        return (
+          <Link
+            className={styles.navLink}
+            data-active={active || undefined}
+            aria-current={active ? "page" : undefined}
+            key={item.to}
+            to={item.to}
+          >
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Brand({ className }: { className: string }) {
+  return (
+    <Link className={className} to="/app" aria-label="Famplan today">
+      <span className={styles.brandMark} aria-hidden="true">
+        f
+      </span>
+      <span className={styles.brandName}>famplan</span>
+    </Link>
+  );
+}
 
 type AppShellProps = {
   user: User;
@@ -25,49 +60,6 @@ type AppShellProps = {
   children: ReactNode;
 };
 
-function Navigation({ mobile = false }: { mobile?: boolean }) {
-  return (
-    <nav className={mobile ? styles.mobileNav : styles.nav} aria-label="Household sections">
-      {!mobile && <p className={styles.navLabel}>Household</p>}
-      {navigation.map((item) => (
-        <Link
-          activeOptions={item.exact === true ? { exact: true } : undefined}
-          activeProps={{ "data-active": true }}
-          className={styles.navLink}
-          key={item.to}
-          to={item.to}
-        >
-          <span className={styles.navIcon} aria-hidden="true">
-            {item.icon}
-          </span>
-          <span>{item.label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-function initials(displayName: string) {
-  return displayName
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
-function Brand({ className }: { className: string }) {
-  return (
-    <Link className={className} to="/app" aria-label="Famplan overview">
-      <span className={styles.brandMark} aria-hidden="true">
-        f
-      </span>
-      <span className={styles.brandName}>Famplan</span>
-    </Link>
-  );
-}
-
 export function AppShell({
   user,
   household,
@@ -77,77 +69,124 @@ export function AppShell({
   onHouseholdChange,
   children,
 }: AppShellProps) {
+  const hydrated = useHydrated();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <div className={styles.frame}>
+    <div className={styles.frame} inert={!hydrated}>
+      <a className={styles.skipLink} href="#main-content">
+        Skip to content
+      </a>
       <aside className={styles.sidebar}>
         <Brand className={styles.brand} />
-
-        <div className={styles.household}>
-          <label className={styles.householdLabel} htmlFor="household-select">
-            Household
-          </label>
-          {households.length > 1 ? (
-            <select
-              className={styles.householdSelect}
-              id="household-select"
-              aria-label="Switch household"
-              value={household.id}
-              onChange={(event) => onHouseholdChange(Number(event.target.value))}
-            >
-              {households.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <strong className={styles.householdName}>{household.name}</strong>
-          )}
-        </div>
-
+        <p className={styles.sidebarCaption}>A little less to think about.</p>
         <Navigation />
+        <p className={styles.sidebarNote}>
+          {household.name}
+          <br />
+          <span>Your shared everyday.</span>
+        </p>
       </aside>
-
       <div className={styles.main}>
         <header className={styles.topbar}>
           <Brand className={styles.mobileBrand} />
-          <div className={styles.userArea}>
-            <div className={styles.userIdentity}>
-              <span className={styles.avatar} aria-hidden="true">
-                {initials(user.display_name)}
-              </span>
-              <span className={styles.userDetails}>
-                <strong className={styles.userName}>{user.display_name}</strong>
-                <span className={styles.userRole}>{role ?? "Member"}</span>
-              </span>
-            </div>
-            <Button
-              className={styles.signOut}
-              variant="secondary"
-              type="button"
-              onClick={onSignOut}
-            >
-              Sign out
-            </Button>
-          </div>
+          <span className={styles.desktopHousehold}>{household.name}</span>
+          <Button
+            className={styles.householdButton}
+            variant="secondary"
+            type="button"
+            aria-label="Household menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <span className={styles.avatar}>{user.display_name.slice(0, 1)}</span>
+            <span className={styles.menuLabel}>Household</span>
+            <Icon name="menu" />
+          </Button>
         </header>
-
-        <main className={styles.content}>{children}</main>
+        <main id="main-content" className={styles.content} tabIndex={-1}>
+          {children}
+        </main>
       </div>
-
       <Navigation mobile />
+      <BottomSheet
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        title="Your household"
+        description={`${user.display_name} · ${role ?? "Member"}`}
+      >
+        <div className={styles.menuContent}>
+          <label className={styles.householdLabel} htmlFor="household-select">
+            Switch household
+          </label>
+          <select
+            className={styles.householdSelect}
+            id="household-select"
+            value={household.id}
+            onChange={(event) => {
+              onHouseholdChange(Number(event.target.value));
+              setMenuOpen(false);
+            }}
+          >
+            {households.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <nav className={styles.maintenanceNav} aria-label="Household maintenance">
+            <Link to="/app/products" onClick={() => setMenuOpen(false)}>
+              <strong>Products</strong>
+              <span>Names, units and archived products</span>
+              <Icon name="arrow" />
+            </Link>
+            <Link to="/app/todos" onClick={() => setMenuOpen(false)}>
+              <strong>All tasks</strong>
+              <span>Jobs, recurring schedules and history</span>
+              <Icon name="arrow" />
+            </Link>
+            <Link to="/app/shopping" onClick={() => setMenuOpen(false)}>
+              <strong>Shopping lists</strong>
+              <span>Choose or manage a list in Shop</span>
+              <Icon name="arrow" />
+            </Link>
+            <Link to="/app/mcp" onClick={() => setMenuOpen(false)}>
+              <strong>MCP access</strong>
+              <span>Integrations and API keys</span>
+              <Icon name="arrow" />
+            </Link>
+          </nav>
+          <Button variant="secondary" type="button" onClick={onSignOut}>
+            Sign out
+          </Button>
+        </div>
+      </BottomSheet>
     </div>
   );
 }
 
-type PageHeaderProps = {
+export function MealsNavigation() {
+  return (
+    <nav className={styles.viewNav} aria-label="Meals views">
+      <Link to="/app/recipes" activeProps={{ "data-active": true }}>
+        Recipes
+      </Link>
+      <Link to="/app/meal-plan" activeProps={{ "data-active": true }}>
+        This week
+      </Link>
+    </nav>
+  );
+}
+
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
   eyebrow: string;
   title: string;
   description?: string;
   action?: ReactNode;
-};
-
-export function PageHeader({ eyebrow, title, description, action }: PageHeaderProps) {
+}) {
   return (
     <header className={styles.pageHeader}>
       <div className={styles.pageHeaderCopy}>
@@ -163,7 +202,7 @@ export function PageHeader({ eyebrow, title, description, action }: PageHeaderPr
 export function AppLoading() {
   return (
     <main className={styles.loading} aria-live="polite">
-      <span className={styles.loadingMark} aria-hidden="true">
+      <span className={styles.brandMark} aria-hidden="true">
         f
       </span>
       <p>Opening your household…</p>

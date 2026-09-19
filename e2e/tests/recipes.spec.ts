@@ -6,7 +6,7 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const productResult = toolData<{ id: number }>(
     await callTool(page.request, "create_product", {
@@ -31,8 +31,10 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   });
 
   await page.goto("/app/recipes");
-  await expect(page.getByRole("heading", { name: "Recipes", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meals", exact: true })).toBeVisible();
   await expect(page.getByText("Family Tomato Pasta", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Family Tomato Pasta", exact: true }).click();
+  await page.getByText("Recipe actions", { exact: true }).click();
   await page.getByRole("button", { name: "Edit Family Tomato Pasta" }).click();
   await page.getByLabel("Recipe name").fill("Family Tomato Pasta Updated");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -43,6 +45,8 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await expect(page.getByText("The whole family loved it.")).toBeVisible();
 
   toolData(await callTool(page.request, "delete_recipe", { recipe_id: created.id }));
-  await page.reload();
-  await expect(page.getByText("No recipes yet. Add the first one above.")).toBeVisible();
+  await page.goto("/app/recipes");
+  await expect(
+    page.getByRole("link", { name: "Family Tomato Pasta Updated", exact: true }),
+  ).toHaveCount(0);
 });

@@ -1,138 +1,131 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "@tanstack/react-form";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
-import { Field } from "../../components/ui/field";
-import { Form } from "../../components/ui/form";
-import { Panel } from "../../components/ui/panel";
-import { SectionHeading } from "../../components/ui/section-heading";
 import { FormError } from "../../components/ui/text";
 import { getGroceryPreview, addGroceryShortfall } from "./grocery-server";
 import type { GroceryPreview } from "./grocery-service";
-import type { GroceryPreviewInput } from "./grocery-schema";
+import type { GroceryDecision, GroceryPreviewInput } from "./grocery-schema";
+import { unitsQueryOptions } from "../products/queries";
+import { useSession } from "../auth/use-session";
+import { householdToday, addDays } from "../../lib/dates";
 import styles from "./grocery-builder.module.css";
 
-export function GroceryBuilder() {
-  const queryClient = useQueryClient();
+export function GroceryBuilder({
+  initialFrom,
+  initialTo,
+}: { initialFrom?: string; initialTo?: string } = {}) {
+  const cache = useQueryClient();
+  const session = useSession();
+  const today = householdToday(session.household?.timezone);
+  const [from, setFrom] = useState(initialFrom ?? today);
+  const [to, setTo] = useState(initialTo ?? addDays(today, 6));
+  const [subtract, setSubtract] = useState(true);
+  const [optional, setOptional] = useState(false);
   const [preview, setPreview] = useState<GroceryPreview | null>(null);
+  const [decisions, setDecisions] = useState<Record<string, GroceryDecision>>({});
   const [message, setMessage] = useState("");
-  const previewMutation = useMutation({
+  const units = useQuery(unitsQueryOptions);
+  const build = useMutation({
     mutationFn: (data: GroceryPreviewInput) => getGroceryPreview({ data }),
-    onSuccess: setPreview,
+    onSuccess: (data) => {
+      setPreview(data);
+      setDecisions({});
+    },
   });
-  const applyMutation = useMutation({
-    mutationFn: (data: GroceryPreview) => addGroceryShortfall({ data }),
+  const apply = useMutation({
+    mutationFn: () =>
+      addGroceryShortfall({ data: { ...preview!, decisions: Object.values(decisions) } }),
     onSuccess: async (result) => {
       setPreview(null);
       setMessage(
         result.added_items
           ? `Added ${result.added_items} ${result.added_items === 1 ? "item" : "items"} to Grocery.`
-          : "Grocery already covers these meals.",
+          : result.already_applied
+            ? "This reviewed batch was already added."
+            : "No additions needed.",
       );
-      await queryClient.invalidateQueries({ queryKey: ["shopping-lists"] });
+      await cache.invalidateQueries({ queryKey: ["shopping-lists"] });
     },
-    onError: () => setPreview(null),
-  });
-  const form = useForm({
-    defaultValues: {
-      from_date: "",
-      to_date: "",
-      subtract_inventory: true,
-      include_optional: false,
-    },
-    onSubmit: async ({ value }) => {
+    onError: () => {
       setPreview(null);
-      setMessage("");
-      applyMutation.reset();
-      await previewMutation.mutateAsync(value);
+      setDecisions({});
     },
   });
-  const busy = previewMutation.isPending || applyMutation.isPending;
-  const error = previewMutation.error ?? applyMutation.error;
-  const additions = preview?.rows.filter((row) => row.to_add > 0).length ?? 0;
-
+  const busy = build.isPending || apply.isPending;
+  function invalidate() {
+    setPreview(null);
+    setDecisions({});
+    setMessage("");
+  }
+  function decide(decision: GroceryDecision) {
+    setDecisions((current) => ({ ...current, [decision.row_key]: decision }));
+  }
+  const unresolved = preview?.rows.some((row) => row.needs_review && !decisions[row.row_key]);
   return (
-    <Panel variant="solid" className={styles.builder} aria-labelledby="grocery-builder-heading">
-      <SectionHeading
-        eyebrow="From meals to shopping"
-        title="Build grocery list"
-        titleId="grocery-builder-heading"
-      />
-      <p className={styles.description}>
-        Choose up to 31 days. Review scaled ingredients and add what is missing from Grocery.
-      </p>
-      <Form
-        formApi={form}
+    <section className={styles.builder} aria-label="Build grocery list">
+      <h2>Review what to buy</h2>
+      <p>Choose up to 31 days of planned meals. Check uncertain amounts before adding groceries.</p>
+      <form
         className={styles.form}
-        onChange={() => {
-          setPreview(null);
-          setMessage("");
+        onChange={invalidate}
+        onSubmit={(event) => {
+          event.preventDefault();
+          invalidate();
+          apply.reset();
+          build.mutate({
+            from_date: from,
+            to_date: to,
+            subtract_inventory: subtract,
+            include_optional: optional,
+          });
         }}
       >
-        <form.Field name="from_date">
-          {(field) => (
-            <Field.Root>
-              <Field.Label>From date</Field.Label>
-              <Field.Control
-                type="date"
-                required
-                value={field.state.value}
-                disabled={busy}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-              />
-            </Field.Root>
-          )}
-        </form.Field>
-        <form.Field name="to_date">
-          {(field) => (
-            <Field.Root>
-              <Field.Label>To date</Field.Label>
-              <Field.Control
-                type="date"
-                required
-                value={field.state.value}
-                disabled={busy}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-              />
-            </Field.Root>
-          )}
-        </form.Field>
-        <div className={styles.options}>
-          <form.Field name="subtract_inventory">
-            {(field) => (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={field.state.value}
-                  disabled={busy}
-                  onChange={(event) => field.handleChange(event.target.checked)}
-                />{" "}
-                Subtract inventory
-              </label>
-            )}
-          </form.Field>
-          <form.Field name="include_optional">
-            {(field) => (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={field.state.value}
-                  disabled={busy}
-                  onChange={(event) => field.handleChange(event.target.checked)}
-                />{" "}
-                Include optional ingredients
-              </label>
-            )}
-          </form.Field>
-        </div>
+        <label>
+          From date
+          <input
+            type="date"
+            required
+            value={from}
+            onChange={(event) => setFrom(event.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          To date
+          <input
+            type="date"
+            required
+            value={to}
+            onChange={(event) => setTo(event.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={subtract}
+            onChange={(event) => setSubtract(event.target.checked)}
+            disabled={busy}
+          />{" "}
+          Subtract inventory
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={optional}
+            onChange={(event) => setOptional(event.target.checked)}
+            disabled={busy}
+          />{" "}
+          Include optional ingredients
+        </label>
         <Button type="submit" disabled={busy}>
-          {previewMutation.isPending ? "Calculating…" : "Preview grocery list"}
+          {build.isPending ? "Calculating…" : "Preview grocery list"}
         </Button>
-      </Form>
-      {error instanceof Error && <FormError>{error.message}</FormError>}
+      </form>
+      {(build.error || apply.error) && (
+        <FormError>{(build.error ?? apply.error)?.message}</FormError>
+      )}
       {message && (
         <output>
           {message} <Link to="/app/shopping">Open Grocery →</Link>
@@ -141,83 +134,169 @@ export function GroceryBuilder() {
       {preview && (
         <div className={styles.preview}>
           <h3>
-            {preview.meal_count} {preview.meal_count === 1 ? "planned meal" : "planned meals"} ·{" "}
-            {preview.from_date} – {preview.to_date}
+            {preview.meal_count} planned meals · {preview.from_date} – {preview.to_date}
           </h3>
-          <p className={styles.description}>
-            Already on Grocery counts unchecked items. Inventory must last through the end date.
-            Existing items are kept.
+          <p>
+            Only undated stock or stock lasting through {preview.to_date} counts. Unchecked Grocery
+            items are shown separately. Meals do not reserve stock.
           </p>
-          {preview.rows.length > 0 ? (
-            <div className={styles.tableScroll}>
-              <table>
-                <caption className={styles.caption}>Grocery preview</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Ingredient</th>
-                    <th scope="col">Needed</th>
-                    <th scope="col">At home</th>
-                    <th scope="col">On Grocery</th>
-                    <th scope="col">To add</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.rows.map((row) => (
-                    <tr key={`${row.product_id}:${row.unit_code}`}>
-                      <th scope="row">
-                        {row.product_name} <span>({row.unit_code})</span>
-                      </th>
-                      <td>{row.required}</td>
-                      <td>{row.inventory}</td>
-                      <td>{row.on_list}</td>
-                      <td>
-                        <strong>{row.to_add}</strong>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p>
-              {preview.meal_count
-                ? "No ingredients with quantities to add."
-                : "No meals planned in this date range."}
-            </p>
-          )}
+          {!preview.rows.length && <p>No ingredients to review for these dates.</p>}
+          {preview.rows.map((row) => {
+            const choice = decisions[row.row_key];
+            return (
+              <article key={row.row_key} className={styles.reviewRow}>
+                <h4>
+                  {row.product_name} {row.needs_review && <span>· Needs your review</span>}
+                </h4>
+                <dl>
+                  <div>
+                    <dt>Recipe needs</dt>
+                    <dd>
+                      {row.required ?? "Amount to check"} {row.unit_code}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Comparable at home</dt>
+                    <dd>
+                      {row.inventory} {row.unit_code}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Recorded stock</dt>
+                    <dd>
+                      {row.recorded_stock
+                        .map(
+                          (item) =>
+                            `${item.quantity} ${item.unit_code} (${item.expiration_date ?? "undated"})`,
+                        )
+                        .join(" + ") || "Not recorded"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Already on Grocery</dt>
+                    <dd>
+                      {row.on_list} {row.unit_code}
+                      {row.incompatible_shopping
+                        .map((item) => ` + ${item.quantity} ${item.unit_code} (not comparable)`)
+                        .join("")}
+                    </dd>
+                  </div>
+                </dl>
+                {row.needs_review ? (
+                  <fieldset>
+                    <legend>What should go on Grocery?</legend>
+                    <label>
+                      <input
+                        type="radio"
+                        name={row.row_key}
+                        checked={choice?.action === "skip"}
+                        onChange={() => decide({ row_key: row.row_key, action: "skip" })}
+                      />{" "}
+                      Keep this off the list
+                    </label>
+                    <label>
+                      <input
+                        type="radio"
+                        name={row.row_key}
+                        checked={choice?.action === "buy_required"}
+                        disabled={row.required === null || row.archived}
+                        onChange={() => decide({ row_key: row.row_key, action: "buy_required" })}
+                      />{" "}
+                      Buy the recipe amount less comparable coverage: {row.to_add} {row.unit_code}
+                    </label>
+                    <label>
+                      <input
+                        type="radio"
+                        name={row.row_key}
+                        checked={choice?.action === "manual"}
+                        disabled={row.archived}
+                        onChange={() =>
+                          decide({
+                            row_key: row.row_key,
+                            action: "manual",
+                            quantity: 0,
+                            unit_code: row.unit_code ?? "",
+                          })
+                        }
+                      />{" "}
+                      Enter what to buy
+                    </label>
+                    {choice?.action === "manual" && (
+                      <div className={styles.manual}>
+                        <label>
+                          Quantity to buy
+                          <input
+                            aria-label={`Quantity to buy ${row.product_name}`}
+                            type="number"
+                            min="0.000001"
+                            step="any"
+                            value={choice.quantity || ""}
+                            onChange={(event) =>
+                              decide({ ...choice, quantity: Number(event.target.value) })
+                            }
+                          />
+                        </label>
+                        <label>
+                          Purchase unit
+                          <select
+                            aria-label={`Purchase unit ${row.product_name}`}
+                            value={choice.unit_code}
+                            onChange={(event) =>
+                              decide({ ...choice, unit_code: event.target.value })
+                            }
+                          >
+                            <option value="">Choose unit</option>
+                            {units.data?.units.map((unit) => (
+                              <option key={unit.code} value={unit.code}>
+                                {unit.name} ({unit.symbol})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                    )}
+                  </fieldset>
+                ) : (
+                  <p>
+                    <strong>
+                      {row.to_add > 0
+                        ? `Add ${row.to_add} ${row.unit_code}`
+                        : "Covered by comparable stock and Grocery"}
+                    </strong>
+                  </p>
+                )}
+              </article>
+            );
+          })}
           {preview.warnings.length > 0 && (
-            <div className={styles.warnings}>
-              <h4>Needs your review</h4>
-              <ul>
-                {preview.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-              <Link to="/app/shopping">Add other ingredients manually →</Link>
-            </div>
-          )}
-          {preview.rows.length > 0 && additions === 0 && (
-            <p>Inventory and Grocery already cover these ingredients.</p>
+            <ul className={styles.warnings}>
+              {preview.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
           )}
           <div className={styles.actions}>
             <Button
-              type="button"
-              disabled={busy || additions === 0}
-              onClick={() => applyMutation.mutate(preview)}
+              disabled={
+                busy ||
+                Boolean(unresolved) ||
+                preview.rows.length === 0 ||
+                Object.values(decisions).some(
+                  (choice) =>
+                    choice.action === "manual" && (!(choice.quantity > 0) || !choice.unit_code),
+                )
+              }
+              onClick={() => apply.mutate()}
             >
-              {applyMutation.isPending ? "Adding…" : "Add shortfall to Grocery"}
+              {apply.isPending ? "Adding…" : "Add reviewed items to Grocery"}
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setPreview(null)}
-            >
+            <Button variant="secondary" disabled={busy} onClick={invalidate}>
               Dismiss preview
             </Button>
           </div>
+          {unresolved && <p>Choose an action for every ingredient that needs review.</p>}
         </div>
       )}
-    </Panel>
+    </section>
   );
 }

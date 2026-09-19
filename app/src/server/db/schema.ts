@@ -352,6 +352,7 @@ export const shoppingListItems = sqliteTable(
       .notNull()
       .references(() => units.code),
     note: text("note"),
+    revision: integer("revision").notNull().default(0),
     checkedAt: timestamp("checked_at"),
     checkedByMemberId: integer("checked_by_member_id").references(() => householdMembers.id, {
       onDelete: "set null",
@@ -377,6 +378,7 @@ export const inventoryItems = sqliteTable(
     productId: integer("product_id")
       .notNull()
       .references(() => products.id),
+    revision: integer("revision").notNull().default(1),
     quantityValue: real("quantity_value").notNull(),
     unitCode: text("unit_code")
       .notNull()
@@ -389,6 +391,48 @@ export const inventoryItems = sqliteTable(
   (table) => ({
     quantityCheck: check("inventory_items_quantity_nonnegative", sql`${table.quantityValue} >= 0`),
     householdIndex: index("inventory_items_household_idx").on(table.householdId),
+  }),
+);
+
+// Immutable purchase history deliberately has no foreign keys to deletable source or stock rows.
+export const shoppingTransferReceipts = sqliteTable("shopping_transfer_receipts", {
+  id: text("id").primaryKey(),
+  householdId: integer("household_id")
+    .notNull()
+    .references(() => households.id, { onDelete: "cascade" }),
+  sourceItemId: integer("source_item_id").notNull().unique(),
+  sourceRevision: integer("source_revision").notNull(),
+  checkSource: integer("check_source", { mode: "boolean" }).notNull().default(false),
+  memberId: integer("member_id"),
+  productId: integer("product_id").notNull(),
+  productName: text("product_name").notNull(),
+  quantityValue: real("quantity_value").notNull(),
+  unitCode: text("unit_code")
+    .notNull()
+    .references(() => units.code),
+  expirationDate: text("expiration_date"),
+  note: text("note"),
+  inventoryItemId: integer("inventory_item_id"),
+  createdAt: timestamp("created_at").notNull(),
+});
+
+export const groceryOperations = sqliteTable(
+  "grocery_operations",
+  {
+    id: text("id").primaryKey(),
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    previewToken: text("preview_token").notNull(),
+    decisionsJson: text("decisions_json").notNull(),
+    shoppingListId: integer("shopping_list_id").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => ({
+    householdPreviewUnique: unique("grocery_operations_household_preview_unique").on(
+      table.householdId,
+      table.previewToken,
+    ),
   }),
 );
 
@@ -512,6 +556,8 @@ export const schema = {
   shoppingLists,
   shoppingListItems,
   inventoryItems,
+  shoppingTransferReceipts,
+  groceryOperations,
   todoRecurrences,
   todos,
   mealPlanItems,

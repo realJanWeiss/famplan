@@ -6,7 +6,7 @@ test("inventory shares MCP and browser behavior", async ({ page }) => {
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const product = toolData<{ id: number }>(
     await callTool(page.request, "create_product", {
@@ -32,15 +32,20 @@ test("inventory shares MCP and browser behavior", async ({ page }) => {
   });
 
   await page.goto("/app/inventory");
-  await expect(page.getByRole("heading", { name: "Inventory", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "At home", exact: true })).toBeVisible();
   await expect(page.getByText("Inventory acceptance rice", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Inventory acceptance rice" }).click();
-  await page.getByLabel("Quantity").fill("3.5");
-  await page.getByLabel("Expiration date").fill("2026-10-04");
+  await page.getByRole("button", { name: "Change Inventory acceptance rice amount" }).click();
+  await page.getByLabel("Amount remaining").fill("3.5");
+  await page.getByRole("button", { name: "Save amount" }).click();
+  await expect(
+    page.getByRole("button", { name: "Change Inventory acceptance rice amount" }),
+  ).toContainText("3.5");
+
+  await page.getByRole("button", { name: "Open Inventory acceptance rice details" }).click();
+  await page.getByLabel("Use by").fill("2026-10-04");
   await page.getByLabel("Note").fill("Use for soup");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("3.5 kg", { exact: true })).toBeVisible();
-  await expect(page.getByText("Use for soup", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page.getByText(/Use for soup/)).toBeVisible();
 
   const updated = toolData<Record<string, any>>(
     await callTool(page.request, "get_inventory_item", { inventory_item_id: created.id }),
@@ -51,8 +56,10 @@ test("inventory shares MCP and browser behavior", async ({ page }) => {
     note: "Use for soup",
   });
 
-  await page.getByRole("button", { name: "Remove Inventory acceptance rice" }).click();
-  await expect(page.getByText("No inventory yet. Add the first item above.")).toBeVisible();
+  await page.getByRole("button", { name: "Open Inventory acceptance rice details" }).click();
+  await page.getByRole("button", { name: "Remove this inventory entry" }).click();
+  await page.getByRole("button", { name: "Remove entry" }).click();
+  await expect(page.getByText("Your shelves are ready.")).toBeVisible();
   toolData(await callTool(page.request, "archive_product", { product_id: product.id }));
 
   const secondary = toolData<{ id: number }>(

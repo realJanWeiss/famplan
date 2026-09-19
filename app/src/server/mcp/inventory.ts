@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { inventoryInputSchema, type InventoryInput } from "../../features/inventory/schema";
+import { inventoryInputSchema, type InventoryUpdateInput } from "../../features/inventory/schema";
 import {
   createInventoryItem,
   deleteInventoryItem,
@@ -51,17 +51,19 @@ export function registerInventoryTools(server: McpServer, ctx: AppContext) {
         unit_code: z.string().optional(),
         expiration_date: z.string().nullable().optional(),
         note: z.string().nullable().optional(),
+        expected_revision: z.number().int().positive().optional(),
       }),
     },
     async (input) => {
       const current = await getInventoryItem(ctx, input.inventory_item_id);
-      const updatedInput: InventoryInput = {
+      const updatedInput: InventoryUpdateInput = {
         product_id: input.product_id ?? current.product_id,
         quantity_value: input.quantity_value ?? current.quantity_value,
         unit_code: input.unit_code ?? current.unit_code,
         expiration_date:
           input.expiration_date === undefined ? current.expiration_date : input.expiration_date,
         note: input.note === undefined ? current.note : input.note,
+        expected_revision: input.expected_revision,
       };
       return toolResult(await updateInventoryItem(ctx, current.id, updatedInput));
     },

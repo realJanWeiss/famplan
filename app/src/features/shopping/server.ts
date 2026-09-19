@@ -2,12 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getAppContext } from "../../server/context";
 import {
+  putAwayInputSchema,
   checkShoppingListItemInputSchema,
   shoppingListInputSchema,
   shoppingListItemCreateSchema,
   shoppingListItemUpdateSchema,
 } from "./schema";
 import {
+  listTransferReceipts,
+  putAwayShoppingItems,
   checkShoppingListItem,
   createShoppingList,
   createShoppingListItem,
@@ -76,6 +79,13 @@ export const removeShoppingListItem = createServerFn({ method: "POST" })
 export const checkShoppingListItemByID = createServerFn({ method: "POST" })
   .validator(shoppingListItemID.extend(checkShoppingListItemInputSchema.shape))
   .handler(async ({ data }) => {
-    const { shoppingListItemID: id, checked, inventory } = data;
-    return checkShoppingListItem(await getAppContext(), id, { checked, inventory });
+    const { shoppingListItemID: id, ...input } = data;
+    return checkShoppingListItem(await getAppContext(), id, input);
   });
+
+export const getShoppingTransfers = createServerFn({ method: "GET" }).handler(async () =>
+  listTransferReceipts(await getAppContext()),
+);
+export const putAwayShopping = createServerFn({ method: "POST" })
+  .validator(putAwayInputSchema)
+  .handler(async ({ data }) => putAwayShoppingItems(await getAppContext(), data));

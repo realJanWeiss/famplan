@@ -9,7 +9,7 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   const invoke = async <T>(name: string, input: Record<string, unknown>) =>
     toolData<T>(await callTool(page.request, name, input));
   const household = await invoke<{ id: number }>("create_household", {
@@ -75,15 +75,24 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
     include_optional: false,
   };
   const preview = await invoke<GroceryPreview>("preview_grocery_list", options);
-  expect(preview.rows).toEqual([
-    expect.objectContaining({
-      product_id: rice.id,
-      required: 900,
-      inventory: 250,
-      on_list: 100,
-      to_add: 550,
-    }),
-  ]);
+  expect(preview.rows).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        product_id: rice.id,
+        required: 900,
+        inventory: 250,
+        on_list: 100,
+        to_add: 550,
+      }),
+    ]),
+  );
+  const decisions = preview.rows
+    .filter((row) => row.needs_review)
+    .map((row) =>
+      row.required === null
+        ? { row_key: row.row_key, action: "skip" }
+        : { row_key: row.row_key, action: "buy_required" },
+    );
   const primary = toolData<GroceryPreview>(
     await callTool(page.request, "preview_grocery_list", options, {
       "x-famplan-household-id": "1",
@@ -101,9 +110,12 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
     ).result?.isError,
   ).toBe(true);
   expect(preview.warnings.join(" ")).toContain("optional ingredient excluded");
-  expect(preview.warnings.join(" ")).toContain("amount unspecified");
+  expect(preview.rows.find((row) => row.product_id === salt.id)).toMatchObject({
+    required: null,
+    needs_review: true,
+  });
   expect(preview.warnings.join(" ")).toContain("expiring");
-  expect(preview.warnings.join(" ")).toContain("cannot be converted");
+  expect(preview.rows[0].incompatible_stock).toEqual([{ quantity: 100, unit_code: "ml" }]);
   const optional = await invoke<GroceryPreview>("preview_grocery_list", {
     ...options,
     include_optional: true,
@@ -127,34 +139,45 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/meal-plan");
+  await page.getByText("Review groceries for these meals", { exact: true }).click();
   await page.getByLabel("From date", { exact: true }).fill(options.from_date);
   await page.getByLabel("To date", { exact: true }).fill(options.to_date);
   await page.getByRole("button", { name: "Preview grocery list" }).click();
-  await expect(page.getByRole("table", { name: "Grocery preview" })).toContainText("550");
+  await expect(page.getByRole("region", { name: "Build grocery list" })).toContainText("550");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await page.screenshot({ path: "/tmp/famplan-grocery-preview.png", fullPage: true });
-  await page.getByRole("button", { name: "Add shortfall to Grocery" }).click();
+  await page
+    .getByRole("radio", { name: /Buy the recipe amount/ })
+    .first()
+    .check();
+  await page.getByRole("radio", { name: "Keep this off the list" }).last().check();
+  await page.getByRole("button", { name: "Add reviewed items to Grocery" }).click();
   await expect(page.getByRole("status")).toContainText("Added 1 item to Grocery.");
   await page.getByRole("link", { name: "Open Grocery" }).click();
-  await expect(page.getByText("Keep my note")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Grocery builder rice/ }).first()).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Keep my note")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Grocery builder rice/ }).first()).toBeVisible();
 
-  // The old preview cannot be applied again. Fresh previews account for the added items.
+  // The durable receipt recognizes repeated applications with the same decisions.
   expect(
-    (
-      await callTool(page.request, "apply_grocery_list", {
-        ...options,
-        preview_token: preview.preview_token,
-      })
-    ).result?.isError,
-  ).toBe(true);
+    await invoke("apply_grocery_list", {
+      ...options,
+      preview_token: preview.preview_token,
+      decisions,
+    }),
+  ).toMatchObject({ added_items: 0, already_applied: true });
   const covered = await invoke<GroceryPreview>("preview_grocery_list", options);
   expect(covered.rows[0].to_add).toBe(0);
   expect(
-    await invoke("apply_grocery_list", { ...options, preview_token: covered.preview_token }),
+    await invoke("apply_grocery_list", {
+      ...options,
+      preview_token: covered.preview_token,
+      decisions: covered.rows
+        .filter((row) => row.needs_review)
+        .map((row) => ({ row_key: row.row_key, action: "skip" })),
+    }),
   ).toMatchObject({ added_items: 0 });
 
   const list = await invoke<{
@@ -165,17 +188,21 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
   )) {
     await invoke("delete_shopping_list_item", { shopping_list_item_id: item.id });
   }
+  // Change the planned quantity to create a distinct reviewed operation.
+  const plans = await invoke<{ items: Array<{ id: number }> }>("list_meal_plan", options);
+  await invoke("update_meal_plan_item", { meal_plan_item_id: plans.items[0].id, servings: 7 });
   const concurrent = await invoke<GroceryPreview>("preview_grocery_list", options);
   await Promise.all(
     [1, 2].map(() =>
       callTool(page.request, "apply_grocery_list", {
         ...options,
         preview_token: concurrent.preview_token,
+        decisions,
       }),
     ),
   );
   const afterConcurrent = await invoke<GroceryPreview>("preview_grocery_list", options);
-  expect(afterConcurrent.rows[0]).toMatchObject({ on_list: 650, to_add: 0 });
+  expect(afterConcurrent.rows[0]).toMatchObject({ on_list: 800, to_add: 0 });
 
   const finalList = await invoke<{ items: Array<{ id: number; product_id: number }> }>(
     "get_shopping_list",

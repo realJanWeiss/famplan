@@ -1,9 +1,6 @@
-import {
-  createFileRoute,
-  Navigate,
-  Outlet,
-  redirect,
-} from "@tanstack/react-router";
+import { useEffect } from "react";
+import { clearShoppingOfflineData } from "../features/shopping/offline";
+import { createFileRoute, Navigate, Outlet, redirect } from "@tanstack/react-router";
 import { AppLoading, AppShell } from "../components/layout/app-shell";
 import { meQueryOptions } from "../features/auth/queries";
 import { useSession } from "../features/auth/use-session";
@@ -18,6 +15,9 @@ export const Route = createFileRoute("/app")({
   },
   component: function AppLayout() {
     const session = useSession();
+    useEffect(() => {
+      if (session.needsLogin) clearShoppingOfflineData();
+    }, [session.needsLogin]);
 
     if (session.checkingSession) {
       return <AppLoading />;
@@ -33,6 +33,7 @@ export const Route = createFileRoute("/app")({
 
     return (
       <AppShell
+        key={`${session.user.id}:${session.household.id}`}
         household={session.household}
         households={session.households}
         role={session.membership?.role}

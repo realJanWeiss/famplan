@@ -37,6 +37,12 @@ export default defineConfig({
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
     },
+    {
+      name: "chromium-offline",
+      testMatch: "shopping.spec.ts",
+      grep: /Shop preserves row order/,
+      use: { ...devices["Pixel 5"] },
+    },
 
     /* Test against mobile viewports. */
     // {

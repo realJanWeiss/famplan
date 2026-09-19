@@ -24,6 +24,24 @@ Cloudflare Worker.
 
 ## Product requirements
 
+### Browser information architecture and interaction
+
+The primary browser navigation has four task-oriented destinations: Today,
+Meals, Shop, and At home. Today combines today's planned meals, relevant tasks,
+use-first stock, and a shopping summary. Meals contains recipe discovery and
+the breakfast/lunch/dinner plan. Shop opens the active list before list
+administration. At home opens searchable inventory before maintenance forms.
+Household navigation retains product maintenance, the complete task list,
+shopping-list management, MCP/API access, household switching, and account
+actions.
+
+Short edits open in modal bottom sheets on mobile and dialogs on wider screens.
+They trap focus, close on Escape or mobile Browser Back, preserve the
+originating context, keep editable content scrollable, and keep commit actions
+visible. Primary interactive controls provide at least a 44 CSS-pixel touch
+target. Drafts remain local until an explicit save; dismissing a sheet cancels
+them.
+
 ### Accounts and households
 
 - Each family member has a separate account so that ownership, assignment,
@@ -70,6 +88,14 @@ optional comment. Deleting a recipe permanently removes its ingredients, steps,
 reviews, and meal-plan items. Products and inventory are not deleted by recipe
 removal.
 
+Recipe availability is derived for a chosen serving count and date. Comparable
+inventory units are converted only within their catalogue dimension. Results
+distinguish `at_home`, `possibly_at_home`, and `need_more`: incompatible stock
+such as pieces against a grams requirement is shown as evidence but never
+converted. Expired stock, optional ingredients, archived products, and
+unspecified requirements remain explicit rather than silently becoming a
+numeric shortfall.
+
 ### Product and unit management
 
 The system maintains a seeded set of units with a dimension and conversion
@@ -77,11 +103,25 @@ multiplier. Products belong to a household, have a normalized name, may have a
 default unit, and may be archived. Two active or archived products in the same
 household may not have the same normalized name.
 
+Active and archived products are maintained separately. Product creation and
+editing remain available without dominating daily inventory work. A product's
+default unit prefills new entries only; it does not constrain later units or
+rewrite existing recipe, inventory, or shopping quantities. Referenced products
+cannot be permanently deleted.
+
 ### Inventory management
 
 Users can create, read, update, and delete inventory items. An inventory item
 references a household product, has a quantity and unit, and may have an
 expiration date and note.
+
+Inventory entries remain separate batches when their expiry or notes differ.
+Amount edits use an integer revision for optimistic concurrency. A stale save
+must keep the user's draft and report the latest recorded amount instead of
+overwriting it. Compatible unit changes convert through the unit catalogue;
+changing dimensions clears the proposed amount and requires a newly measured
+value. `Used it all` saves zero through the same operation. `Buy again`
+deduplicates against an applicable unchecked Grocery item.
 
 ### Shopping lists
 
@@ -93,6 +133,19 @@ A shopping-list item references a product, has a quantity and unit, and may
 have a note. It can be checked and records when and by whom it was checked.
 Checking an item does not change inventory by itself. A check operation may
 optionally create an inventory item as part of the same atomic operation.
+
+Checking and unchecking use absolute desired state plus an expected item
+revision. The browser may cache list browsing and queue final checked states in
+an account-and-household-scoped client queue. Other shopping edits and put-away
+require connectivity. The queue is never replayed for a different account or
+household.
+
+Put-away reviews the quantities and units actually purchased, which may differ
+from those requested. One atomic operation creates inventory and immutable
+transfer receipts. Each source shopping item can be transferred only once.
+Receipt history and its captured product data remain after source or inventory
+records are deleted, and surviving inventory IDs link directly to At home for
+correction.
 
 ### Grocery generation from planned meals
 
@@ -117,6 +170,12 @@ checked items are excluded. Generation does not reserve or consume inventory,
 and never removes purchases when the meal plan is reduced. The first version
 supports at most 100 product/dimension groups per preview.
 
+An uncertain preview row requires one explicit decision: keep it off the list,
+buy the recipe requirement, or provide a measured quantity and unit. Decisions
+are part of the reviewed preview application. A changed plan, inventory, or
+Grocery snapshot invalidates the preview. A durable operation receipt makes
+repeated application with the same reviewed decisions idempotent.
+
 MCP exposes `preview_grocery_list` and `apply_grocery_list`. Applying requires
 the preview's date range, options, and `preview_token`.
 
@@ -126,6 +185,11 @@ Users can assign a recipe to a household date and one required meal slot:
 breakfast, lunch, or dinner. A meal-plan item stores the planned servings and
 may have a note. There is at most one item for a household, date, and meal
 slot. Users can create, read, update, and remove meal-plan items.
+
+Breakfast, lunch, and dinner are equally available in the browser. Moving or
+creating a meal in an occupied slot requires the destination item's latest
+timestamp and an explicit replacement; the service never silently overwrites
+an occupied slot.
 
 ## Technical decisions
 
@@ -223,6 +287,9 @@ household's current date from the Worker host timezone.
   not depend on Node-only filesystem, process, or TCP behavior.
 - A fresh local D1 database can be migrated, seeded, and exercised through the
   browser and MCP acceptance tests.
+- The optional `pnpm --filter app seed:ui-demo` script creates an idempotent,
+  task-oriented demonstration scenario through MCP. It accepts only a plain
+  HTTP localhost base URL and does not change the minimal default test seed.
 
 ## Related design documents
 

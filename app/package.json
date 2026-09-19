@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local:raw": "wrangler d1 migrations apply famplan --local",
     "seed:demo": "node scripts/seed-demo.ts",
+    "seed:ui-demo": "node scripts/seed-ui-demo.ts",
     "db:migrate:local": "pnpm db:migrate:local:raw && pnpm seed:demo",
     "bootstrap:owner": "node scripts/bootstrap-owner.ts",
     "test": "vitest run",

@@ -53,18 +53,23 @@ export function registerMealPlanTools(server: McpServer, ctx: AppContext) {
     server,
     "update_meal_plan_item",
     {
-      description: "Update the date, slot, recipe, servings, or note of a planned meal.",
+      description:
+        "Update the date, slot, recipe, servings, or note. Occupied slots are rejected unless explicitly replacing via replace_item_id and its latest replace_updated_at.",
       inputSchema: mealPlanItemID.extend({
         planned_date: z.string().optional(),
         meal_slot: z.string().optional(),
         recipe_id: z.number().int().positive().optional(),
         servings: z.number().positive().optional(),
         note: z.string().nullable().optional(),
+        replace_item_id: mealPlanInputSchema.shape.replace_item_id,
+        replace_updated_at: mealPlanInputSchema.shape.replace_updated_at,
       }),
     },
     async (input) => {
       const current = await getMealPlanItem(ctx, input.meal_plan_item_id);
       const updatedInput: MealPlanInput = {
+        replace_item_id: input.replace_item_id,
+        replace_updated_at: input.replace_updated_at,
         planned_date: input.planned_date ?? current.planned_date,
         meal_slot: input.meal_slot ?? current.meal_slot,
         recipe_id: input.recipe_id ?? current.recipe_id,

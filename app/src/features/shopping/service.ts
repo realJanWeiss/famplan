@@ -1,7 +1,8 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import {
   inventoryItems,
+  shoppingTransferReceipts,
   products,
   shoppingListItems,
   shoppingLists,
@@ -10,6 +11,7 @@ import {
 import { cleanName, iso } from "../../server/format";
 import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
 import type {
+  PutAwayInput,
   CheckShoppingListItemInput,
   ShoppingInventoryInput,
   ShoppingListInput,
@@ -32,6 +34,9 @@ export type ShoppingListItem = {
   unit_name: string;
   unit_symbol: string;
   note: string | null;
+  revision: number;
+  transfer_inventory_item_id: number | null;
+  transferred: boolean;
   checked_at: string | null;
   checked_by_member_id: number | null;
   created_at: string;
@@ -155,6 +160,11 @@ function shoppingListItemSelect() {
     unitName: units.name,
     unitSymbol: units.symbol,
     note: shoppingListItems.note,
+    revision: shoppingListItems.revision,
+    transferInventoryItemId: sql<
+      number | null
+    >`(SELECT inventory_item_id FROM shopping_transfer_receipts WHERE source_item_id = ${shoppingListItems.id})`,
+    transferred: sql<number>`EXISTS(SELECT 1 FROM shopping_transfer_receipts WHERE source_item_id = ${shoppingListItems.id})`,
     checkedAt: shoppingListItems.checkedAt,
     checkedByMemberId: shoppingListItems.checkedByMemberId,
     createdAt: shoppingListItems.createdAt,
@@ -174,6 +184,9 @@ type ShoppingListItemRow = {
   unitName: string;
   unitSymbol: string;
   note: string | null;
+  revision: number;
+  transferInventoryItemId: number | null;
+  transferred: number;
   checkedAt: Date | number | string | null;
   checkedByMemberId: number | null;
   createdAt: Date | number | string;
@@ -193,6 +206,9 @@ function toPublicItem(row: ShoppingListItemRow): ShoppingListItem {
     unit_name: row.unitName,
     unit_symbol: row.unitSymbol,
     note: row.note,
+    revision: row.revision,
+    transfer_inventory_item_id: row.transferInventoryItemId,
+    transferred: !!row.transferred,
     checked_at: iso(row.checkedAt),
     checked_by_member_id: row.checkedByMemberId,
     created_at: iso(row.createdAt)!,
@@ -282,11 +298,7 @@ async function listItemsForList(ctx: AppContext, listID: number) {
         eq(shoppingLists.householdId, ctx.identity.householdId),
       ),
     )
-    .orderBy(
-      sql`${shoppingListItems.checkedAt} IS NOT NULL`,
-      sql`lower(${products.name})`,
-      asc(shoppingListItems.id),
-    );
+    .orderBy(asc(shoppingListItems.id));
   return rows.map(toPublicItem);
 }
 
@@ -457,6 +469,7 @@ export async function updateShoppingListItem(
   await ctx.db
     .update(shoppingListItems)
     .set({
+      revision: sql`${shoppingListItems.revision} + 1`,
       shoppingListId: shoppingListID,
       productId: normalized.product_id,
       quantityValue: normalized.quantity_value,
@@ -477,61 +490,170 @@ export async function deleteShoppingListItem(ctx: AppContext, itemID: number) {
   if (!rows[0]) throw new AppError("NOT_FOUND", "shopping list item not found");
 }
 
+export async function listTransferReceipts(ctx: AppContext) {
+  const rows = await ctx.db
+    .select({ receipt: shoppingTransferReceipts, existingInventoryId: inventoryItems.id })
+    .from(shoppingTransferReceipts)
+    .leftJoin(inventoryItems, eq(inventoryItems.id, shoppingTransferReceipts.inventoryItemId))
+    .where(eq(shoppingTransferReceipts.householdId, ctx.identity.householdId))
+    .orderBy(desc(shoppingTransferReceipts.createdAt))
+    .limit(50);
+  return {
+    receipts: rows.map(({ receipt, existingInventoryId }) => ({
+      ...receipt,
+      createdAt: iso(receipt.createdAt)!,
+      inventoryExists: existingInventoryId !== null,
+    })),
+  };
+}
+
+/** A D1 batch and database triggers bind validation, receipt and stock creation atomically.
+ * Unique source identities survive source-list and inventory deletion. */
+export async function putAwayShoppingItems(
+  ctx: AppContext,
+  input: PutAwayInput,
+  checkSource = false,
+) {
+  if (
+    !input.items.length ||
+    input.items.length > 100 ||
+    new Set(input.items.map((i) => i.shopping_list_item_id)).size !== input.items.length
+  ) {
+    throw new AppError("BAD_REQUEST", "Select between 1 and 100 distinct shopping items");
+  }
+  const inserts = [];
+  for (const item of input.items) {
+    const receipt = await ctx.db
+      .select()
+      .from(shoppingTransferReceipts)
+      .where(
+        and(
+          eq(shoppingTransferReceipts.sourceItemId, item.shopping_list_item_id),
+          eq(shoppingTransferReceipts.householdId, ctx.identity.householdId),
+        ),
+      )
+      .limit(1);
+    if (receipt[0]) continue;
+    const source = await loadShoppingListItem(ctx, item.shopping_list_item_id);
+    const inventory = normalizeInventoryInput(item);
+    await validateUnit(ctx, inventory.unit_code);
+    inserts.push(
+      ctx.db
+        .insert(shoppingTransferReceipts)
+        .values({
+          id: crypto.randomUUID(),
+          householdId: ctx.identity.householdId,
+          sourceItemId: source.id,
+          sourceRevision: item.expected_revision ?? source.revision,
+          checkSource,
+          memberId: ctx.identity.memberId,
+          productId: source.product_id,
+          productName: source.product_name,
+          quantityValue: inventory.quantity_value,
+          unitCode: inventory.unit_code,
+          expirationDate: inventory.expiration_date,
+          note: inventory.note,
+          createdAt: new Date(),
+        })
+        .onConflictDoNothing({ target: shoppingTransferReceipts.sourceItemId }),
+    );
+  }
+  if (inserts.length) {
+    try {
+      await ctx.db.batch(inserts as [(typeof inserts)[number], ...typeof inserts]);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        /shopping transfer conflict/i.test(`${error.message} ${String(error.cause)}`)
+      ) {
+        throw new AppError(
+          "CONFLICT",
+          "A selected item changed. Refresh and review the batch again; nothing was put away.",
+        );
+      }
+      throw error;
+    }
+  }
+  const receipts = await ctx.db
+    .select()
+    .from(shoppingTransferReceipts)
+    .where(
+      and(
+        eq(shoppingTransferReceipts.householdId, ctx.identity.householdId),
+        inArray(
+          shoppingTransferReceipts.sourceItemId,
+          input.items.map((i) => i.shopping_list_item_id),
+        ),
+      ),
+    );
+  return { receipts: receipts.map((r) => ({ ...r, createdAt: iso(r.createdAt)! })) };
+}
+
 export async function checkShoppingListItem(
   ctx: AppContext,
   itemID: number,
   input: CheckShoppingListItemInput = {},
 ): Promise<CheckShoppingListItemResult> {
   const existing = await loadShoppingListItem(ctx, itemID);
-  const checked = input.checked ?? true;
-  const inventory = input.inventory ?? null;
-  if (!checked && inventory) {
-    throw new AppError("BAD_REQUEST", "inventory can only be added when checking an item");
+  if (
+    (input.expected_user_id !== undefined && input.expected_user_id !== ctx.identity.userId) ||
+    (input.expected_household_id !== undefined &&
+      input.expected_household_id !== ctx.identity.householdId) ||
+    (input.expected_list_id !== undefined && input.expected_list_id !== existing.shopping_list_id)
+  ) {
+    throw new AppError(
+      "CONFLICT",
+      "Account, household or list changed. This saved check was not applied.",
+    );
   }
-  const normalizedInventory = inventory ? normalizeInventoryInput(inventory) : null;
-  if (normalizedInventory) await validateUnit(ctx, normalizedInventory.unit_code);
-
-  const checkedAt = checked ? new Date() : null;
-  const update = ctx.db
+  const checked = input.checked ?? true;
+  if (!checked && input.inventory)
+    throw new AppError("BAD_REQUEST", "inventory can only be added when checking an item");
+  if (input.inventory) {
+    const result = await putAwayShoppingItems(
+      ctx,
+      {
+        items: [
+          {
+            ...input.inventory,
+            shopping_list_item_id: itemID,
+            expected_revision: input.expected_revision ?? existing.revision,
+          },
+        ],
+      },
+      true,
+    );
+    let item = await loadShoppingListItem(ctx, itemID);
+    // An existing durable receipt still allows the explicit check action, without adding stock again.
+    if (!item.checked_at)
+      item = (
+        await checkShoppingListItem(ctx, itemID, {
+          ...input,
+          inventory: null,
+          expected_revision: input.expected_revision ?? item.revision,
+        })
+      ).item;
+    return { item, inventory_item_id: result.receipts[0]?.inventoryItemId ?? null };
+  }
+  const rows = await ctx.db
     .update(shoppingListItems)
     .set({
-      checkedAt,
+      checkedAt: checked ? new Date() : null,
       checkedByMemberId: checked ? ctx.identity.memberId : null,
+      revision: sql`${shoppingListItems.revision} + 1`,
       updatedAt: new Date(),
     })
-    .where(eq(shoppingListItems.id, itemID))
+    .where(
+      and(
+        eq(shoppingListItems.id, itemID),
+        eq(shoppingListItems.revision, input.expected_revision ?? existing.revision),
+      ),
+    )
     .returning({ id: shoppingListItems.id });
-
-  if (!normalizedInventory) {
-    const results = (await ctx.db.batch([update] as any)) as Array<Array<{ id: number }>>;
-    if (!results[0]?.[0]) throw new AppError("NOT_FOUND", "shopping list item not found");
-    return { item: await loadShoppingListItem(ctx, itemID), inventory_item_id: null };
-  }
-
-  const inventoryInsert = ctx.db
-    .insert(inventoryItems)
-    .values({
-      householdId: ctx.identity.householdId,
-      productId: existing.product_id,
-      quantityValue: normalizedInventory.quantity_value,
-      unitCode: normalizedInventory.unit_code,
-      expirationDate: normalizedInventory.expiration_date,
-      note: normalizedInventory.note,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .returning({ id: inventoryItems.id });
-
-  const results = (await ctx.db.batch([update, inventoryInsert] as any)) as Array<
-    Array<{ id: number }>
-  >;
-  const updatedItem = results[0]?.[0];
-  const inventoryItemID = results[1]?.[0]?.id;
-  if (!updatedItem || !inventoryItemID) {
-    throw new Error("shopping check batch returned no rows");
-  }
-  return {
-    item: await loadShoppingListItem(ctx, itemID),
-    inventory_item_id: inventoryItemID,
-  };
+  if (!rows[0])
+    throw new AppError(
+      "CONFLICT",
+      "This item changed in your household. Review the latest check before retrying.",
+    );
+  return { item: await loadShoppingListItem(ctx, itemID), inventory_item_id: null };
 }

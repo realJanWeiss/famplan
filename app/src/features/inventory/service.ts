@@ -3,7 +3,7 @@ import { AppError, type AppContext } from "../../server/context";
 import { inventoryItems, products, units } from "../../server/db/schema";
 import { iso } from "../../server/format";
 import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
-import type { InventoryInput } from "./schema";
+import type { InventoryInput, InventoryUpdateInput } from "./schema";
 
 export type InventoryItem = {
   id: number;
@@ -16,6 +16,7 @@ export type InventoryItem = {
   unit_symbol: string;
   expiration_date: string | null;
   note: string | null;
+  revision: number;
   created_at: string;
   updated_at: string;
 };
@@ -72,6 +73,7 @@ function inventorySelect() {
     unitSymbol: units.symbol,
     expirationDate: inventoryItems.expirationDate,
     note: inventoryItems.note,
+    revision: inventoryItems.revision,
     createdAt: inventoryItems.createdAt,
     updatedAt: inventoryItems.updatedAt,
   };
@@ -88,6 +90,7 @@ type InventoryRow = {
   unitSymbol: string;
   expirationDate: string | null;
   note: string | null;
+  revision: number;
   createdAt: Date | number | string;
   updatedAt: Date | number | string;
 };
@@ -104,6 +107,7 @@ function toPublicInventoryItem(row: InventoryRow): InventoryItem {
     unit_symbol: row.unitSymbol,
     expiration_date: row.expirationDate,
     note: row.note,
+    revision: row.revision,
     created_at: iso(row.createdAt)!,
     updated_at: iso(row.updatedAt)!,
   };
@@ -168,7 +172,11 @@ export async function createInventoryItem(ctx: AppContext, input: InventoryInput
   return loadInventoryItem(ctx, itemID);
 }
 
-export async function updateInventoryItem(ctx: AppContext, itemID: number, input: InventoryInput) {
+export async function updateInventoryItem(
+  ctx: AppContext,
+  itemID: number,
+  input: InventoryUpdateInput,
+) {
   await loadInventoryItem(ctx, itemID);
   const normalized = normalizeInput(input);
   await validateProduct(ctx, normalized.product_id);
@@ -182,13 +190,26 @@ export async function updateInventoryItem(ctx: AppContext, itemID: number, input
       unitCode: normalized.unit_code,
       expirationDate: normalized.expiration_date,
       note: normalized.note,
+      revision: sql`${inventoryItems.revision} + 1`,
       updatedAt: new Date(),
     })
     .where(
-      and(eq(inventoryItems.id, itemID), eq(inventoryItems.householdId, ctx.identity.householdId)),
+      and(
+        eq(inventoryItems.id, itemID),
+        eq(inventoryItems.householdId, ctx.identity.householdId),
+        input.expected_revision === undefined
+          ? undefined
+          : eq(inventoryItems.revision, input.expected_revision),
+      ),
     )
     .returning({ id: inventoryItems.id });
-  if (!rows[0]) throw new AppError("NOT_FOUND", "inventory item not found");
+  if (!rows[0]) {
+    const latest = await loadInventoryItem(ctx, itemID);
+    throw new AppError(
+      "CONFLICT",
+      `This entry changed while you were editing it. The latest recorded amount is ${latest.quantity_value} ${latest.unit_symbol}. Your draft is still here.`,
+    );
+  }
   return loadInventoryItem(ctx, itemID);
 }
 

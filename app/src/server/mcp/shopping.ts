@@ -6,6 +6,7 @@ import { applyGroceries, previewGroceries } from "../../features/shopping/grocer
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
+  putAwayInputSchema,
   checkShoppingListItemInputSchema,
   shoppingListInputSchema,
   shoppingListItemCreateSchema,
@@ -13,6 +14,8 @@ import {
   type ShoppingListItemUpdateInput,
 } from "../../features/shopping/schema";
 import {
+  putAwayShoppingItems,
+  listTransferReceipts,
   checkShoppingListItem,
   createShoppingList,
   createShoppingListItem,
@@ -46,10 +49,29 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
     "apply_grocery_list",
     {
       description:
-        "Add the reviewed grocery shortfall atomically. Pass the date range, options, and preview_token from preview_grocery_list. Changed previews are rejected; concurrent applications do not duplicate shortfalls. Existing items are preserved.",
+        "Add the reviewed grocery shortfall atomically. Pass the range, options and preview_token, plus a structured decision for every needs_review row: {row_key, action: skip|buy_required|manual, quantity?, unit_code?}. Changed previews or altered decisions conflict. Identical review retries return already_applied; concurrent requests never duplicate additions. Existing items are preserved.",
       inputSchema: groceryApplyInputSchema,
     },
     async (input) => toolResult(await applyGroceries(ctx, input)),
+  );
+
+  registerTool(
+    server,
+    "put_away_shopping_items",
+    {
+      description:
+        "Atomically transfer reviewed checked shopping items into stock, once per source item. Supply actual bought quantities and expected revisions. Durable receipts prevent repeat transfers.",
+      inputSchema: putAwayInputSchema,
+    },
+    async (input) => toolResult(await putAwayShoppingItems(ctx, input)),
+  );
+  registerTool(
+    server,
+    "list_shopping_transfers",
+    {
+      description: "List durable purchase receipts and exact stock links, including removed stock.",
+    },
+    async () => toolResult(await listTransferReceipts(ctx)),
   );
 
   registerTool(
@@ -181,7 +203,7 @@ export function registerShoppingTools(server: McpServer, ctx: AppContext) {
         "Check or uncheck a shopping item. Checking may atomically add the product to inventory.",
       inputSchema: shoppingListItemID.extend(checkShoppingListItemInputSchema.shape),
     },
-    async ({ shopping_list_item_id, checked, inventory }) =>
-      toolResult(await checkShoppingListItem(ctx, shopping_list_item_id, { checked, inventory })),
+    async ({ shopping_list_item_id, ...input }) =>
+      toolResult(await checkShoppingListItem(ctx, shopping_list_item_id, input)),
   );
 }

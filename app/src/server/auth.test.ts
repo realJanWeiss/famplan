@@ -13,8 +13,10 @@ vi.mock("better-auth/plugins", () => ({ username: mocks.username }));
 
 import { createAuth } from "./auth";
 
+const testEnv = env as Env & Record<string, string | undefined>;
+
 function setEnvironment(values: Record<string, string>) {
-  Object.assign(env, values);
+  Object.assign(testEnv, values);
 }
 
 beforeEach(() => {
@@ -24,8 +26,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const key of Object.keys(env)) {
-    delete env[key];
+  for (const key of Object.keys(testEnv)) {
+    delete testEnv[key];
   }
 });
 

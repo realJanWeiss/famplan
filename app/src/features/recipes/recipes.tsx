@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { inventoryQueryOptions } from "../inventory/queries";
+import { ingredientAvailability, roundQuantity } from "../products/quantity";
+import { householdToday } from "../../lib/dates";
+import { PlanMealSheet } from "../meal-plan/plan-meal-sheet";
+import { GroceryBuilder } from "../shopping/grocery-builder";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
@@ -17,6 +23,7 @@ import {
   removeRecipeReview,
   saveRecipeReview,
 } from "./server";
+import { addProduct, getProducts } from "../products/server";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import type { Product } from "../products/service";
 import type { RecipeInput } from "./schema";
@@ -25,6 +32,8 @@ import styles from "./recipes.module.css";
 
 type RecipesPanelProps = {
   memberID?: number;
+  view?: "new" | "edit" | "detail" | "cook";
+  recipeID?: number;
 };
 
 type IngredientDraft = {
@@ -109,17 +118,12 @@ function recipeFormValues(recipe: Recipe): RecipeFormValues {
   };
 }
 
-export function RecipesPanel({ memberID }: RecipesPanelProps) {
+function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDone: () => void }) {
   const queryClient = useQueryClient();
   const session = useSession();
   const householdID = session.household?.id;
-  const [editingRecipeID, setEditingRecipeID] = useState<number | null>(null);
+  const [editingRecipeID, setEditingRecipeID] = useState<number | null>(initialRecipe?.id ?? null);
 
-  const recipesQuery = useQuery({
-    queryKey: ["recipes", householdID],
-    queryFn: () => getRecipes(),
-    enabled: householdID !== undefined,
-  });
   const productsQuery = useQuery(productsQueryOptions(true, householdID));
   const unitsQuery = useQuery(unitsQueryOptions);
   const saveMutation = useMutation({
@@ -138,22 +142,11 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
     },
   });
   const form = useForm({
-    defaultValues: emptyRecipeForm(),
+    defaultValues: initialRecipe ? recipeFormValues(initialRecipe) : emptyRecipeForm(),
     onSubmit: ({ value }) => saveMutation.mutateAsync(value),
   });
-  const deleteMutation = useMutation({
-    mutationFn: (recipeID: number) => removeRecipe({ data: { recipeID } }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-      if (editingRecipeID !== null) {
-        resetForm();
-      }
-    },
-  });
-
   const products = productsQuery.data?.products ?? [];
   const units = unitsQuery.data?.units ?? [];
-  const recipes = recipesQuery.data?.recipes ?? [];
   const productOptions = products.map((product) => ({
     value: String(product.id),
     label: `${product.name}${product.archived_at ? " (archived)" : ""}`,
@@ -166,12 +159,7 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
   function resetForm() {
     setEditingRecipeID(null);
     form.reset(emptyRecipeForm());
-  }
-
-  function edit(item: Recipe) {
-    setEditingRecipeID(item.id);
-    form.reset(recipeFormValues(item));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    onDone();
   }
 
   return (
@@ -275,6 +263,10 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
                                   emptyMessage="No products found."
                                   required
                                 />
+                                <CreateIngredientProduct
+                                  products={products}
+                                  onSelect={(id) => field.handleChange(String(id))}
+                                />
                               </Field.Root>
                             )}
                           </form.Field>
@@ -336,6 +328,26 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
                               </Field.Root>
                             )}
                           </form.Field>
+                          <div className={styles.cardActions}>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={index === 0}
+                              aria-label={`Move ingredient ${index + 1} up`}
+                              onClick={() => ingredientsField.moveValue(index, index - 1)}
+                            >
+                              ↑
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={index === ingredients.length - 1}
+                              aria-label={`Move ingredient ${index + 1} down`}
+                              onClick={() => ingredientsField.moveValue(index, index + 1)}
+                            >
+                              ↓
+                            </Button>
+                          </div>
                           <Button
                             type="button"
                             variant="danger"
@@ -395,6 +407,26 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
                               </Field.Root>
                             )}
                           </form.Field>
+                          <div className={styles.cardActions}>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={index === 0}
+                              aria-label={`Move step ${index + 1} up`}
+                              onClick={() => stepsField.moveValue(index, index - 1)}
+                            >
+                              ↑
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={index === steps.length - 1}
+                              aria-label={`Move step ${index + 1} down`}
+                              onClick={() => stepsField.moveValue(index, index + 1)}
+                            >
+                              ↓
+                            </Button>
+                          </div>
                           <Button
                             type="button"
                             variant="danger"
@@ -412,10 +444,8 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
             }}
           </form.Field>
 
-          {(saveMutation.error || deleteMutation.error) instanceof Error && (
-            <FormError className={styles.error}>
-              {(saveMutation.error ?? (deleteMutation.error as Error)).message}
-            </FormError>
+          {saveMutation.error instanceof Error && (
+            <FormError className={styles.error}>{saveMutation.error.message}</FormError>
           )}
           <div className={styles.formActions}>
             <Button type="submit" disabled={saveMutation.isPending}>
@@ -425,40 +455,13 @@ export function RecipesPanel({ memberID }: RecipesPanelProps) {
                   ? "Save recipe"
                   : "Save changes"}
             </Button>
-            {editingRecipeID !== null && (
+            {
               <Button type="button" variant="secondary" onClick={resetForm}>
                 Cancel
               </Button>
-            )}
+            }
           </div>
         </Form>
-      </Panel>
-
-      <Panel aria-labelledby="recipe-list-heading">
-        <SectionHeading
-          eyebrow="Shared with your household"
-          title="Your recipes"
-          titleId="recipe-list-heading"
-          aside={`${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}`}
-        />
-        {recipesQuery.isLoading ? (
-          <p className={styles.builderEmpty}>Loading recipes…</p>
-        ) : recipes.length === 0 ? (
-          <p className={styles.builderEmpty}>No recipes yet. Add the first one above.</p>
-        ) : (
-          <div className={styles.list}>
-            {recipes.map((item) => (
-              <RecipeCard
-                key={item.id}
-                recipe={item}
-                memberID={memberID}
-                products={products}
-                onEdit={edit}
-                onDelete={(recipeID) => deleteMutation.mutate(recipeID)}
-              />
-            ))}
-          </div>
-        )}
       </Panel>
     </div>
   );
@@ -472,7 +475,7 @@ type RecipeCardProps = {
   onDelete: (recipeID: number) => void;
 };
 
-function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCardProps) {
+function RecipeCard({ recipe, memberID, onEdit, onDelete }: RecipeCardProps) {
   const queryClient = useQueryClient();
   const existingReview = recipe.reviews.find((review) => review.member_id === memberID);
   const reviewMutation = useMutation({
@@ -500,57 +503,32 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
 
   return (
     <article className={styles.card}>
-      <div className={styles.cardHeader}>
-        <div>
-          <h3 className={styles.cardTitle}>{recipe.name}</h3>
-          <p className={styles.servings}>
-            Makes {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
-          </p>
-        </div>
-        <div className={styles.cardActions}>
-          <Button
-            type="button"
-            variant="secondary"
-            aria-label={`Edit ${recipe.name}`}
-            onClick={() => onEdit(recipe)}
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            aria-label={`Delete ${recipe.name}`}
-            onClick={() => onDelete(recipe.id)}
-          >
-            Delete
-          </Button>
-        </div>
-      </div>
-      {recipe.description && <p className={styles.description}>{recipe.description}</p>}
       <div className={styles.details}>
+        {recipe.ingredients.some((ingredient) => ingredient.optional || ingredient.note) && (
+          <div>
+            <Kicker>Ingredient notes & optional extras</Kicker>
+            {
+              <ul className={styles.ingredients}>
+                {recipe.ingredients
+                  .filter((ingredient) => ingredient.optional || ingredient.note)
+                  .map((ingredient) => (
+                    <li key={ingredient.id}>
+                      <span>{ingredient.product_name}</span>
+                      <span className={styles.quantity}>
+                        {ingredient.quantity_value === null
+                          ? "amount unspecified"
+                          : `${ingredient.quantity_value} ${ingredient.unit_code ?? ""}`.trim()}
+                        {ingredient.optional && " · optional"}
+                        {ingredient.note && ` · ${ingredient.note}`}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            }
+          </div>
+        )}
         <div>
-          <Kicker>Ingredients</Kicker>
-          {recipe.ingredients.length === 0 ? (
-            <p className={styles.muted}>No ingredients listed.</p>
-          ) : (
-            <ul className={styles.ingredients}>
-              {recipe.ingredients.map((ingredient) => (
-                <li key={ingredient.id}>
-                  <span>{ingredient.product_name}</span>
-                  <span className={styles.quantity}>
-                    {ingredient.quantity_value === null
-                      ? "amount unspecified"
-                      : `${ingredient.quantity_value} ${ingredient.unit_code ?? ""}`.trim()}
-                    {ingredient.optional && " · optional"}
-                    {ingredient.note && ` · ${ingredient.note}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <Kicker>Steps</Kicker>
+          <Kicker>Preparation steps</Kicker>
           {recipe.steps.length === 0 ? (
             <p className={styles.muted}>No preparation steps listed.</p>
           ) : (
@@ -629,13 +607,487 @@ function RecipeCard({ recipe, memberID, products, onEdit, onDelete }: RecipeCard
             </Button>
           )}
         </Form>
-        {reviewMutation.error instanceof Error && (
-          <FormError className={styles.error}>{reviewMutation.error.message}</FormError>
-        )}
-        {products.length === 0 && (
-          <p className={styles.muted}>Add products first to build ingredients.</p>
+        {(reviewMutation.error || removeReviewMutation.error) instanceof Error && (
+          <FormError>{(reviewMutation.error ?? removeReviewMutation.error)?.message}</FormError>
         )}
       </div>
+      <details className={styles.recipeActions}>
+        <summary>Recipe actions</summary>
+        <div className={styles.cardActions}>
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label={`Edit ${recipe.name}`}
+            onClick={() => onEdit(recipe)}
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            aria-label={`Delete ${recipe.name}`}
+            onClick={() => onDelete(recipe.id)}
+          >
+            Delete
+          </Button>
+        </div>{" "}
+      </details>
     </article>
+  );
+}
+
+export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const session = useSession();
+  const householdID = session.household?.id;
+  const recipesQuery = useQuery({
+    queryKey: ["recipes", householdID],
+    queryFn: () => getRecipes(),
+    enabled: householdID !== undefined,
+  });
+  const inventory = useQuery(inventoryQueryOptions(householdID));
+  const units = useQuery(unitsQueryOptions);
+  const products = useQuery(productsQueryOptions(true, householdID));
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [servings, setServings] = useState<number | null>(null);
+  const [mealDate, setMealDate] = useState(() => householdToday(session.household?.timezone));
+  const [includeOptional, setIncludeOptional] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const [groceries, setGroceries] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [step, setStep] = useState(0);
+  const [cookingIngredients, setCookingIngredients] = useState(false);
+  const recipe = recipesQuery.data?.recipes.find((item) => item.id === recipeID);
+  const remove = useMutation({
+    mutationFn: (id: number) => removeRecipe({ data: { recipeID: id } }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["recipes"] }),
+        queryClient.invalidateQueries({ queryKey: ["meal-plan"] }),
+      ]);
+      setDeleteConfirm(false);
+      await navigate({ to: "/app/recipes", search: {} });
+    },
+  });
+  const ready = inventory.isSuccess && units.isSuccess && products.isSuccess;
+  function availability(item: Recipe, amount = item.servings) {
+    return ingredientAvailability(
+      item.ingredients.map((ingredient) => ({
+        productId: ingredient.product_id,
+        productName: ingredient.product_name,
+        quantity:
+          ingredient.quantity_value === null
+            ? null
+            : (ingredient.quantity_value * amount) / item.servings,
+        unitCode: ingredient.unit_code,
+        optional: ingredient.optional,
+        archived: Boolean(
+          products.data?.products.find((product) => product.id === ingredient.product_id)
+            ?.archived_at,
+        ),
+      })),
+      (inventory.data?.items ?? []).map((stockItem) => ({
+        productId: stockItem.product_id,
+        quantity: stockItem.quantity_value,
+        unitCode: stockItem.unit_code,
+        expirationDate: stockItem.expiration_date,
+      })),
+      (units.data?.units ?? []).map((unit) => ({ ...unit, baseMultiplier: unit.base_multiplier })),
+      mealDate,
+      includeOptional,
+    );
+  }
+  function summary(item: Recipe) {
+    if (!ready)
+      return inventory.isError || units.isError || products.isError
+        ? "Availability unavailable"
+        : "Checking ingredients…";
+    const rows = availability(item);
+    const missing = rows.filter((row) => row.state === "need_more").length;
+    const uncertain = rows.filter((row) => row.state === "possibly_at_home").length;
+    return !rows.length
+      ? "No required ingredients recorded"
+      : !missing && !uncertain
+        ? "Ingredients at home"
+        : `${missing} ingredient${missing === 1 ? "" : "s"} missing · ${uncertain} to check`;
+  }
+  if (recipesQuery.isPending) return <p>Loading recipes…</p>;
+  if (recipesQuery.isError)
+    return <FormError>Recipes could not be loaded. {recipesQuery.error.message}</FormError>;
+  if (view === "new" || (view === "edit" && recipe))
+    return (
+      <RecipeEditor
+        key={recipe?.id ?? "new"}
+        initialRecipe={view === "edit" ? recipe : undefined}
+        onDone={() =>
+          void navigate({
+            to: "/app/recipes",
+            search: recipe ? { view: "detail", recipe: recipe.id } : {},
+          })
+        }
+      />
+    );
+  if (view && !recipe)
+    return (
+      <p>
+        Recipe not found.{" "}
+        <Link to="/app/recipes" search={{}}>
+          Browse recipes
+        </Link>
+      </p>
+    );
+  if (recipe && (view === "detail" || view === "cook")) {
+    const amount = servings ?? recipe.servings;
+    const scaled = {
+      ...recipe,
+      servings: amount,
+      ingredients: recipe.ingredients.map((item) => ({
+        ...item,
+        quantity_value:
+          item.quantity_value === null
+            ? null
+            : roundQuantity((item.quantity_value * amount) / recipe.servings),
+      })),
+    };
+    const rows = availability(recipe, amount);
+    return (
+      <div className={styles.workspace}>
+        <Link to="/app/recipes" search={{}}>
+          ← All recipes
+        </Link>
+        {view === "cook" ? (
+          <section className={styles.cooking} aria-label="Cooking instructions">
+            <h2>{recipe.name}</h2>
+            <div className={styles.cardActions}>
+              <Button variant="secondary" onClick={() => setCookingIngredients(false)}>
+                Steps
+              </Button>
+              <Button variant="secondary" onClick={() => setCookingIngredients(true)}>
+                Ingredients
+              </Button>
+            </div>
+            {cookingIngredients ? (
+              <ul>
+                {scaled.ingredients.map((item) => (
+                  <li key={item.id}>
+                    {item.product_name} · {item.quantity_value ?? "amount to check"}{" "}
+                    {item.unit_code}
+                    {item.optional ? " · optional" : ""}
+                    {item.note ? ` · ${item.note}` : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <>
+                <p>
+                  Step {Math.min(step + 1, recipe.steps.length)} of {recipe.steps.length}
+                </p>
+                <progress
+                  max={recipe.steps.length || 1}
+                  value={Math.min(step + 1, recipe.steps.length)}
+                />
+                <p className={styles.instruction}>
+                  {recipe.steps[step]?.instruction ?? "No steps recorded."}
+                </p>
+                <div className={styles.cardActions}>
+                  <Button
+                    variant="secondary"
+                    disabled={step === 0}
+                    onClick={() => setStep(step - 1)}
+                  >
+                    Previous step
+                  </Button>
+                  <Button
+                    disabled={step >= recipe.steps.length - 1}
+                    onClick={() => setStep(step + 1)}
+                  >
+                    Next step
+                  </Button>
+                </div>
+              </>
+            )}
+            <p>Cooking does not change recorded stock.</p>
+            <Link to="/app/recipes" search={{ view: "detail", recipe: recipe.id }}>
+              Finish cooking
+            </Link>
+          </section>
+        ) : (
+          <>
+            <header className={styles.recipeIntro}>
+              <p>
+                {recipe.ingredients.length} ingredients · Makes {recipe.servings} servings
+              </p>
+              <h2>{recipe.name}</h2>
+              {recipe.description && <p>{recipe.description}</p>}
+            </header>
+            <div className={styles.cardActions}>
+              <Button onClick={() => setPlanning(true)}>Plan this meal</Button>
+              <Button variant="secondary" onClick={() => setGroceries(!groceries)}>
+                Review what to buy
+              </Button>
+              <Link to="/app/recipes" search={{ view: "cook", recipe: recipe.id }}>
+                Start cooking →
+              </Link>
+            </div>
+            <div className={styles.coreFields}>
+              <label>
+                Servings
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={amount}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (Number.isFinite(value) && value > 0) setServings(value);
+                  }}
+                />
+              </label>
+              <label>
+                Meal date
+                <input
+                  type="date"
+                  value={mealDate}
+                  onChange={(event) => {
+                    if (event.target.value) setMealDate(event.target.value);
+                  }}
+                />
+              </label>
+            </div>
+            <label>
+              <input
+                type="checkbox"
+                checked={includeOptional}
+                onChange={(event) => setIncludeOptional(event.target.checked)}
+              />{" "}
+              Include optional ingredients in availability
+            </label>
+            <section aria-label="Ingredient availability">
+              <h3>What’s at home</h3>
+              {!ready ? (
+                <>
+                  <p>{summary(recipe)}</p>
+                  <ul className={styles.evidence}>
+                    {scaled.ingredients
+                      .filter((ingredient) => includeOptional || !ingredient.optional)
+                      .map((ingredient) => (
+                        <li key={ingredient.id}>
+                          <strong>{ingredient.product_name}</strong>
+                          <p>
+                            Need {ingredient.quantity_value ?? "an amount to check"}{" "}
+                            {ingredient.unit_code}
+                          </p>
+                          {ingredient.note && <p>{ingredient.note}</p>}
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              ) : (
+                <ul className={styles.evidence}>
+                  {rows.map((row) => (
+                    <li key={row.key}>
+                      <strong>{row.productName}</strong>
+                      <span>
+                        {row.state === "at_home"
+                          ? "At home"
+                          : row.state === "possibly_at_home"
+                            ? "Possibly at home"
+                            : "Need more"}
+                      </span>
+                      <p>
+                        Need {row.required ?? "an amount to check"} {row.unitCode} ·{" "}
+                        {row.stock.length
+                          ? `at home ${row.stock.map((item) => `${item.quantity} ${item.unitCode} (${item.expirationDate ? `expires ${item.expirationDate}` : "undated"})`).join(" + ")}`
+                          : "Not recorded · amount to check"}
+                        {row.shortfall !== null && row.shortfall > 0
+                          ? ` · need ${row.shortfall} ${row.unitCode} more`
+                          : ""}
+                      </p>
+                      {row.excluded.length > 0 && (
+                        <p>
+                          Expired before this meal:{" "}
+                          {row.excluded
+                            .map((item) => `${item.quantity} ${item.unitCode}`)
+                            .join(" + ")}
+                          ; excluded.
+                        </p>
+                      )}
+                      {row.archived && <p>Archived product · review before buying.</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            {groceries && (
+              <>
+                <p>
+                  This review uses meals saved in your plan for the selected dates. Plan this recipe
+                  first to include its ingredients; changing servings here only scales this recipe
+                  view until you save a planned meal.
+                </p>
+                <GroceryBuilder key={mealDate} initialFrom={mealDate} initialTo={mealDate} />
+              </>
+            )}
+            <RecipeCard
+              recipe={scaled}
+              memberID={memberID}
+              products={products.data?.products ?? []}
+              onEdit={() =>
+                void navigate({ to: "/app/recipes", search: { view: "edit", recipe: recipe.id } })
+              }
+              onDelete={() => setDeleteConfirm(true)}
+            />
+            {deleteConfirm && (
+              <section role="alert">
+                <p>
+                  Delete {recipe.name}? Its ingredients, steps, reviews and all planned meals will
+                  be permanently removed.
+                </p>
+                <Button
+                  variant="danger"
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(recipe.id)}
+                >
+                  Delete recipe permanently
+                </Button>
+                <Button variant="secondary" onClick={() => setDeleteConfirm(false)}>
+                  Cancel deletion
+                </Button>
+                {remove.error && <FormError>{remove.error.message}</FormError>}
+              </section>
+            )}
+            <PlanMealSheet
+              open={planning}
+              onOpenChange={setPlanning}
+              recipe={recipe}
+              initialDate={mealDate}
+              initialServings={amount}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+  const items = (recipesQuery.data?.recipes ?? []).filter(
+    (item) =>
+      item.name.toLowerCase().includes(search.toLowerCase()) &&
+      (filter !== "home" ||
+        (ready &&
+          availability(item).length > 0 &&
+          availability(item).every((row) => row.state === "at_home"))),
+  );
+  return (
+    <div className={styles.workspace}>
+      <div className={styles.browseToolbar}>
+        <label>
+          Search recipes
+          <input
+            type="search"
+            placeholder="What would you like to cook?"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <label>
+          Show
+          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">All recipes</option>
+            <option value="home">Ingredients at home</option>
+          </select>
+        </label>
+        <Link to="/app/recipes" search={{ view: "new" }}>
+          + New recipe
+        </Link>
+      </div>
+      {!items.length ? (
+        <p>
+          {search || filter !== "all"
+            ? "No recipes match. Try another search or show all recipes."
+            : "Your recipe collection starts here. Create your first recipe."}
+        </p>
+      ) : (
+        <div className={styles.recipeGrid}>
+          {items.map((item) => (
+            <article className={styles.browseCard} key={item.id}>
+              <p>
+                {item.servings} servings · {item.ingredients.length} ingredients
+              </p>
+              <h2>
+                <Link to="/app/recipes" search={{ view: "detail", recipe: item.id }}>
+                  {item.name}
+                </Link>
+              </h2>
+              {item.description && <p>{item.description}</p>}
+              <p className={styles.availability}>{summary(item)}</p>
+              <Link to="/app/recipes" search={{ view: "detail", recipe: item.id }}>
+                Open recipe →
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CreateIngredientProduct({
+  products,
+  onSelect,
+}: {
+  products: Product[];
+  onSelect: (id: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const cache = useQueryClient();
+  const create = useMutation({
+    mutationFn: async () => {
+      const normalized = name.trim().replace(/\s+/g, " ").toLowerCase();
+      const existing = products.find((product) => product.normalized_name === normalized);
+      if (existing) return existing;
+      try {
+        return await addProduct({ data: { name, default_unit_code: null } });
+      } catch (error) {
+        const fresh = await getProducts({ data: { includeArchived: true } });
+        const duplicate = fresh.products.find((product) => product.normalized_name === normalized);
+        if (duplicate) return duplicate;
+        throw error;
+      }
+    },
+    onSuccess: async (product) => {
+      await cache.invalidateQueries({ queryKey: ["products"] });
+      onSelect(product.id);
+      setOpen(false);
+      setName("");
+    },
+  });
+  return (
+    <div>
+      {!open ? (
+        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+          + Create product
+        </Button>
+      ) : (
+        <>
+          <label>
+            New product name
+            <input value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <Button
+            type="button"
+            disabled={!name.trim() || create.isPending}
+            onClick={() => create.mutate()}
+          >
+            Create and select
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+            Cancel product
+          </Button>
+          {create.error && <FormError>{create.error.message}</FormError>}
+        </>
+      )}
+    </div>
   );
 }

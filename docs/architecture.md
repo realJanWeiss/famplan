@@ -55,6 +55,21 @@ responsibility is clear:
 - Store owns small, client-only state that should not be persisted in D1.
 - MCP owns the external assistant protocol and tool registration.
 
+### Browser workflow composition
+
+The browser shell groups routes into Today, Meals, Shop, and At home while
+keeping household maintenance reachable from the household menu. Routes and
+feature components render content-first lists; contextual editors use the
+shared Base UI dialog-backed bottom sheet. The sheet provides the modal
+backdrop, focus trap, Escape handling, a scrollable body, sticky actions, and a
+Browser Back blocker for only the topmost open sheet.
+
+TanStack Query holds server-owned lists and invalidates them after mutations.
+Form drafts remain component state until one explicit commit, which prevents
+steppers and transient field changes from issuing partial writes. Route search
+parameters preserve durable context when another workflow links to a specific
+object, such as `/app/inventory?item=<id>` from a transfer receipt.
+
 ### Server functions, server routes, and feature services
 
 Server functions are the default boundary for browser data access. A server
@@ -98,6 +113,13 @@ Each feature may contain its domain types, validators, application services,
 server functions, and UI components. Database queries remain server-only. A
 feature service owns business validation, household scoping, and multi-step
 operations; route files and MCP tools do not duplicate those rules.
+
+Cross-feature workflows call narrowly scoped services. Recipe availability
+uses the shared unit-dimension helper and inventory service. Grocery review owns
+its snapshot token and structured uncertainty decisions. Shopping put-away owns
+the D1 batch that validates source revisions, writes immutable receipts, and
+creates inventory. Inventory's Buy again action calls shopping services rather
+than inserting shopping rows independently.
 
 Feature modules may depend on shared auth/context and database abstractions,
 but a feature must not import another feature's route implementation or UI
@@ -148,6 +170,28 @@ operation where practical.
 Foreign keys, uniqueness, status checks, indexes, and the permanent grocery
 list protection belong in the D1 schema. Cross-row tenant checks that cannot be
 expressed by a simple constraint remain mandatory service checks.
+
+Inventory and shopping-list rows carry integer revisions. Browser writes send
+the revision they read and services include it in the update predicate. A zero
+row result is a conflict, so the client can retain its draft while refreshing
+the current server value. Timestamps remain audit data and are not used as the
+sole concurrency token.
+
+Shopping transfer receipts are immutable operation records. Database triggers
+validate the checked source item and revision, create the inventory row, bind
+its ID to the receipt, and advance the source revision in the same D1 batch.
+Grocery-plan applications likewise persist a household-and-preview-token
+receipt with the structured decisions before additions are considered
+complete.
+
+### Limited offline shopping behavior
+
+The first offline boundary is intentionally narrow: the browser stores a
+household-and-user-scoped shopping snapshot plus the final desired checked state
+for affected items. Reconnect sends absolute states with revision and identity
+guards. Product edits, item edits, grocery review, and put-away stay online-only.
+Sign-out and household changes clear or isolate cached state so one household's
+queue cannot be replayed into another.
 
 ### MCP integration
 
@@ -241,9 +285,6 @@ D1 is a better fit; KV and module memory are not the source of truth.
 ## Deferred decisions
 
 - The final public URL and custom domain for the Worker.
-- A browser settings screen for API-key creation; the MVP provisions keys via
-  the authenticated MCP administration tools, with the same household and
-  role checks applied by the server service.
 - Whether the MCP transport needs a Durable Object for protocol sessions after
   the current transport behavior is validated in deployment.
 - Whether to expose a versioned public REST/OpenAPI contract for non-MCP
@@ -261,3 +302,7 @@ D1 is a better fit; KV and module memory are not the source of truth.
 - [Better Auth username plugin](https://better-auth.com/docs/plugins/username)
 - [Drizzle and Cloudflare D1](https://orm.drizzle.team/docs/sqlite/connect-cloudflare-d1)
 - [Cloudflare D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)
+
+For visual QA only, `app/scripts/seed-ui-demo.ts` populates an idempotent
+scenario by calling the local MCP endpoint. It rejects non-local and HTTPS base
+URLs and leaves the default database seed unchanged.

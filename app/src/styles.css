@@ -1,4 +1,15 @@
 :root {
+  --canvas: #f7f5ef;
+  --surface: #fffefa;
+  --ink: #243e38;
+  --muted: #66766e;
+  --line: #e1e6dd;
+  --accent: #256c5b;
+  --accent-soft: #e3efe6;
+  --warning: #89581b;
+  --warning-soft: #fff0d5;
+  --danger: #a24638;
+  --radius: 1.1rem;
   font-family:
     Inter,
     ui-sans-serif,
@@ -7,40 +18,72 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #27322d;
-  background: #f6f7f3;
+  color: var(--ink);
+  background: var(--canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-
 * {
   box-sizing: border-box;
 }
-
 body {
-  position: relative;
-  min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(circle at 15% 0%, rgba(226, 237, 218, 0.72), transparent 36rem), #f6f7f3;
+  min-width: 320px;
+  min-height: 100dvh;
+  background: var(--canvas);
 }
-
 button,
+input,
+select,
+textarea,
 a {
   font: inherit;
 }
-
-#root {
-  isolation: isolate;
+input,
+select,
+textarea {
+  font-size: 1rem;
 }
-
+button {
+  touch-action: manipulation;
+}
 a {
   color: inherit;
 }
-
+button,
+a,
+input,
+select,
+textarea,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 h1,
 h2,
 h3,
 p {
   margin-top: 0;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+img,
+svg {
+  flex-shrink: 0;
+}
+#root {
+  isolation: isolate;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
 }

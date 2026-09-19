@@ -2,11 +2,15 @@ import { expect, test } from "@playwright/test";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("meal plans share MCP and browser behavior", async ({ page }) => {
+  const hydrationErrors: string[] = [];
+  page.on("pageerror", (error) => {
+    if (error.message.includes("Hydration failed")) hydrationErrors.push(error.message);
+  });
   await page.goto("/");
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const recipe = toolData<{ id: number }>(
     await callTool(page.request, "create_recipe", {
@@ -40,15 +44,15 @@ test("meal plans share MCP and browser behavior", async ({ page }) => {
   });
   expect(duplicate.result?.isError).toBe(true);
 
-  await page.goto("/app/meal-plan");
-  await expect(page.getByRole("heading", { name: "Meal plan", exact: true })).toBeVisible();
-  await expect(page.getByText("Meal plan acceptance recipe", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Edit Meal plan acceptance recipe 2026-09-12 dinner" })
-    .click();
+  await page.goto("/app/meal-plan?date=2026-09-12");
+  await expect(page.getByRole("heading", { name: "Meals", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Dinner Meal plan acceptance recipe/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Dinner Meal plan acceptance recipe/ }).click();
   await page.getByLabel("Planned date").fill("2026-09-13");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("September 13", { exact: false })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
 
   const updated = toolData<Record<string, any>>(
     await callTool(page.request, "list_meal_plan", {
@@ -59,10 +63,11 @@ test("meal plans share MCP and browser behavior", async ({ page }) => {
   expect(updated.items).toHaveLength(1);
   expect(updated.items[0]).toMatchObject({ planned_date: "2026-09-13", servings: 3 });
 
-  await page
-    .getByRole("button", { name: "Remove Meal plan acceptance recipe 2026-09-13 dinner" })
-    .click();
-  await expect(page.getByText("No meals planned yet. Add the first one above.")).toBeVisible();
+  await page.getByRole("button", { name: /Dinner Meal plan acceptance recipe/ }).click();
+  await page.getByRole("button", { name: "Remove planned meal" }).click();
+  await expect(
+    page.getByRole("button", { name: /Dinner Meal plan acceptance recipe/ }),
+  ).toHaveCount(0);
 
   const secondPlanned = toolData<{ id: number }>(
     await callTool(page.request, "create_meal_plan_item", {
@@ -78,4 +83,5 @@ test("meal plans share MCP and browser behavior", async ({ page }) => {
     await callTool(page.request, "list_meal_plan", {}),
   );
   expect(afterRecipeDelete.items).toHaveLength(0);
+  expect(hydrationErrors).toEqual([]);
 });

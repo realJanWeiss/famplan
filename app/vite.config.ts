@@ -8,8 +8,11 @@ import babel from "@rolldown/plugin-babel";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
 const verificationConfigPath = process.env.CLOUDFLARE_VITE_CONFIG_PATH;
+const authSignInRateLimitMax = process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX;
+const viteCacheDirectory = process.env.FAMPLAN_VITE_CACHE_DIR;
 
 const config = defineConfig({
+  ...(viteCacheDirectory ? { cacheDir: viteCacheDirectory } : {}),
   resolve: {
     tsconfigPaths: true,
     dedupe: ["react", "react-dom"],
@@ -26,11 +29,11 @@ const config = defineConfig({
               AUTH_SIGN_IN_RATE_LIMIT_MAX: process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX ?? "",
             },
           }
-        : process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX
+        : authSignInRateLimitMax
           ? (workerConfig) => ({
               vars: {
                 ...workerConfig.vars,
-                AUTH_SIGN_IN_RATE_LIMIT_MAX: process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX,
+                AUTH_SIGN_IN_RATE_LIMIT_MAX: authSignInRateLimitMax,
               },
             })
           : undefined,

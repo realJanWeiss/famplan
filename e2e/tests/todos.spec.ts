@@ -8,7 +8,7 @@ test("todos share assignment, filters, ordering, and status changes across MCP a
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const household = toolData<{
     members: Array<{ id: number; username: string; display_name: string }>;
@@ -57,10 +57,10 @@ test("todos share assignment, filters, ordering, and status changes across MCP a
   expect(unassigned.todos.map((todo) => todo.id)).toContain(undated.id);
 
   await page.goto("/app/todos");
-  await expect(page.getByRole("heading", { name: "Todos", level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tasks", level: 1, exact: true })).toBeVisible();
   await expect(page.getByText("Todo acceptance undated", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Complete Todo acceptance Jan" }).click();
-  await expect(page.getByRole("button", { name: "Reopen Todo acceptance Jan" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Complete Todo acceptance Jan" })).toHaveCount(0);
   const completed = toolData<{
     id: number;
     status: string;
@@ -76,13 +76,16 @@ test("todos share assignment, filters, ordering, and status changes across MCP a
 
   await page.getByRole("button", { name: "Edit Todo acceptance undated" }).click();
   await page
-    .getByRole("textbox", { name: "Todo", exact: true })
+    .getByRole("textbox", { name: "Task", exact: true })
     .fill("Todo acceptance undated edited");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Todo acceptance undated edited", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Cancel Todo acceptance Lena" }).click();
-  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Todo acceptance Lena" }).click();
+  await page.getByRole("dialog").getByRole("combobox", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Cancelled", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   const cancelled = toolData<{ status: string; completed_at: string | null }>(
     await callTool(page.request, "get_todo", { todo_id: assignedToLena.id }),
@@ -109,7 +112,7 @@ test("recurring todos skip missed dates and advance exactly once", async ({ page
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Good to see you, Jan." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const title = "Recurring acceptance daily";
   const recurrence = toolData<{
@@ -133,10 +136,11 @@ test("recurring todos skip missed dates and advance exactly once", async ({ page
   expect(recurrence.next_todo_id).toEqual(expect.any(Number));
 
   await page.goto("/app/todos");
-  const todoList = page.getByRole("region", { name: "Todos" });
+  const todoList = page.getByRole("region", { name: "Tasks" });
   await expect(todoList.getByText(title, { exact: true })).toBeVisible();
   await todoList.getByRole("button", { name: `Complete ${title}` }).click();
-  await expect(todoList.getByRole("button", { name: `Reopen ${title}` })).toBeVisible();
+  await expect(todoList.getByRole("button", { name: `Complete ${title}` })).toHaveCount(1);
+  await expect(todoList.getByText("Due Jan 3, 2099", { exact: false })).toBeVisible();
 
   const advanced = toolData<{
     active: boolean;

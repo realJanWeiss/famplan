@@ -158,6 +158,38 @@ export async function createMealPlanItem(ctx: AppContext, input: MealPlanInput) 
   const normalized = normalizeInput(input);
   await validateRecipe(ctx, normalized.recipe_id);
   const now = new Date();
+  if (input.replace_item_id) {
+    const target = await loadMealPlanItem(ctx, input.replace_item_id);
+    if (
+      target.planned_date !== normalized.planned_date ||
+      target.meal_slot !== normalized.meal_slot ||
+      !input.replace_updated_at ||
+      target.updated_at !== input.replace_updated_at
+    )
+      throw new AppError(
+        "CONFLICT",
+        "The occupied slot changed. Review its current meal before replacing it.",
+      );
+    const changed = await ctx.db
+      .update(mealPlanItems)
+      .set({
+        recipeId: normalized.recipe_id,
+        servings: normalized.servings,
+        note: normalized.note,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(mealPlanItems.id, target.id),
+          eq(mealPlanItems.householdId, ctx.identity.householdId),
+          eq(mealPlanItems.updatedAt, new Date(input.replace_updated_at)),
+        ),
+      )
+      .returning({ id: mealPlanItems.id });
+    if (!changed.length)
+      throw new AppError("CONFLICT", "The occupied slot changed. Review it again.");
+    return loadMealPlanItem(ctx, target.id);
+  }
   try {
     const rows = await ctx.db
       .insert(mealPlanItems)
@@ -188,6 +220,54 @@ export async function updateMealPlanItem(ctx: AppContext, itemID: number, input:
   await loadMealPlanItem(ctx, itemID);
   const normalized = normalizeInput(input);
   await validateRecipe(ctx, normalized.recipe_id);
+  if (input.replace_item_id && input.replace_item_id !== itemID) {
+    const target = await loadMealPlanItem(ctx, input.replace_item_id);
+    if (
+      target.planned_date !== normalized.planned_date ||
+      target.meal_slot !== normalized.meal_slot ||
+      !input.replace_updated_at ||
+      target.updated_at !== input.replace_updated_at
+    )
+      throw new AppError(
+        "CONFLICT",
+        "The occupied slot changed. Review its current meal before replacing it.",
+      );
+    try {
+      await ctx.db.batch([
+        ctx.db
+          .delete(mealPlanItems)
+          .where(
+            and(
+              eq(mealPlanItems.id, target.id),
+              eq(mealPlanItems.householdId, ctx.identity.householdId),
+              eq(mealPlanItems.updatedAt, new Date(input.replace_updated_at)),
+              sql`exists (select 1 from meal_plan_items source where source.id = ${itemID} and source.household_id = ${ctx.identity.householdId})`,
+            ),
+          ),
+        ctx.db
+          .update(mealPlanItems)
+          .set({
+            plannedDate: normalized.planned_date,
+            mealSlot: normalized.meal_slot,
+            recipeId: normalized.recipe_id,
+            servings: normalized.servings,
+            note: normalized.note,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(mealPlanItems.id, itemID),
+              eq(mealPlanItems.householdId, ctx.identity.householdId),
+            ),
+          ),
+      ]);
+    } catch (error) {
+      if (isUniqueConstraint(error))
+        throw new AppError("CONFLICT", "The occupied slot changed. Review it again.");
+      throw error;
+    }
+    return loadMealPlanItem(ctx, itemID);
+  }
   try {
     await ctx.db
       .update(mealPlanItems)

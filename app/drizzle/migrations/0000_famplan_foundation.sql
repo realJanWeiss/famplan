@@ -199,6 +199,7 @@ CREATE TABLE `shopping_list_items` (
   `quantity_value` real NOT NULL CHECK (`quantity_value` >= 0),
   `unit_code` text NOT NULL REFERENCES `units`(`code`),
   `note` text,
+  `revision` integer DEFAULT 0 NOT NULL,
   `checked_at` integer,
   `checked_by_member_id` integer REFERENCES `household_members`(`id`) ON DELETE SET NULL,
   `created_at` integer NOT NULL,
@@ -209,6 +210,7 @@ CREATE TABLE `inventory_items` (
   `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
   `household_id` integer NOT NULL REFERENCES `households`(`id`) ON DELETE CASCADE,
   `product_id` integer NOT NULL REFERENCES `products`(`id`),
+  `revision` integer DEFAULT 1 NOT NULL,
   `quantity_value` real NOT NULL CHECK (`quantity_value` >= 0),
   `unit_code` text NOT NULL REFERENCES `units`(`code`),
   `expiration_date` text,
@@ -287,3 +289,51 @@ INSERT INTO `units` (`code`, `name`, `symbol`, `dimension`, `base_multiplier`) V
   ('piece', 'Piece', 'pc', 'count', 1),
   ('pcs', 'Pieces', 'pcs', 'count', 1),
   ('dozen', 'Dozen', 'dozen', 'count', 12);
+
+--> statement-breakpoint
+CREATE TABLE grocery_operations (
+ id text PRIMARY KEY NOT NULL,
+ household_id integer NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+ preview_token text NOT NULL,
+ decisions_json text NOT NULL,
+ shopping_list_id integer NOT NULL,
+ created_at integer NOT NULL,
+ CONSTRAINT grocery_operations_household_preview_unique UNIQUE(household_id, preview_token)
+);
+--> statement-breakpoint
+CREATE TABLE shopping_transfer_receipts (
+ id text PRIMARY KEY NOT NULL,
+ household_id integer NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+ source_item_id integer NOT NULL UNIQUE,
+ source_revision integer NOT NULL,
+ check_source integer NOT NULL DEFAULT 0 CHECK(check_source IN (0,1)),
+ member_id integer,
+ product_id integer NOT NULL,
+ product_name text NOT NULL,
+ quantity_value real NOT NULL CHECK(quantity_value >= 0),
+ unit_code text NOT NULL REFERENCES units(code),
+ expiration_date text,
+ note text,
+ inventory_item_id integer,
+ created_at integer NOT NULL
+);
+--> statement-breakpoint
+CREATE TRIGGER shopping_transfer_validate BEFORE INSERT ON shopping_transfer_receipts
+WHEN NOT EXISTS (SELECT 1 FROM shopping_transfer_receipts WHERE source_item_id = NEW.source_item_id)
+BEGIN
+ SELECT CASE WHEN NOT EXISTS (
+  SELECT 1 FROM shopping_list_items i JOIN shopping_lists l ON l.id = i.shopping_list_id
+  WHERE i.id = NEW.source_item_id AND l.household_id = NEW.household_id
+   AND i.product_id = NEW.product_id AND i.revision = NEW.source_revision
+   AND (i.checked_at IS NOT NULL OR NEW.check_source = 1)
+ ) THEN RAISE(ABORT, 'shopping transfer conflict: refresh and review checked items') END;
+END;
+--> statement-breakpoint
+CREATE TRIGGER shopping_transfer_inventory AFTER INSERT ON shopping_transfer_receipts
+BEGIN
+ INSERT INTO inventory_items(household_id, product_id, quantity_value, unit_code, expiration_date, note, created_at, updated_at)
+ VALUES(NEW.household_id, NEW.product_id, NEW.quantity_value, NEW.unit_code, NEW.expiration_date, NEW.note, NEW.created_at, NEW.created_at);
+ UPDATE shopping_transfer_receipts SET inventory_item_id = last_insert_rowid() WHERE id = NEW.id;
+ UPDATE shopping_list_items SET checked_at = NEW.created_at, checked_by_member_id = NEW.member_id,
+  revision = revision + 1, updated_at = NEW.created_at WHERE id = NEW.source_item_id AND NEW.check_source = 1;
+END;

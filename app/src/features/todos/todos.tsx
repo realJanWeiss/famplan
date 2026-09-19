@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
+import { BottomSheet } from "../../components/ui/bottom-sheet";
+import { Icon } from "../../components/ui/icon";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
@@ -122,7 +124,7 @@ function todoServerInput(values: TodoEditorValues) {
 
 function formatDueDate(value: string) {
   const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -154,19 +156,52 @@ function recurrenceDescription(recurrence: TodoRecurrence) {
   return interval;
 }
 
-export function TodosPanel() {
+export function TodosPanel({
+  initialTodoID,
+  initiallyCreate = false,
+}: {
+  initialTodoID?: number;
+  initiallyCreate?: boolean;
+}) {
+  const session = useSession();
+  const initialQuery = useQuery({
+    ...todosQueryOptions(session.household?.id, "all", "all"),
+    enabled: !!initialTodoID && !!session.household,
+  });
+  if (initialTodoID && initialQuery.isPending) return <output>Loading task…</output>;
+  if (initialTodoID && initialQuery.isError)
+    return <FormError>Could not load this task. Please reload to try again.</FormError>;
+  const initialTodo = initialQuery.data?.todos.find((task) => task.id === initialTodoID);
+  if (initialTodoID && !initialTodo) return <p>This task is no longer available.</p>;
+  return <TodosWorkspace initialTodo={initialTodo} initiallyCreate={initiallyCreate} />;
+}
+
+function TodosWorkspace({
+  initialTodo,
+  initiallyCreate,
+}: {
+  initialTodo?: Todo;
+  initiallyCreate: boolean;
+}) {
   const queryClient = useQueryClient();
   const session = useSession();
   const householdID = session.household?.id;
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [editingTodoID, setEditingTodoID] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("open");
+  const [editorOpen, setEditorOpen] = useState(initiallyCreate || !!initialTodo);
+  const [schedulesOpen, setSchedulesOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<{
+    id: number;
+    title: string;
+    recurring: boolean;
+  } | null>(null);
+  const [editingTodoID, setEditingTodoID] = useState<number | null>(initialTodo?.id ?? null);
   const [editingRecurrenceID, setEditingRecurrenceID] = useState<number | null>(null);
   const todosQuery = useQuery(todosQueryOptions(householdID, assigneeFilter, statusFilter));
   const assigneesQuery = useQuery(todoAssigneesQueryOptions(householdID));
   const recurrencesQuery = useQuery(todoRecurrencesQueryOptions(householdID));
   const editorSaveMutation = useMutation({
-    mutationFn: (values: TodoEditorValues) => {
+    mutationFn: async (values: TodoEditorValues) => {
       if (values.mode === "recurring") {
         return editingRecurrenceID === null
           ? addTodoRecurrence({ data: recurrenceServerInput(values) })
@@ -210,28 +245,32 @@ export function TodosPanel() {
     },
   });
   const form = useForm({
-    defaultValues: emptyEditor(),
+    defaultValues: initialTodo ? todoEditorValues(initialTodo) : emptyEditor(),
     onSubmit: ({ value }) => editorSaveMutation.mutateAsync(value),
   });
 
   function resetEditor() {
     setEditingTodoID(null);
     setEditingRecurrenceID(null);
-    form.reset(emptyEditor());
+    setEditorOpen(false);
+    editorSaveMutation.reset();
+    form.reset(emptyEditor(), { keepDefaultValues: true });
   }
 
   function editItem(todo: Todo) {
     setEditingRecurrenceID(null);
     setEditingTodoID(todo.id);
-    form.reset(todoEditorValues(todo));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    form.reset(todoEditorValues(todo), { keepDefaultValues: true });
+    editorSaveMutation.reset();
+    setEditorOpen(true);
   }
 
   function editRecurrence(recurrence: TodoRecurrence) {
     setEditingTodoID(null);
     setEditingRecurrenceID(recurrence.id);
-    form.reset(recurrenceEditorValues(recurrence));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    form.reset(recurrenceEditorValues(recurrence), { keepDefaultValues: true });
+    editorSaveMutation.reset();
+    setEditorOpen(true);
   }
 
   const todos = todosQuery.data?.todos ?? [];
@@ -246,34 +285,68 @@ export function TodosPanel() {
   const canEdit = assignees.length > 0;
   const emptyMessage =
     assigneeFilter === "assigned"
-      ? "No todos are assigned to you."
+      ? "No tasks are assigned to you."
       : assigneeFilter === "unassigned"
-        ? "No unassigned todos."
+        ? "No unassigned tasks."
         : statusFilter === "all"
-          ? "No todos yet. Add the first one above."
-          : `No ${statusLabel(statusFilter)} todos.`;
+          ? "No tasks yet. Add a task when something needs doing."
+          : `No ${statusLabel(statusFilter).toLowerCase()} tasks.`;
 
   return (
     <div className={styles.workspace}>
-      <Panel variant="solid" aria-labelledby="todo-editor-heading">
-        <SectionHeading
-          eyebrow="Keep life moving"
-          title={
-            editingRecurrenceID !== null
-              ? "Edit recurring todo"
-              : editingTodoID !== null
-                ? "Edit todo"
-                : "New todo"
-          }
-          titleId="todo-editor-heading"
-          aside="One place for one-time jobs and household routines."
-        />
-
-        <Form formApi={form} className={styles.editorForm}>
+      <div className={styles.toolbar}>
+        <Button
+          type="button"
+          onClick={() => {
+            resetEditor();
+            setEditorOpen(true);
+          }}
+        >
+          <Icon name="plus" /> Add task
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => setSchedulesOpen(true)}>
+          Recurring schedules · {recurrences.length}
+        </Button>
+      </div>
+      {error instanceof Error && !editorOpen && <FormError>{error.message}</FormError>}
+      <BottomSheet
+        open={editorOpen}
+        onOpenChange={(open) => {
+          if (!open && !editorSaveMutation.isPending) resetEditor();
+        }}
+        title={
+          editingRecurrenceID !== null
+            ? "Edit recurring task"
+            : editingTodoID !== null
+              ? "Task details"
+              : "Add a task"
+        }
+        description="One job, or a routine that repeats."
+        footer={
+          <div className={styles.formActions}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={editorSaveMutation.isPending}
+              onClick={resetEditor}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="task-editor"
+              disabled={editorSaveMutation.isPending || !canEdit}
+            >
+              {editorSaveMutation.isPending ? "Saving…" : isEditing ? "Save changes" : "Add task"}
+            </Button>
+          </div>
+        }
+      >
+        <Form id="task-editor" formApi={form} className={styles.editorForm}>
           <form.Field name="title">
             {(field) => (
               <Field.Root className={styles.titleField}>
-                <Field.Label>Todo</Field.Label>
+                <Field.Label>Task</Field.Label>
                 <Field.Control
                   value={field.state.value}
                   onValueChange={field.handleChange}
@@ -487,101 +560,113 @@ export function TodosPanel() {
           {error instanceof Error && (
             <FormError className={styles.error}>{error.message}</FormError>
           )}
-          <div className={styles.formActions}>
-            <form.Subscribe selector={(state) => state.values.mode}>
-              {(mode) => (
-                <Button type="submit" disabled={editorSaveMutation.isPending}>
-                  {editorSaveMutation.isPending
-                    ? "Saving…"
-                    : isEditing
-                      ? "Save changes"
-                      : mode === "recurring"
-                        ? "Add recurring todo"
-                        : "Add todo"}
-                </Button>
-              )}
-            </form.Subscribe>
-            {isEditing && (
-              <Button type="button" variant="secondary" onClick={resetEditor}>
-                Cancel
-              </Button>
-            )}
-          </div>
+          {isEditing && (
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() =>
+                setRemoveTarget({
+                  id: (editingTodoID ?? editingRecurrenceID)!,
+                  title: form.getFieldValue("title"),
+                  recurring: editingRecurrenceID !== null,
+                })
+              }
+            >
+              Remove {editingRecurrenceID !== null ? "schedule" : "task"}
+            </Button>
+          )}
         </Form>
-      </Panel>
-
-      <Panel variant="solid" aria-labelledby="todo-recurrence-heading">
-        <SectionHeading
-          eyebrow="On repeat"
-          title="Recurring schedules"
-          titleId="todo-recurrence-heading"
-          aside={`${recurrences.length} ${recurrences.length === 1 ? "schedule" : "schedules"}`}
-        />
-        {recurrencesQuery.isError ? (
-          <p className={styles.empty} role="alert">
-            Could not load recurring todos. Please try again.
-          </p>
-        ) : recurrencesQuery.isLoading ? (
-          <p className={styles.empty}>Loading recurring todos…</p>
-        ) : recurrences.length === 0 ? (
-          <p className={styles.empty}>No recurring todos yet.</p>
-        ) : (
-          <ul className={styles.list}>
-            {recurrences.map((recurrence) => (
-              <li className={styles.row} key={recurrence.id}>
-                <div className={styles.rowCopy}>
-                  <div className={styles.rowTitle}>
-                    <strong>{recurrence.title}</strong>
-                    <span className={`${styles.status} ${recurrence.active ? styles.active : ""}`}>
-                      {recurrence.active ? "Active" : "Ended"}
+      </BottomSheet>
+      <BottomSheet
+        open={schedulesOpen}
+        onOpenChange={setSchedulesOpen}
+        title="Recurring schedules"
+        description="Only the next occurrence is added. Pausing a schedule keeps its history."
+      >
+        <Panel variant="solid" aria-labelledby="todo-recurrence-heading">
+          <SectionHeading
+            eyebrow="On repeat"
+            title="Recurring schedules"
+            titleId="todo-recurrence-heading"
+            aside={`${recurrences.length} ${recurrences.length === 1 ? "schedule" : "schedules"}`}
+          />
+          {recurrencesQuery.isError ? (
+            <p className={styles.empty} role="alert">
+              Could not load recurring tasks. Please try again.
+            </p>
+          ) : recurrencesQuery.isLoading ? (
+            <p className={styles.empty}>Loading recurring tasks…</p>
+          ) : recurrences.length === 0 ? (
+            <p className={styles.empty}>No recurring tasks yet.</p>
+          ) : (
+            <ul className={styles.list}>
+              {recurrences.map((recurrence) => (
+                <li className={styles.row} key={recurrence.id}>
+                  <div className={styles.rowCopy}>
+                    <div className={styles.rowTitle}>
+                      <strong>{recurrence.title}</strong>
+                      <span
+                        className={`${styles.status} ${recurrence.active ? styles.active : ""}`}
+                      >
+                        {recurrence.active ? "Active" : "Ended"}
+                      </span>
+                    </div>
+                    <span className={styles.rowMeta}>
+                      {recurrenceDescription(recurrence)}
+                      <span aria-hidden="true">·</span>
+                      {recurrence.next_occurrence_date
+                        ? `Next ${formatDueDate(recurrence.next_occurrence_date)}`
+                        : "No future occurrence"}
                     </span>
                   </div>
-                  <span className={styles.rowMeta}>
-                    {recurrenceDescription(recurrence)}
-                    <span aria-hidden="true">·</span>
-                    {recurrence.next_occurrence_date
-                      ? `Next ${formatDueDate(recurrence.next_occurrence_date)}`
-                      : "No future occurrence"}
-                  </span>
-                </div>
-                <div className={styles.rowActions}>
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    aria-label={`Edit recurring ${recurrence.title}`}
-                    onClick={() => editRecurrence(recurrence)}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    variant="danger"
-                    type="button"
-                    aria-label={`Remove recurring ${recurrence.title}`}
-                    disabled={recurrenceDeleteMutation.isPending}
-                    onClick={() => recurrenceDeleteMutation.mutate(recurrence.id)}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+                  <div className={styles.rowActions}>
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      aria-label={`Edit recurring ${recurrence.title}`}
+                      onClick={() => {
+                        setSchedulesOpen(false);
+                        editRecurrence(recurrence);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant="danger"
+                      type="button"
+                      aria-label={`Remove recurring ${recurrence.title}`}
+                      disabled={recurrenceDeleteMutation.isPending}
+                      onClick={() =>
+                        setRemoveTarget({
+                          id: recurrence.id,
+                          title: recurrence.title,
+                          recurring: true,
+                        })
+                      }
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </BottomSheet>
 
       <Panel variant="solid" aria-labelledby="todo-list-heading">
         <SectionHeading
           eyebrow="Shared with your household"
-          title="Todos"
+          title="Tasks"
           titleId="todo-list-heading"
-          aside={`${todos.length} ${todos.length === 1 ? "todo" : "todos"}`}
+          aside={`${todos.length} ${todos.length === 1 ? "task" : "tasks"}`}
         />
         <div className={styles.filters}>
           <Field.Root>
             <Field.Label>Show</Field.Label>
             <OptionField
               options={[
-                { value: "all", label: "Everyone's todos" },
+                { value: "all", label: "Everyone’s tasks" },
                 { value: "assigned", label: "Assigned to me" },
                 { value: "unassigned", label: "Unassigned" },
               ]}
@@ -607,10 +692,10 @@ export function TodosPanel() {
         </div>
         {todosQuery.isError ? (
           <p className={styles.empty} role="alert">
-            Could not load todos. Please try again.
+            Could not load tasks. Please try again.
           </p>
         ) : todosQuery.isLoading ? (
-          <p className={styles.empty}>Loading todos…</p>
+          <p className={styles.empty}>Loading tasks…</p>
         ) : todos.length === 0 ? (
           <p className={styles.empty}>{emptyMessage}</p>
         ) : (
@@ -620,7 +705,31 @@ export function TodosPanel() {
                 className={`${styles.row} ${todo.status !== "open" ? styles.closed : ""}`}
                 key={todo.id}
               >
-                <div className={styles.rowCopy}>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  className={styles.completeButton}
+                  aria-label={`${todo.status === "open" ? "Complete" : "Reopen"} ${todo.title}`}
+                  disabled={statusMutation.isPending}
+                  onClick={() =>
+                    statusMutation.mutate({
+                      todoID: todo.id,
+                      status: todo.status === "open" ? "completed" : "open",
+                    })
+                  }
+                >
+                  {todo.status === "open" ? (
+                    <span className={styles.emptyCheck} />
+                  ) : (
+                    <Icon name="check" />
+                  )}
+                </Button>
+                <button
+                  className={styles.rowCopy}
+                  type="button"
+                  aria-label={`Edit ${todo.title}`}
+                  onClick={() => editItem(todo)}
+                >
                   <div className={styles.rowTitle}>
                     <strong>{todo.title}</strong>
                     <span className={`${styles.status} ${styles[todo.status]}`}>
@@ -647,66 +756,54 @@ export function TodosPanel() {
                       Completed {formatDueDate(todo.completed_at.slice(0, 10))}
                     </span>
                   )}
-                </div>
-                <div className={styles.rowActions}>
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    aria-label={`Edit ${todo.title}`}
-                    onClick={() => editItem(todo)}
-                  >
-                    Edit
-                  </Button>
-                  {todo.status === "open" ? (
-                    <>
-                      <Button
-                        type="button"
-                        aria-label={`Complete ${todo.title}`}
-                        disabled={statusMutation.isPending}
-                        onClick={() =>
-                          statusMutation.mutate({ todoID: todo.id, status: "completed" })
-                        }
-                      >
-                        Complete
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        type="button"
-                        aria-label={`Cancel ${todo.title}`}
-                        disabled={statusMutation.isPending}
-                        onClick={() =>
-                          statusMutation.mutate({ todoID: todo.id, status: "cancelled" })
-                        }
-                      >
-                        Cancel
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      aria-label={`Reopen ${todo.title}`}
-                      disabled={statusMutation.isPending}
-                      onClick={() => statusMutation.mutate({ todoID: todo.id, status: "open" })}
-                    >
-                      Reopen
-                    </Button>
-                  )}
-                  <Button
-                    variant="danger"
-                    type="button"
-                    aria-label={`Remove ${todo.title}`}
-                    disabled={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(todo.id)}
-                  >
-                    Remove
-                  </Button>
-                </div>
+                </button>
               </li>
             ))}
           </ul>
         )}
       </Panel>
+      <BottomSheet
+        open={removeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoveTarget(null);
+        }}
+        title={removeTarget?.recurring ? "Remove recurring schedule?" : "Remove task?"}
+        description={
+          removeTarget?.recurring
+            ? "This permanently removes the schedule and all its tasks, including completed history. Pause the schedule to keep its history."
+            : "This removes the task permanently."
+        }
+        footer={
+          <div className={styles.formActions}>
+            <Button variant="secondary" type="button" onClick={() => setRemoveTarget(null)}>
+              Keep it
+            </Button>
+            <Button
+              variant="danger"
+              type="button"
+              disabled={deleteMutation.isPending || recurrenceDeleteMutation.isPending}
+              onClick={async () => {
+                if (!removeTarget) return;
+                try {
+                  if (removeTarget.recurring)
+                    await recurrenceDeleteMutation.mutateAsync(removeTarget.id);
+                  else await deleteMutation.mutateAsync(removeTarget.id);
+                  setRemoveTarget(null);
+                } catch {
+                  /* Mutation error remains visible with the draft. */
+                }
+              }}
+            >
+              Remove
+            </Button>
+          </div>
+        }
+      >
+        <p>{removeTarget?.title}</p>
+        {(deleteMutation.error || recurrenceDeleteMutation.error) && (
+          <FormError>Could not remove it. Please try again.</FormError>
+        )}
+      </BottomSheet>
     </div>
   );
 }

@@ -1,140 +1,248 @@
-.workspaceGrid {
+.dayGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.3rem;
+  align-items: start;
+}
+.meals,
+.tasks,
+.stock {
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  padding: 1.5rem;
+  background: var(--surface);
+}
+.meals {
+  background: #eaf0e4;
+  border-color: #dbe5d6;
+}
+.tasks {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 1.3rem;
+}
+.sectionHeading h2 {
+  font:
+    500 1.45rem Georgia,
+    serif;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+.sectionHeading a {
+  font-size: 0.8rem;
+  font-weight: 650;
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.eyebrow {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.5rem;
+}
+.mealList {
+  display: grid;
   gap: 1rem;
 }
-
-.workspaceCard {
-  display: flex;
-  position: relative;
-  min-height: 13.2rem;
-  flex-direction: column;
-  padding: 1.35rem;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 1.15rem;
-  color: #34483a;
-  text-decoration: none;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-}
-
-.workspaceCard::after {
-  position: absolute;
-  right: -1.2rem;
-  bottom: -2.5rem;
-  width: 6rem;
-  height: 6rem;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.38);
-  content: "";
-}
-
-.workspaceCard:hover,
-.workspaceCard:focus-visible {
-  border-color: rgba(77, 124, 89, 0.22);
-  box-shadow: 0 0.9rem 1.8rem rgba(72, 91, 70, 0.1);
-  outline: none;
-  transform: translateY(-0.18rem);
-}
-
-.workspaceCard:focus-visible {
-  outline: 2px solid #4d7c59;
-  outline-offset: 2px;
-}
-
-.cardWarm {
-  background: #faeddc;
-}
-
-.cardGreen {
-  background: #e1eddf;
-}
-
-.cardBlue {
-  background: #e2ecf1;
-}
-
-.cardYellow {
-  background: #f5edcf;
-}
-
-.cardPurple {
-  background: #ebe5f1;
-}
-
-.cardTeal {
-  background: #dceee9;
-}
-
-.cardTopline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+.meal {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  align-items: center;
   gap: 0.75rem;
 }
-
-.cardIcon {
+.slot {
+  text-transform: capitalize;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.mealLink {
   display: grid;
-  width: 2.35rem;
-  height: 2.35rem;
-  place-items: center;
-  border-radius: 0.75rem;
-  color: #42664b;
-  background: rgba(255, 255, 255, 0.55);
-  font-size: 1.15rem;
+  position: relative;
+  min-height: 4.5rem;
+  padding: 0.85rem 2rem 0.85rem 1rem;
+  gap: 0.4rem;
+  background: var(--surface);
+  border-radius: 0.8rem;
+  text-decoration: none;
 }
-
-.cardTitle,
-.cardDescription,
-.cardArrow {
-  z-index: 1;
+.mealLink strong {
+  font-size: 1rem;
+  line-height: 1.35;
 }
-
-.cardTitle {
-  margin-top: auto;
-  font-size: 1.16rem;
-  font-weight: 800;
+.mealLink span {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
-
-.cardDescription {
-  max-width: 19rem;
-  margin-top: 0.4rem;
-  color: #64736a;
-  font-size: 0.84rem;
-  line-height: 1.5;
+.mealLink svg {
+  position: absolute;
+  right: 0.7rem;
+  top: 1.3rem;
+  width: 1rem;
 }
-
-.cardArrow {
-  align-self: flex-end;
-  margin-top: 0.65rem;
-  color: #4d7c59;
-  font-size: 1.25rem;
-  line-height: 1;
+.emptyMeal {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.3rem;
+  padding: 0.7rem;
+  border: 1px dashed #9eb8a5;
+  border-radius: 0.8rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+  color: var(--accent);
 }
-
-@media (max-width: 760px) {
-  .overviewIntro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.8rem;
-    padding: 1.25rem;
-  }
-
-  .workspaceGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .workspaceCard {
-    min-height: 12rem;
-    padding: 1.1rem;
-  }
+.taskList,
+.stockList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
-
-@media (max-width: 480px) {
-  .workspaceGrid {
+.taskList li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.7rem 0;
+}
+.taskList a {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  align-content: center;
+  text-decoration: none;
+}
+.taskList strong {
+  font-size: 0.9rem;
+}
+.taskList a span {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.checkButton {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.5rem;
+  border: 0;
+}
+.checkCircle {
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid #8ba495;
+  border-radius: 50%;
+}
+.addTask {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-size: 0.88rem;
+  text-decoration: none;
+  font-weight: 650;
+}
+.stockList li + li {
+  border-top: 1px solid var(--line);
+}
+.stockList a {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.8rem;
+  align-items: center;
+  text-decoration: none;
+}
+.stockList a span {
+  display: grid;
+  gap: 0.3rem;
+}
+.stockList strong,
+.stockList b {
+  font-size: 0.9rem;
+}
+.stockList b {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.stockList small {
+  color: var(--warning);
+  font-size: 0.75rem;
+}
+.quiet {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+.shop {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  gap: 1rem;
+  border-radius: 1rem;
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+}
+.shop > span:nth-child(2) {
+  display: grid;
+  gap: 0.4rem;
+  flex: 1;
+}
+.shop strong {
+  font-size: 1rem;
+}
+.shop span span {
+  font-size: 0.82rem;
+  color: #e1efe8;
+}
+.shopIcon {
+  padding: 0.75rem;
+  border-radius: 0.85rem;
+  background: #ffffff18;
+}
+@media (max-width: 1000px) {
+  .dayGrid {
     grid-template-columns: 1fr;
+  }
+  .tasks {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}
+@media (max-width: 480px) {
+  .meals,
+  .tasks,
+  .stock {
+    padding: 1rem;
+  }
+  .sectionHeading h2 {
+    font-size: 1.3rem;
+  }
+  .meal {
+    grid-template-columns: 4.3rem minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .slot {
+    font-size: 0.73rem;
+  }
+  .shop {
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .shopIcon {
+    padding: 0.5rem;
   }
 }

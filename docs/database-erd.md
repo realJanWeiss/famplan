@@ -143,6 +143,7 @@ erDiagram
         integer id PK
         integer household_id FK
         integer product_id FK
+        integer revision "optimistic concurrency token"
         real quantity_value
         text unit_code FK
         date expiration_date "nullable"
@@ -167,10 +168,37 @@ erDiagram
         real quantity_value
         text unit_code FK
         text note "nullable"
+        integer revision "optimistic concurrency token"
         timestamp checked_at "nullable"
         integer checked_by_member_id FK "nullable"
         timestamp created_at
         timestamp updated_at
+    }
+
+    SHOPPING_TRANSFER_RECEIPTS {
+        text id PK
+        integer household_id FK
+        integer source_item_id UK "captured ID; no FK to deletable row"
+        integer source_revision
+        boolean check_source
+        integer member_id "captured member ID"
+        integer product_id "captured product ID"
+        text product_name
+        real quantity_value
+        text unit_code FK
+        date expiration_date "nullable"
+        text note "nullable"
+        integer inventory_item_id "captured result ID"
+        timestamp created_at
+    }
+
+    GROCERY_OPERATIONS {
+        text id PK
+        integer household_id FK
+        text preview_token
+        text decisions_json
+        integer shopping_list_id "captured target ID"
+        timestamp created_at
     }
 
     TODO_RECURRENCES {
@@ -228,11 +256,14 @@ erDiagram
     HOUSEHOLDS ||--o{ TODO_RECURRENCES : owns
     HOUSEHOLDS ||--o{ TODOS : owns
     HOUSEHOLDS ||--o{ MEAL_PLAN_ITEMS : owns
+    HOUSEHOLDS ||--o{ SHOPPING_TRANSFER_RECEIPTS : records
+    HOUSEHOLDS ||--o{ GROCERY_OPERATIONS : records
 
     UNITS o|--o{ PRODUCTS : defaults_for
     UNITS o|--o{ RECIPE_INGREDIENTS : measures
     UNITS ||--o{ INVENTORY_ITEMS : measures
     UNITS ||--o{ SHOPPING_LIST_ITEMS : measures
+    UNITS ||--o{ SHOPPING_TRANSFER_RECEIPTS : measures
 
     RECIPES ||--o{ RECIPE_INGREDIENTS : contains
     RECIPES ||--o{ RECIPE_STEPS : contains
@@ -243,7 +274,6 @@ erDiagram
     PRODUCTS ||--o{ SHOPPING_LIST_ITEMS : requested_as
 
     SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
-    SHOPPING_LIST_ITEMS o|--o{ INVENTORY_ITEMS : source_for
     TODO_RECURRENCES o|--o{ TODOS : generates
 
     HOUSEHOLD_MEMBERS o|--o{ RECIPES : creates
@@ -283,8 +313,14 @@ erDiagram
   the quantity is intentionally unspecified; ranges are not stored.
 - Shopping item completion is represented by checked_at and
   checked_by_member_id.
-- Checking a shopping item may optionally create an inventory item in the same
-  D1 batch operation. Checking an item alone does not change inventory.
+- Inventory and shopping-list revisions are integer compare-and-swap tokens;
+  audit timestamps are not concurrency tokens.
+- Put-away records one immutable SHOPPING_TRANSFER_RECEIPTS row per source item.
+  The receipt captures source and result IDs without foreign keys to deletable
+  rows, so history and idempotency survive later cleanup. Trigger-backed D1
+  batches validate the source revision and create inventory atomically.
+- GROCERY_OPERATIONS records each applied preview token and its structured
+  uncertainty decisions, making repeated application idempotent.
 - Recipe removal is permanent. It cascades to ingredients, steps, reviews, and
   meal-plan items. Products and inventory items are not removed.
 - The permanent grocery list is identified by system_key = 'grocery'. A D1
@@ -306,6 +342,8 @@ erDiagram
 - SHOPPING_LISTS (household_id, system_key)
 - TODOS (recurrence_id, occurrence_date)
 - MEAL_PLAN_ITEMS (household_id, planned_date, meal_slot)
+- SHOPPING_TRANSFER_RECEIPTS (source_item_id)
+- GROCERY_OPERATIONS (household_id, preview_token)
 
 The database must also enforce positive servings and quantities where required,
 valid units and status/slot values, and the paired-null rule for ingredient

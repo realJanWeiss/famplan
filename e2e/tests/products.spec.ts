@@ -6,7 +6,8 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await page.getByLabel("Username").fill("jan");
   await page.getByLabel("Password").fill("jan-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("link", { name: "Products", exact: true }).first().click();
+  await page.getByRole("button", { name: "Household menu" }).click();
+  await page.getByRole("link", { name: "Products" }).click();
   await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
 
   const units = toolData<{ units: Array<{ code: string }> }>(
@@ -36,16 +37,19 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await page.getByRole("button", { name: "Save product" }).click();
   await expect(page.getByText("Extra Virgin Olive Oil", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Archive Extra Virgin Olive Oil" }).click();
-  await expect(page.getByText("No active products yet. Add the first one above.")).toBeVisible();
-  await page.getByLabel("Show archived").check();
+  await page.getByRole("button", { name: "Edit Extra Virgin Olive Oil" }).click();
+  await page.getByRole("button", { name: "Archive product" }).click();
+  await expect(page.getByText("No active products yet.")).toBeVisible();
+  await page.getByRole("tab", { name: "Archived" }).click();
   const archivedProduct = page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" });
   await expect(archivedProduct).toBeVisible();
-  await expect(archivedProduct.getByText("Archived", { exact: true })).toBeVisible();
 
-  await archivedProduct.getByRole("button", { name: "Unarchive Extra Virgin Olive Oil" }).click();
-  await expect(archivedProduct.getByText("Archived", { exact: true })).not.toBeVisible();
-  await archivedProduct.getByRole("button", { name: "Delete Extra Virgin Olive Oil" }).click();
+  await archivedProduct.getByRole("button", { name: "Edit Extra Virgin Olive Oil" }).click();
+  await page.getByRole("button", { name: "Restore product" }).click();
+  await page.getByRole("tab", { name: "Active" }).click();
+  await page.getByRole("button", { name: "Edit Extra Virgin Olive Oil" }).click();
+  await page.getByRole("button", { name: "Delete product" }).click();
+  await page.getByRole("button", { name: "Delete product" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" }),
   ).not.toBeVisible();
@@ -82,10 +86,12 @@ test("products share MCP and browser behavior", async ({ page }) => {
   );
   await page.reload();
   const referencedRow = page.getByRole("listitem").filter({ hasText: "Referenced Product" });
-  await referencedRow.getByRole("button", { name: "Delete Referenced Product" }).click();
+  await referencedRow.getByRole("button", { name: "Edit Referenced Product" }).click();
+  await page.getByRole("button", { name: "Delete product" }).click();
+  await page.getByRole("button", { name: "Delete product" }).click();
   await expect(page.getByText("product is referenced and cannot be deleted")).toBeVisible();
 
   await callTool(page.request, "delete_inventory_item", { inventory_item_id: inventoryItem.id });
-  await referencedRow.getByRole("button", { name: "Delete Referenced Product" }).click();
+  await page.getByRole("button", { name: "Delete product" }).click();
   await expect(referencedRow).not.toBeVisible();
 });

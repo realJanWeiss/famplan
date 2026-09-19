@@ -15,6 +15,10 @@ import {
   reviewRecipe,
   updateRecipe,
 } from "../../features/recipes/service";
+import {
+  getRecipeAvailability,
+  recipeAvailabilityInputSchema,
+} from "../../features/recipes/availability-service";
 import type { AppContext } from "../context";
 import { registerTool, toolResult } from "./shared";
 
@@ -34,6 +38,16 @@ const reviewInput = recipeID.extend({
 });
 
 export function registerRecipeTools(server: McpServer, ctx: AppContext) {
+  registerTool(
+    server,
+    "get_recipe_availability",
+    {
+      description:
+        "Check scaled ingredient availability for a date. Returns independent missing and uncertain counts, compatible coverage, recorded units and excluded expired stock. Never converts pieces to grams. Shopping quantities do not count as physical stock.",
+      inputSchema: recipeAvailabilityInputSchema,
+    },
+    async (input) => toolResult(await getRecipeAvailability(ctx, input)),
+  );
   registerTool(
     server,
     "list_recipes",
