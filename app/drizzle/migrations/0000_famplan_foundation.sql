@@ -321,12 +321,13 @@ CREATE TABLE shopping_transfer_receipts (
 CREATE TRIGGER shopping_transfer_validate BEFORE INSERT ON shopping_transfer_receipts
 WHEN NOT EXISTS (SELECT 1 FROM shopping_transfer_receipts WHERE source_item_id = NEW.source_item_id)
 BEGIN
- SELECT CASE WHEN NOT EXISTS (
+ SELECT RAISE(ABORT, 'shopping transfer conflict: refresh and review checked items')
+ WHERE NOT EXISTS (
   SELECT 1 FROM shopping_list_items i JOIN shopping_lists l ON l.id = i.shopping_list_id
   WHERE i.id = NEW.source_item_id AND l.household_id = NEW.household_id
    AND i.product_id = NEW.product_id AND i.revision = NEW.source_revision
    AND (i.checked_at IS NOT NULL OR NEW.check_source = 1)
- ) THEN RAISE(ABORT, 'shopping transfer conflict: refresh and review checked items') END;
+ );
 END;
 --> statement-breakpoint
 CREATE TRIGGER shopping_transfer_inventory AFTER INSERT ON shopping_transfer_receipts
