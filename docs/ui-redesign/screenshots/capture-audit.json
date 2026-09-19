@@ -1,0 +1,78 @@
+{
+  "date": "2026-09-19",
+  "layoutWidth": 375,
+  "reviewWidth": 1200,
+  "boardScale": 0.85,
+  "boards": [
+    {
+      "id": "01-today-and-inventory",
+      "bottom": 919.78125,
+      "width": 1003
+    },
+    {
+      "id": "02-inventory-bottom-sheets",
+      "bottom": 919.78125,
+      "width": 1003
+    },
+    {
+      "id": "03-recipe-availability",
+      "bottom": 921.6796875,
+      "width": 1003
+    },
+    {
+      "id": "04-grocery-uncertainty-review",
+      "bottom": 943.1328125,
+      "width": 1003
+    },
+    {
+      "id": "05-breakfast-lunch-dinner",
+      "bottom": 971.1875,
+      "width": 1003
+    },
+    {
+      "id": "06-shopping-and-put-away",
+      "bottom": 923.9921875,
+      "width": 1003
+    },
+    {
+      "id": "07-household-and-products",
+      "bottom": 905.9375,
+      "width": 1003
+    },
+    {
+      "id": "08-product-edit-and-lists",
+      "bottom": 905.9375,
+      "width": 1003
+    },
+    {
+      "id": "09-recipe-editing-and-cooking",
+      "bottom": 1022.6875,
+      "width": 1003
+    },
+    {
+      "id": "10-tasks-and-reviews",
+      "bottom": 976.46875,
+      "width": 1003
+    },
+    {
+      "id": "11-empty-error-and-quick-add",
+      "bottom": 919.78125,
+      "width": 1003
+    },
+    {
+      "id": "12-quick-add-and-transfer-history",
+      "bottom": 905.9375,
+      "width": 1003
+    },
+    {
+      "id": "13-task-detail-and-meal-actions",
+      "bottom": 976.46875,
+      "width": 1003
+    },
+    {
+      "id": "14-desktop-workspace",
+      "bottom": 900.7421875,
+      "width": 1003
+    }
+  ]
+}
