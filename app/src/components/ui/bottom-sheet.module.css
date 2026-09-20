@@ -19,7 +19,8 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: max(0.5rem, env(safe-area-inset-top)) 0 0;
+  /* Base UI reconciles keyboard focus/scroll before measuring this inset. */
+  padding: max(0.5rem, env(safe-area-inset-top)) 0 var(--drawer-keyboard-inset, 0px);
 }
 
 .popup {
@@ -35,10 +36,14 @@
   color: #27322d;
   background: #fffdf8;
   box-shadow: 0 -1rem 3rem rgba(35, 54, 41, 0.18);
-  transform: translateY(0);
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
   transition:
     transform 200ms ease,
     opacity 180ms ease;
+}
+
+.popup[data-swiping] {
+  transition: none;
 }
 
 .popup[data-starting-style],
@@ -48,6 +53,7 @@
 }
 
 .handle {
+  flex-shrink: 0;
   width: 2.8rem;
   height: 0.25rem;
   margin: 0.55rem auto 0;
@@ -57,6 +63,7 @@
 
 .header {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
@@ -109,6 +116,7 @@
 
 .footer {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
   gap: 0.65rem;
   padding: 0.85rem 1rem max(0.85rem, env(safe-area-inset-bottom));
@@ -119,7 +127,7 @@
 @media (min-width: 700px) {
   .viewport {
     align-items: center;
-    padding: 1.5rem;
+    padding: 1.5rem 1.5rem calc(1.5rem + var(--drawer-keyboard-inset, 0px));
   }
 
   .popup {
