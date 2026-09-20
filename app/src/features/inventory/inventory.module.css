@@ -163,31 +163,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.7rem;
 }
-.stepper {
-  display: grid;
-  grid-template-columns: 2.75rem 1fr 2.75rem;
-}
-.stepper button {
-  min-height: 2.75rem;
-  border: 1px solid #d7e3d1;
-  color: #315c42;
-  background: #f4f8f1;
-  cursor: pointer;
-  font: inherit;
-  font-size: 1.3rem;
-}
-.stepper button:first-child {
-  border-radius: 0.7rem 0 0 0.7rem;
-}
-.stepper button:last-child {
-  border-radius: 0 0.7rem 0.7rem 0;
-}
-.stepper input {
-  border-radius: 0;
-  border-right: 0;
-  border-left: 0;
-  text-align: center;
-}
 .inlineActions {
   display: flex;
   align-items: center;
@@ -246,17 +221,6 @@
 }
 .dangerLink {
   color: #a24f42;
-}
-.confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
-}
-.confirm p {
-  width: 100%;
-  margin: 0.2rem 0;
-  color: #6b5148;
 }
 .createProduct {
   margin-top: 1rem;

@@ -8,6 +8,7 @@ import { householdToday } from "../../lib/dates";
 import { PlanMealSheet } from "../meal-plan/plan-meal-sheet";
 import { GroceryBuilder } from "../shopping/grocery-builder";
 import { Button } from "../../components/ui/button";
+import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
@@ -937,27 +938,23 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
               onEdit={() =>
                 void navigate({ to: "/app/recipes", search: { view: "edit", recipe: recipe.id } })
               }
-              onDelete={() => setDeleteConfirm(true)}
+              onDelete={() => {
+                remove.reset();
+                setDeleteConfirm(true);
+              }}
             />
-            {deleteConfirm && (
-              <section role="alert">
-                <p>
-                  Delete {recipe.name}? Its ingredients, steps, reviews and all planned meals will
-                  be permanently removed.
-                </p>
-                <Button
-                  variant="danger"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(recipe.id)}
-                >
-                  Delete recipe permanently
-                </Button>
-                <Button variant="secondary" onClick={() => setDeleteConfirm(false)}>
-                  Cancel deletion
-                </Button>
-                {remove.error && <FormError>{remove.error.message}</FormError>}
-              </section>
-            )}
+            <ConfirmationDialog
+              open={deleteConfirm}
+              onOpenChange={setDeleteConfirm}
+              title={`Delete ${recipe.name}?`}
+              description="Its ingredients, steps, reviews and all planned meals will be permanently removed."
+              confirmLabel="Delete recipe permanently"
+              cancelLabel="Cancel deletion"
+              pendingLabel="Deleting…"
+              pending={remove.isPending}
+              error={remove.error?.message}
+              onConfirm={() => remove.mutate(recipe.id)}
+            />
             <PlanMealSheet
               open={planning}
               onOpenChange={setPlanning}

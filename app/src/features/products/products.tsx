@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
+import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
 import { OptionField } from "../../components/ui/option-field";
+import { Tabs } from "../../components/ui/tabs";
 import { useSession } from "../auth/use-session";
 import { productsQueryOptions, unitsQueryOptions } from "./queries";
 import {
@@ -74,10 +76,8 @@ export function ProductsPanel() {
   const products = productsQuery.data?.products ?? [];
   const units = unitsQuery.data?.units ?? [];
   const needle = search.trim().toLowerCase();
-  const visible = products.filter(
-    (product) =>
-      Boolean(product.archived_at) === (view === "archived") &&
-      (!needle || product.name.toLowerCase().includes(needle)),
+  const matchingProducts = products.filter(
+    (product) => !needle || product.name.toLowerCase().includes(needle),
   );
 
   function openCreate() {
@@ -108,10 +108,16 @@ export function ProductsPanel() {
     deleteMutation.reset();
   }
 
-  const error = saveMutation.error ?? archiveMutation.error ?? deleteMutation.error;
+  const error = saveMutation.error ?? archiveMutation.error;
 
   return (
-    <section className={styles.workspace} aria-labelledby="product-list-heading">
+    <Tabs.Root
+      render={<section />}
+      className={styles.workspace}
+      aria-labelledby="product-list-heading"
+      value={view}
+      onValueChange={setView}
+    >
       <h2 className={styles.visuallyHidden} id="product-list-heading">
         Products
       </h2>
@@ -129,82 +135,77 @@ export function ProductsPanel() {
           + Add product
         </Button>
       </div>
-      <div className={styles.tabs} role="tablist" aria-label="Product status">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "active"}
-          onClick={() => setView("active")}
-        >
-          Active
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "archived"}
-          onClick={() => setView("archived")}
-        >
-          Archived
-        </button>
-      </div>
+      <Tabs.List className={styles.statusTabs} aria-label="Product status" activateOnFocus>
+        <Tabs.Tab value="active">Active</Tabs.Tab>
+        <Tabs.Tab value="archived">Archived</Tabs.Tab>
+      </Tabs.List>
       {status && <output className={styles.status}>{status}</output>}
-      {productsQuery.isError ? (
-        <div className={styles.empty} role="alert">
-          <strong>Couldn’t load products.</strong>
-          <Button type="button" variant="secondary" onClick={() => productsQuery.refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : productsQuery.isLoading ? (
-        <p className={styles.empty}>Loading products…</p>
-      ) : visible.length === 0 ? (
-        <div className={styles.empty}>
-          <strong>
-            {needle
-              ? "No matching products."
-              : view === "archived"
-                ? "No archived products."
-                : "No active products yet."}
-          </strong>
-          {needle ? (
-            <button type="button" className={styles.textButton} onClick={() => setSearch("")}>
-              Clear search
-            </button>
-          ) : (
-            view === "active" && (
-              <Button type="button" onClick={openCreate}>
-                Add the first product
-              </Button>
-            )
-          )}
-        </div>
-      ) : (
-        <ul className={styles.list}>
-          {visible.map((product) => (
-            <li key={product.id}>
-              <button
-                type="button"
-                className={styles.productRow}
-                onClick={() => openEdit(product)}
-                aria-label={`Edit ${product.name}`}
-              >
-                <span>
-                  <strong>{product.name}</strong>
-                  <small>
-                    {product.default_unit_code
-                      ? `Default · ${units.find((unit) => unit.code === product.default_unit_code)?.name ?? product.default_unit_code}`
-                      : "No default unit"}
-                  </small>
-                </span>
-                <span className={styles.rowAction}>
-                  {product.archived_at ? "Restore or edit" : "Edit"}{" "}
-                  <span aria-hidden="true">›</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {(["active", "archived"] as const).map((tab) => {
+        const visible = matchingProducts.filter(
+          (product) => Boolean(product.archived_at) === (tab === "archived"),
+        );
+        return (
+          <Tabs.Panel key={tab} value={tab}>
+            {productsQuery.isError ? (
+              <div className={styles.empty} role="alert">
+                <strong>Couldn’t load products.</strong>
+                <Button type="button" variant="secondary" onClick={() => productsQuery.refetch()}>
+                  Try again
+                </Button>
+              </div>
+            ) : productsQuery.isLoading ? (
+              <p className={styles.empty}>Loading products…</p>
+            ) : visible.length === 0 ? (
+              <div className={styles.empty}>
+                <strong>
+                  {needle
+                    ? "No matching products."
+                    : tab === "archived"
+                      ? "No archived products."
+                      : "No active products yet."}
+                </strong>
+                {needle ? (
+                  <button type="button" className={styles.textButton} onClick={() => setSearch("")}>
+                    Clear search
+                  </button>
+                ) : (
+                  tab === "active" && (
+                    <Button type="button" onClick={openCreate}>
+                      Add the first product
+                    </Button>
+                  )
+                )}
+              </div>
+            ) : (
+              <ul className={styles.list}>
+                {visible.map((product) => (
+                  <li key={product.id}>
+                    <button
+                      type="button"
+                      className={styles.productRow}
+                      onClick={() => openEdit(product)}
+                      aria-label={`Edit ${product.name}`}
+                    >
+                      <span>
+                        <strong>{product.name}</strong>
+                        <small>
+                          {product.default_unit_code
+                            ? `Default · ${units.find((unit) => unit.code === product.default_unit_code)?.name ?? product.default_unit_code}`
+                            : "No default unit"}
+                        </small>
+                      </span>
+                      <span className={styles.rowAction}>
+                        {product.archived_at ? "Restore or edit" : "Edit"}{" "}
+                        <span aria-hidden="true">›</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Tabs.Panel>
+        );
+      })}
 
       <BottomSheet
         open={sheetOpen}
@@ -270,36 +271,31 @@ export function ProductsPanel() {
                   ? "Restore product"
                   : "Archive product"}
             </Button>
-            {confirmDelete ? (
-              <div className={styles.confirm}>
-                <p>
-                  Permanently delete {selected.name}? Products used by inventory, recipes, or
-                  shopping cannot be deleted.
-                </p>
-                <Button type="button" variant="secondary" onClick={() => setConfirmDelete(false)}>
-                  Keep product
-                </Button>
-                <Button
-                  type="button"
-                  variant="danger"
-                  disabled={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(selected)}
-                >
-                  {deleteMutation.isPending ? "Deleting…" : "Delete product"}
-                </Button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={styles.dangerLink}
-                onClick={() => setConfirmDelete(true)}
-              >
-                Delete product
-              </button>
-            )}
+            <button
+              type="button"
+              className={styles.dangerLink}
+              onClick={() => {
+                deleteMutation.reset();
+                setConfirmDelete(true);
+              }}
+            >
+              Delete product
+            </button>
+            <ConfirmationDialog
+              open={confirmDelete}
+              onOpenChange={setConfirmDelete}
+              title={`Delete ${selected.name}?`}
+              description="This permanently deletes the product. Products used by inventory, recipes, or shopping cannot be deleted."
+              confirmLabel="Delete product"
+              cancelLabel="Keep product"
+              pendingLabel="Deleting…"
+              pending={deleteMutation.isPending}
+              error={deleteMutation.error?.message}
+              onConfirm={() => deleteMutation.mutate(selected)}
+            />
           </div>
         )}
       </BottomSheet>
-    </section>
+    </Tabs.Root>
   );
 }

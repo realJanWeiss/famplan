@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
+import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
+import { NumberField } from "../../components/ui/number-field";
 import { OptionField } from "../../components/ui/option-field";
 import { addDays, formatDay, householdToday } from "../../lib/dates";
 import { useSession } from "../auth/use-session";
@@ -434,51 +436,20 @@ function InventoryWorkspace({
         <div className={styles.sheetFields}>
           <Field.Root>
             <Field.Label>Amount remaining</Field.Label>
-            {amountUsesCount ? (
-              <div className={styles.stepper}>
-                <button
-                  type="button"
-                  aria-label="Decrease amount"
-                  onClick={() =>
-                    setDraftValue(
-                      "quantityValue",
-                      String(Math.max(0, roundQuantity((Number(draft.quantityValue) || 0) - 1))),
-                    )
-                  }
-                >
-                  −
-                </button>
-                <Field.Control
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={draft.quantityValue}
-                  onValueChange={(value) => setDraftValue("quantityValue", value)}
-                  required
-                />
-                <button
-                  type="button"
-                  aria-label="Increase amount"
-                  onClick={() =>
-                    setDraftValue(
-                      "quantityValue",
-                      String(roundQuantity((Number(draft.quantityValue) || 0) + 1)),
-                    )
-                  }
-                >
-                  +
-                </button>
-              </div>
-            ) : (
-              <Field.Control
-                type="number"
-                min="0"
-                step="any"
-                value={draft.quantityValue}
-                onValueChange={(value) => setDraftValue("quantityValue", value)}
-                required
-              />
-            )}
+            <NumberField
+              min={0}
+              step={amountUsesCount ? 1 : "any"}
+              smallStep={amountUsesCount ? 1 : 0.1}
+              format={{ maximumFractionDigits: 6 }}
+              showStepper={amountUsesCount}
+              decrementLabel="Decrease amount"
+              incrementLabel="Increase amount"
+              value={draft.quantityValue === "" ? null : Number(draft.quantityValue)}
+              onValueChange={(value) =>
+                setDraftValue("quantityValue", value === null ? "" : String(value))
+              }
+              required
+            />
           </Field.Root>
           <Field.Root>
             <Field.Label>Unit</Field.Label>
@@ -572,35 +543,30 @@ function InventoryWorkspace({
           Add another batch <span>→</span>
         </button>
         <div className={styles.dangerZone}>
-          {confirmRemove ? (
-            <div className={styles.confirm}>
-              <p>Remove this inventory entry? This cannot be undone.</p>
-              <Button type="button" variant="secondary" onClick={() => setConfirmRemove(false)}>
-                Keep it
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                disabled={removeMutation.isPending}
-                onClick={() => selected && removeMutation.mutate(selected)}
-              >
-                Remove entry
-              </Button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className={styles.dangerLink}
-              onClick={() => setConfirmRemove(true)}
-            >
-              Remove this inventory entry
-            </button>
-          )}
-          {readableError(removeMutation.error) && (
-            <p className={styles.error} role="alert">
-              {readableError(removeMutation.error)}
-            </p>
-          )}
+          <button
+            type="button"
+            className={styles.dangerLink}
+            onClick={() => {
+              removeMutation.reset();
+              setConfirmRemove(true);
+            }}
+          >
+            Remove this inventory entry
+          </button>
+          <ConfirmationDialog
+            open={confirmRemove}
+            onOpenChange={setConfirmRemove}
+            title="Remove this inventory entry?"
+            description={`Remove ${selected?.product_name ?? "this entry"} from your inventory? This cannot be undone.`}
+            confirmLabel="Remove entry"
+            cancelLabel="Keep it"
+            pendingLabel="Removing…"
+            pending={removeMutation.isPending}
+            error={readableError(removeMutation.error)}
+            onConfirm={() => {
+              if (selected) removeMutation.mutate(selected);
+            }}
+          />
         </div>
       </BottomSheet>
 

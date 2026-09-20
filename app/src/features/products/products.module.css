@@ -33,30 +33,9 @@
   font: inherit;
   font-size: 1rem;
 }
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 9rem));
-  gap: 0.3rem;
-  padding: 0.25rem;
-  border-radius: 0.75rem;
-  background: #edf1e9;
+.statusTabs > button {
+  flex: 0 1 9rem;
 }
-.tabs button {
-  min-height: 2.55rem;
-  border: 0;
-  border-radius: 0.55rem;
-  color: #66756c;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-.tabs button[aria-selected="true"] {
-  color: #304638;
-  background: #fffdf8;
-  box-shadow: 0 0.15rem 0.5rem rgba(55, 74, 61, 0.1);
-}
-.tabs button:focus-visible,
 .productRow:focus-visible,
 .textButton:focus-visible,
 .dangerLink:focus-visible {
@@ -134,18 +113,6 @@
   padding-top: 1rem;
   border-top: 1px solid #e8ede4;
 }
-.confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-.confirm p {
-  width: 100%;
-  margin: 0;
-  color: #6b5148;
-  font-size: 0.84rem;
-  line-height: 1.45;
-}
 .dangerLink,
 .textButton {
   min-height: 2.75rem;
@@ -196,8 +163,8 @@
   .toolbar > button {
     width: 100%;
   }
-  .tabs {
-    grid-template-columns: 1fr 1fr;
+  .statusTabs > button {
+    flex: 1;
   }
   .rowAction {
     font-size: 0;

@@ -4,6 +4,7 @@ import type { GroceryPreview } from "../../app/src/features/shopping/grocery-ser
 
 test("meal groceries scale, preview, and add through browser and MCP without duplicate shortfalls", async ({
   page,
+  baseURL,
 }) => {
   await page.goto("/");
   await page.getByLabel("Username").fill("jan");
@@ -18,9 +19,7 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
   });
   await page
     .context()
-    .addCookies([
-      { name: "famplan_household", value: String(household.id), url: "http://127.0.0.1:5173" },
-    ]);
+    .addCookies([{ name: "famplan_household", value: String(household.id), url: baseURL! }]);
   const rice = await invoke<{ id: number }>("create_product", { name: "Grocery builder rice" });
   const salt = await invoke<{ id: number }>("create_product", { name: "Grocery builder salt" });
   const recipe = await invoke<{ id: number }>("create_recipe", {

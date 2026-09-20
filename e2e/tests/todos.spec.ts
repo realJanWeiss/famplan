@@ -100,7 +100,14 @@ test("todos share assignment, filters, ordering, and status changes across MCP a
   );
   expect(reopened).toMatchObject({ status: "open", completed_at: null });
 
-  await callTool(page.request, "delete_todo", { todo_id: undated.id });
+  await page.getByRole("button", { name: "Edit Todo acceptance undated edited" }).click();
+  await page.getByRole("button", { name: "Remove task", exact: true }).click();
+  await page
+    .getByRole("alertdialog", { name: "Remove task?" })
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   const afterDelete = toolData<{ todos: Array<{ id: number }> }>(
     await callTool(page.request, "list_todos", {}),
   );

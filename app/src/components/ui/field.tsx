@@ -1,6 +1,7 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import styles from "./field.module.css";
+import { styledClassName } from "./styled-class-name";
 
 export type FieldVariant = "default" | "inline";
 
@@ -23,15 +24,6 @@ const variantClassNames: Record<FieldVariant, string | undefined> = {
 
 function classNames(...values: Array<string | undefined>) {
   return values.filter(Boolean).join(" ");
-}
-
-function styledClassName<State>(
-  baseClassName: string,
-  className: string | ((state: State) => string | undefined) | undefined,
-) {
-  return typeof className === "function"
-    ? (state: State) => classNames(baseClassName, className(state))
-    : classNames(baseClassName, className);
 }
 
 export const FieldRoot = forwardRef<HTMLDivElement, FieldRootProps>(function FieldRoot(

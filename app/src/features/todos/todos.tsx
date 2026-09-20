@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
+import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Icon } from "../../components/ui/icon";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
@@ -276,11 +277,7 @@ function TodosWorkspace({
   const todos = todosQuery.data?.todos ?? [];
   const assignees = assigneesQuery.data?.members ?? [];
   const recurrences = recurrencesQuery.data?.recurrences ?? [];
-  const error =
-    recurrenceDeleteMutation.error ??
-    editorSaveMutation.error ??
-    statusMutation.error ??
-    deleteMutation.error;
+  const error = editorSaveMutation.error ?? statusMutation.error;
   const isEditing = editingTodoID !== null || editingRecurrenceID !== null;
   const canEdit = assignees.length > 0;
   const emptyMessage =
@@ -291,6 +288,47 @@ function TodosWorkspace({
         : statusFilter === "all"
           ? "No tasks yet. Add a task when something needs doing."
           : `No ${statusLabel(statusFilter).toLowerCase()} tasks.`;
+
+  function confirmRemoval(target: NonNullable<typeof removeTarget>) {
+    deleteMutation.reset();
+    recurrenceDeleteMutation.reset();
+    setRemoveTarget(target);
+  }
+
+  const removalConfirmation = (
+    <ConfirmationDialog
+      open={removeTarget !== null}
+      onOpenChange={(open) => {
+        if (!open) setRemoveTarget(null);
+      }}
+      title={removeTarget?.recurring ? "Remove recurring schedule?" : "Remove task?"}
+      description={
+        removeTarget?.recurring
+          ? "This permanently removes the schedule and all its tasks, including completed history. Pause the schedule to keep its history."
+          : "This removes the task permanently."
+      }
+      confirmLabel="Remove"
+      cancelLabel="Keep it"
+      pendingLabel="Removing…"
+      pending={deleteMutation.isPending || recurrenceDeleteMutation.isPending}
+      error={
+        (deleteMutation.error || recurrenceDeleteMutation.error) &&
+        "Could not remove it. Please try again."
+      }
+      onConfirm={async () => {
+        if (!removeTarget) return;
+        try {
+          if (removeTarget.recurring) await recurrenceDeleteMutation.mutateAsync(removeTarget.id);
+          else await deleteMutation.mutateAsync(removeTarget.id);
+          setRemoveTarget(null);
+        } catch {
+          // Keep the confirmation and mutation error visible for a retry.
+        }
+      }}
+    >
+      <p>{removeTarget?.title}</p>
+    </ConfirmationDialog>
+  );
 
   return (
     <div className={styles.workspace}>
@@ -565,7 +603,7 @@ function TodosWorkspace({
               type="button"
               variant="danger"
               onClick={() =>
-                setRemoveTarget({
+                confirmRemoval({
                   id: (editingTodoID ?? editingRecurrenceID)!,
                   title: form.getFieldValue("title"),
                   recurring: editingRecurrenceID !== null,
@@ -576,6 +614,7 @@ function TodosWorkspace({
             </Button>
           )}
         </Form>
+        {!schedulesOpen && removalConfirmation}
       </BottomSheet>
       <BottomSheet
         open={schedulesOpen}
@@ -637,7 +676,7 @@ function TodosWorkspace({
                       aria-label={`Remove recurring ${recurrence.title}`}
                       disabled={recurrenceDeleteMutation.isPending}
                       onClick={() =>
-                        setRemoveTarget({
+                        confirmRemoval({
                           id: recurrence.id,
                           title: recurrence.title,
                           recurring: true,
@@ -652,6 +691,7 @@ function TodosWorkspace({
             </ul>
           )}
         </Panel>
+        {schedulesOpen && removalConfirmation}
       </BottomSheet>
 
       <Panel variant="solid" aria-labelledby="todo-list-heading">
@@ -762,48 +802,6 @@ function TodosWorkspace({
           </ul>
         )}
       </Panel>
-      <BottomSheet
-        open={removeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoveTarget(null);
-        }}
-        title={removeTarget?.recurring ? "Remove recurring schedule?" : "Remove task?"}
-        description={
-          removeTarget?.recurring
-            ? "This permanently removes the schedule and all its tasks, including completed history. Pause the schedule to keep its history."
-            : "This removes the task permanently."
-        }
-        footer={
-          <div className={styles.formActions}>
-            <Button variant="secondary" type="button" onClick={() => setRemoveTarget(null)}>
-              Keep it
-            </Button>
-            <Button
-              variant="danger"
-              type="button"
-              disabled={deleteMutation.isPending || recurrenceDeleteMutation.isPending}
-              onClick={async () => {
-                if (!removeTarget) return;
-                try {
-                  if (removeTarget.recurring)
-                    await recurrenceDeleteMutation.mutateAsync(removeTarget.id);
-                  else await deleteMutation.mutateAsync(removeTarget.id);
-                  setRemoveTarget(null);
-                } catch {
-                  /* Mutation error remains visible with the draft. */
-                }
-              }}
-            >
-              Remove
-            </Button>
-          </div>
-        }
-      >
-        <p>{removeTarget?.title}</p>
-        {(deleteMutation.error || recurrenceDeleteMutation.error) && (
-          <FormError>Could not remove it. Please try again.</FormError>
-        )}
-      </BottomSheet>
     </div>
   );
 }

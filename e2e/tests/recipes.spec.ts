@@ -44,8 +44,16 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await page.getByRole("button", { name: "Add review" }).click();
   await expect(page.getByText("The whole family loved it.")).toBeVisible();
 
-  toolData(await callTool(page.request, "delete_recipe", { recipe_id: created.id }));
-  await page.goto("/app/recipes");
+  await page.getByText("Recipe actions", { exact: true }).click();
+  await page.getByRole("button", { name: "Delete Family Tomato Pasta Updated" }).click();
+  const confirmation = page.getByRole("alertdialog", {
+    name: "Delete Family Tomato Pasta Updated?",
+  });
+  await confirmation.getByRole("button", { name: "Cancel deletion" }).click();
+  await expect(confirmation).toBeHidden();
+  await page.getByRole("button", { name: "Delete Family Tomato Pasta Updated" }).click();
+  await confirmation.getByRole("button", { name: "Delete recipe permanently" }).click();
+  await expect(page).toHaveURL(/\/app\/recipes$/);
   await expect(
     page.getByRole("link", { name: "Family Tomato Pasta Updated", exact: true }),
   ).toHaveCount(0);

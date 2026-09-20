@@ -49,7 +49,14 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await page.getByRole("tab", { name: "Active" }).click();
   await page.getByRole("button", { name: "Edit Extra Virgin Olive Oil" }).click();
   await page.getByRole("button", { name: "Delete product" }).click();
+  const confirmation = page.getByRole("alertdialog", { name: "Delete Extra Virgin Olive Oil?" });
+  await expect(confirmation.getByRole("button", { name: "Keep product" })).toBeFocused();
+  await page.goBack();
+  await expect(confirmation).toBeHidden();
+  await expect(page.getByLabel("Product name")).toHaveValue("Extra Virgin Olive Oil");
+  await expect(page).toHaveURL(/\/app\/products$/);
   await page.getByRole("button", { name: "Delete product" }).click();
+  await confirmation.getByRole("button", { name: "Delete product" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" }),
   ).not.toBeVisible();
@@ -88,10 +95,15 @@ test("products share MCP and browser behavior", async ({ page }) => {
   const referencedRow = page.getByRole("listitem").filter({ hasText: "Referenced Product" });
   await referencedRow.getByRole("button", { name: "Edit Referenced Product" }).click();
   await page.getByRole("button", { name: "Delete product" }).click();
-  await page.getByRole("button", { name: "Delete product" }).click();
-  await expect(page.getByText("product is referenced and cannot be deleted")).toBeVisible();
+  const referencedConfirmation = page.getByRole("alertdialog", {
+    name: "Delete Referenced Product?",
+  });
+  await referencedConfirmation.getByRole("button", { name: "Delete product" }).click();
+  await expect(referencedConfirmation.getByRole("alert")).toHaveText(
+    "product is referenced and cannot be deleted",
+  );
 
   await callTool(page.request, "delete_inventory_item", { inventory_item_id: inventoryItem.id });
-  await page.getByRole("button", { name: "Delete product" }).click();
+  await referencedConfirmation.getByRole("button", { name: "Delete product" }).click();
   await expect(referencedRow).not.toBeVisible();
 });

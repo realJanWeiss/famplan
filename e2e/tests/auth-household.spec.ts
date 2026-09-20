@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { callTool, initializeMCP, mcpHeaders, toolData } from "./helpers/mcp";
 
-test("Better Auth sessions protect the Start app and MCP", async ({ page, request }) => {
+test("Better Auth sessions protect the Start app and MCP", async ({ page, request, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
   await page.goto("/");
   await expect(page).toHaveTitle("Famplan");
   await expect(page.getByRole("heading", { name: "Sign in to your household." })).toBeVisible();
@@ -42,7 +43,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
       display_name: "Unauthorized",
       password: "unauthorized-password",
     },
-    headers: { Origin: "http://127.0.0.1:5173" },
+    headers: { Origin: origin },
   });
   expect(unauthenticatedProvision.status()).toBe(401);
 
@@ -52,7 +53,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
       display_name: "Maria",
       password: "maria-password",
     },
-    headers: { Origin: "http://127.0.0.1:5173" },
+    headers: { Origin: origin },
   });
   expect(provisionResponse.status()).toBe(201);
   const provisioned = (await provisionResponse.json()) as Record<string, any>;
@@ -76,13 +77,13 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
       display_name: "Forbidden",
       password: "forbidden-password",
     },
-    headers: { Origin: "http://127.0.0.1:5173" },
+    headers: { Origin: origin },
   });
   expect(memberProvision.status()).toBe(403);
 
   const mariaLogout = await request.post("/api/auth/sign-out", {
     data: {},
-    headers: { Origin: "http://127.0.0.1:5173" },
+    headers: { Origin: origin },
   });
   expect(mariaLogout.status()).toBe(200);
 

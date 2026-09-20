@@ -1,0 +1,81 @@
+.backdrop {
+  position: fixed;
+  z-index: 110;
+  inset: 0;
+  background: rgba(28, 39, 32, 0.5);
+  transition: opacity 180ms ease;
+}
+
+.viewport {
+  position: fixed;
+  z-index: 111;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+.popup {
+  width: min(100%, 28rem);
+  padding: 1.25rem;
+  border: 1px solid #dce5d7;
+  border-radius: 1.15rem;
+  outline: none;
+  color: var(--ink);
+  background: #fffdf8;
+  box-shadow: 0 1rem 3rem rgba(35, 54, 41, 0.18);
+  overflow-wrap: anywhere;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.description {
+  margin: 0 0 1rem;
+  color: #68766e;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+
+.actions > button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style],
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  transform: translateY(0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .popup {
+    transition: none;
+  }
+}

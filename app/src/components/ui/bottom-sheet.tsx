@@ -1,9 +1,7 @@
 import { Drawer } from "@base-ui/react/drawer";
-import { useBlocker } from "@tanstack/react-router";
-import { useEffect, useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import styles from "./bottom-sheet.module.css";
-
-const openSheetStack: string[] = [];
+import { useOverlayBack } from "./use-overlay-back";
 
 export type BottomSheetProps = {
   open: boolean;
@@ -22,26 +20,7 @@ export function BottomSheet({
   children,
   footer,
 }: BottomSheetProps) {
-  const stackID = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    openSheetStack.push(stackID);
-    return () => {
-      const index = openSheetStack.lastIndexOf(stackID);
-      if (index >= 0) openSheetStack.splice(index, 1);
-    };
-  }, [open, stackID]);
-
-  useBlocker({
-    disabled: !open,
-    enableBeforeUnload: false,
-    shouldBlockFn: ({ action }) => {
-      if (action !== "BACK" || openSheetStack.at(-1) !== stackID) return false;
-      onOpenChange(false);
-      return true;
-    },
-  });
+  useOverlayBack(open, () => onOpenChange(false));
 
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
