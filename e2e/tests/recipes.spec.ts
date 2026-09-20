@@ -37,6 +37,11 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await page.getByText("Recipe actions", { exact: true }).click();
   await page.getByRole("button", { name: "Edit Family Tomato Pasta" }).click();
   await page.getByLabel("Recipe name").fill("Family Tomato Pasta Updated");
+  await page.getByRole("button", { name: "+ Create product", exact: true }).click();
+  await page.getByLabel("New product name").fill("Recipe inline basil");
+  await page.getByLabel("New product name").press("Enter");
+  await expect(page.getByLabel("New product name")).toHaveCount(0);
+  await expect(page.getByLabel("Recipe name")).toHaveValue("Family Tomato Pasta Updated");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Family Tomato Pasta Updated", { exact: true })).toBeVisible();
 

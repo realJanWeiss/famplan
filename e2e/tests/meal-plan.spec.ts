@@ -130,6 +130,14 @@ test("recipe picker filters by name and supports keyboard selection", async ({ p
   await picker.press("Enter");
   await expect(picker).toHaveValue("Roasted tomato soup");
   await expect(page.getByLabel("Servings", { exact: true })).toHaveValue("6");
+  await page.getByLabel("Servings", { exact: true }).fill("0");
+  await submit.click();
+  await expect(page.getByLabel("Servings", { exact: true })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByLabel("Servings", { exact: true }).fill("6");
   await submit.click();
   await expect(page.getByRole("dialog")).toBeHidden();
 

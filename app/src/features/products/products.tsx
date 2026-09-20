@@ -1,3 +1,5 @@
+import { useForm, useSelector } from "@tanstack/react-form";
+import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
@@ -28,14 +30,13 @@ export function ProductsPanel() {
   const [search, setSearch] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
-  const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const unitsQuery = useQuery(unitsQueryOptions);
   const productsQuery = useQuery(productsQueryOptions(true, householdID));
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["products"] });
   const saveMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (draft: ProductDraft) =>
       selected
         ? editProduct({
             data: {
@@ -53,6 +54,13 @@ export function ProductsPanel() {
       closeSheet();
     },
   });
+  const form = useForm({
+    defaultValues: emptyDraft(),
+    onSubmit: ({ value }) => {
+      if (value.name.trim() && !saveMutation.isPending) saveMutation.mutate(value);
+    },
+  });
+  const name = useSelector(form.store, (state) => state.values.name);
   const archiveMutation = useMutation({
     mutationFn: (product: Product) =>
       product.archived_at
@@ -82,7 +90,7 @@ export function ProductsPanel() {
 
   function openCreate() {
     setSelected(null);
-    setDraft(emptyDraft());
+    form.reset(emptyDraft(), { keepDefaultValues: true });
     setConfirmDelete(false);
     resetMutations();
     setSheetOpen(true);
@@ -90,7 +98,10 @@ export function ProductsPanel() {
 
   function openEdit(product: Product) {
     setSelected(product);
-    setDraft({ name: product.name, defaultUnitCode: product.default_unit_code ?? "" });
+    form.reset(
+      { name: product.name, defaultUnitCode: product.default_unit_code ?? "" },
+      { keepDefaultValues: true },
+    );
     setConfirmDelete(false);
     resetMutations();
     setSheetOpen(true);
@@ -218,45 +229,53 @@ export function ProductsPanel() {
               Cancel
             </Button>
             <Button
-              type="button"
-              disabled={!draft.name.trim() || saveMutation.isPending}
-              onClick={() => saveMutation.mutate()}
+              type="submit"
+              form="product-editor"
+              disabled={!name.trim() || saveMutation.isPending}
             >
               {saveMutation.isPending ? "Saving…" : selected ? "Save product" : "Add product"}
             </Button>
           </>
         }
       >
-        <div className={styles.form}>
-          <Field.Root>
-            <Field.Label>Product name</Field.Label>
-            <Field.Control
-              value={draft.name}
-              onValueChange={(name) => setDraft((value) => ({ ...value, name }))}
-              placeholder="e.g. Olive oil"
-              required
-            />
-          </Field.Root>
-          <Field.Root>
-            <Field.Label>Default unit</Field.Label>
-            <OptionField
-              value={draft.defaultUnitCode || null}
-              onValueChange={(defaultUnitCode) =>
-                setDraft((value) => ({ ...value, defaultUnitCode: defaultUnitCode ?? "" }))
-              }
-              options={units.map((unit) => ({
-                value: unit.code,
-                label: `${unit.name} (${unit.symbol})`,
-              }))}
-              placeholder="No default"
-            />
-          </Field.Root>
+        <Form id="product-editor" formApi={form} className={styles.form}>
+          <form.Field name="name">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Product name</Field.Label>
+                <Field.Control
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  placeholder="e.g. Olive oil"
+                  required
+                />
+              </Field.Root>
+            )}
+          </form.Field>
+          <form.Field name="defaultUnitCode">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Default unit</Field.Label>
+                <OptionField
+                  value={field.state.value || null}
+                  onValueChange={(value) => field.handleChange(value ?? "")}
+                  onBlur={field.handleBlur}
+                  options={units.map((unit) => ({
+                    value: unit.code,
+                    label: `${unit.name} (${unit.symbol})`,
+                  }))}
+                  placeholder="No default"
+                />
+              </Field.Root>
+            )}
+          </form.Field>
           {error instanceof Error && (
             <p className={styles.error} role="alert">
               {error.message}
             </p>
           )}
-        </div>
+        </Form>
         {selected && (
           <div className={styles.maintenance}>
             <Button

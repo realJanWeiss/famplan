@@ -1,3 +1,5 @@
+import { useForm, useSelector } from "@tanstack/react-form";
+import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
@@ -15,7 +17,6 @@ type IssuedKey = {
 
 export function ApiKeysPanel() {
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
   const [issuedKey, setIssuedKey] = useState<IssuedKey | null>(null);
   const [copied, setCopied] = useState(false);
   const keys = useQuery({
@@ -23,14 +24,21 @@ export function ApiKeysPanel() {
     queryFn: () => getApiKeys(),
   });
   const createMutation = useMutation({
-    mutationFn: () => addApiKey({ data: { name } }),
+    mutationFn: (name: string) => addApiKey({ data: { name } }),
     onSuccess: async (result) => {
       setIssuedKey(result);
-      setName("");
+      form.reset();
       setCopied(false);
       await queryClient.invalidateQueries({ queryKey: ["api-keys"] });
     },
   });
+  const form = useForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) => {
+      if (value.name.trim() && !createMutation.isPending) createMutation.mutate(value.name);
+    },
+  });
+  const name = useSelector(form.store, (state) => state.values.name);
   const revokeMutation = useMutation({
     mutationFn: (id: string) => removeApiKey({ data: { id } }),
     onSuccess: async () => {
@@ -56,27 +64,27 @@ export function ApiKeysPanel() {
             </p>
           </div>
         </div>
-        <form
-          className={styles.form}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (name.trim()) createMutation.mutate();
-          }}
-        >
-          <Field.Root>
-            <Field.Label>Name</Field.Label>
-            <Field.Control
-              aria-label="API key name"
-              placeholder="My MCP client"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              disabled={createMutation.isPending}
-            />
-          </Field.Root>
+        <Form formApi={form} className={styles.form}>
+          <form.Field name="name">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>Name</Field.Label>
+                <Field.Control
+                  aria-label="API key name"
+                  placeholder="My MCP client"
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  required
+                  disabled={createMutation.isPending}
+                />
+              </Field.Root>
+            )}
+          </form.Field>
           <Button type="submit" disabled={!name.trim() || createMutation.isPending}>
             {createMutation.isPending ? "Creating…" : "Create key"}
           </Button>
-        </form>
+        </Form>
         {createMutation.isError && (
           <FormError>Could not create the API key. Please try again.</FormError>
         )}

@@ -1037,10 +1037,9 @@ function CreateIngredientProduct({
   onSelect: (id: number) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
   const cache = useQueryClient();
   const create = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (name: string) => {
       const normalized = name.trim().replace(/\s+/g, " ").toLowerCase();
       const existing = products.find((product) => product.normalized_name === normalized);
       if (existing) return existing;
@@ -1057,7 +1056,13 @@ function CreateIngredientProduct({
       await cache.invalidateQueries({ queryKey: ["products"] });
       onSelect(product.id);
       setOpen(false);
-      setName("");
+      form.reset();
+    },
+  });
+  const form = useForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) => {
+      if (value.name.trim() && !create.isPending) create.mutate(value.name);
     },
   });
   return (
@@ -1068,17 +1073,32 @@ function CreateIngredientProduct({
         </Button>
       ) : (
         <>
-          <label>
-            New product name
-            <input value={name} onChange={(event) => setName(event.target.value)} />
-          </label>
-          <Button
-            type="button"
-            disabled={!name.trim() || create.isPending}
-            onClick={() => create.mutate()}
-          >
-            Create and select
-          </Button>
+          <form.Field name="name">
+            {(field) => (
+              <Field.Root>
+                <Field.Label>New product name</Field.Label>
+                <Field.Control
+                  value={field.state.value}
+                  onValueChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      void form.handleSubmit();
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  disabled={!field.state.value.trim() || create.isPending}
+                  onClick={() => void form.handleSubmit()}
+                >
+                  Create and select
+                </Button>
+              </Field.Root>
+            )}
+          </form.Field>
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
             Cancel product
           </Button>

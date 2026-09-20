@@ -152,6 +152,22 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
     .first()
     .check();
   await page.getByRole("radio", { name: "Keep this off the list" }).last().check();
+  await page.getByRole("checkbox", { name: "Include optional ingredients" }).check();
+  await expect(page.getByRole("button", { name: "Add reviewed items to Grocery" })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Include optional ingredients" }).uncheck();
+  await page.getByRole("button", { name: "Preview grocery list" }).click();
+  await expect(page.getByRole("button", { name: "Add reviewed items to Grocery" })).toBeDisabled();
+  await page
+    .getByRole("radio", { name: /Buy the recipe amount/ })
+    .first()
+    .check();
+  await page.getByRole("radio", { name: "Enter what to buy" }).last().check();
+  const saltReview = page.getByRole("article").filter({ hasText: "Grocery builder salt" });
+  await saltReview.getByLabel("Quantity to buy").fill("2");
+  await saltReview.getByRole("combobox", { name: "Purchase unit" }).click();
+  await page.getByRole("option", { name: "Gram (g)", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Add reviewed items to Grocery" })).toBeEnabled();
+  await page.getByRole("radio", { name: "Keep this off the list" }).last().check();
   await page.getByRole("button", { name: "Add reviewed items to Grocery" }).click();
   await expect(page.getByRole("status")).toContainText("Added 1 item to Grocery.");
   await page.getByRole("link", { name: "Open Grocery" }).click();

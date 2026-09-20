@@ -44,7 +44,7 @@ test("inventory shares MCP and browser behavior", async ({ page }) => {
   await page.getByRole("button", { name: "Open Inventory acceptance rice details" }).click();
   await page.getByLabel("Use by").fill("2026-10-04");
   await page.getByLabel("Note").fill("Use for soup");
-  await page.getByRole("button", { name: "Save details" }).click();
+  await page.getByLabel("Note").press("Enter");
   await expect(page.getByText(/Use for soup/)).toBeVisible();
 
   const updated = toolData<Record<string, any>>(

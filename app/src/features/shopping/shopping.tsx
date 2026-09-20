@@ -1,3 +1,7 @@
+import { Field } from "../../components/ui/field";
+import { OptionField } from "../../components/ui/option-field";
+import { useForm, useSelector } from "@tanstack/react-form";
+import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
@@ -22,6 +26,7 @@ import type { ShoppingListItem } from "./service";
 import styles from "./shopping.module.css";
 
 type ItemDraft = {
+  productSearch: string;
   id?: number;
   shopping_list_id: number;
   product_id: string;
@@ -58,12 +63,10 @@ export function ShoppingPanel() {
   );
   const [selectedListID, setSelectedListID] = useState<number | null>(null);
   const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState<ItemDraft | null>(null);
-  const [productSearch, setProductSearch] = useState("");
+  const [itemOpen, setItemOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
-  const [listName, setListName] = useState("");
   const [editingListId, setEditingListId] = useState<number | null>(null);
-  const [purchase, setPurchase] = useState<PurchaseDraft[] | null>(null);
+  const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [error, setError] = useState("");
   const lists = offline.lists;
   const activeList =
@@ -96,6 +99,75 @@ export function ShoppingPanel() {
     setError("");
     mutation.mutate(fn);
   };
+  const listForm = useForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) => {
+      if (!canWrite || busy) return;
+      run(async () => {
+        const result = editingListId
+          ? await editShoppingList({
+              data: { shoppingListID: editingListId, name: value.name },
+            })
+          : await addShoppingList({ data: { name: value.name } });
+        selectList(result.id);
+        listForm.reset({ name: "" }, { keepDefaultValues: true });
+        setEditingListId(null);
+      });
+    },
+  });
+  const itemForm = useForm({
+    defaultValues: {
+      productSearch: "",
+      shopping_list_id: 0,
+      product_id: "",
+      quantity_value: "1",
+      unit_code: "pcs",
+      note: "",
+    } as ItemDraft,
+    onSubmit: ({ value }) => {
+      if (!canWrite || busy) return;
+      run(async () => {
+        const input = {
+          shopping_list_id: value.shopping_list_id,
+          product_id: Number(value.product_id),
+          quantity_value: Number(value.quantity_value),
+          unit_code: value.unit_code,
+          note: value.note.trim() || null,
+        };
+        if (value.id)
+          await editShoppingListItem({ data: { shoppingListItemID: value.id, ...input } });
+        else await addShoppingListItem({ data: input });
+        setItemOpen(false);
+      });
+    },
+  });
+  const purchaseForm = useForm({
+    defaultValues: { items: [] as PurchaseDraft[] },
+    onSubmit: ({ value }) => {
+      if (!canWrite || busy || offline.pending || !value.items.some((item) => item.selected))
+        return;
+      run(async () => {
+        await putAwayShopping({
+          data: {
+            items: value.items
+              .filter((p) => p.selected)
+              .map((p) => ({
+                shopping_list_item_id: p.item.id,
+                expected_revision: p.item.revision,
+                quantity_value: Number(p.quantity),
+                unit_code: p.unit,
+                expiration_date: p.expiry || null,
+                note: p.note || null,
+              })),
+          },
+        });
+        setPurchaseOpen(false);
+      });
+    },
+  });
+  const draft = useSelector(itemForm.store, (state) => state.values);
+  const productSearch = draft.productSearch;
+  const purchase = useSelector(purchaseForm.store, (state) => state.values.items);
   function selectList(id: number) {
     setSelectedListID(id);
     offline.selectList(id);
@@ -104,10 +176,12 @@ export function ShoppingPanel() {
   function openItem(item?: ShoppingListItem) {
     if (!activeList) return;
     setError("");
-    setProductSearch("");
-    setDraft(
+    itemForm.setFieldValue("productSearch", "");
+    setItemOpen(true);
+    itemForm.reset(
       item
         ? {
+            productSearch: "",
             id: item.id,
             shopping_list_id: item.shopping_list_id,
             product_id: String(item.product_id),
@@ -116,12 +190,14 @@ export function ShoppingPanel() {
             note: item.note ?? "",
           }
         : {
+            productSearch: "",
             shopping_list_id: activeList.id,
             product_id: "",
             quantity_value: "1",
             unit_code: "pcs",
             note: "",
           },
+      { keepDefaultValues: true },
     );
   }
   async function createProduct() {
@@ -130,7 +206,7 @@ export function ShoppingPanel() {
     if (!product) {
       try {
         product = await addProduct({
-          data: { name: productSearch, default_unit_code: draft?.unit_code ?? "pcs" },
+          data: { name: productSearch, default_unit_code: draft.unit_code ?? "pcs" },
         });
       } catch (e) {
         const fresh = await productQuery.refetch();
@@ -138,18 +214,12 @@ export function ShoppingPanel() {
         if (!product) throw e;
       }
     }
-    if (product)
-      setDraft((d) =>
-        d
-          ? {
-              ...d,
-              product_id: String(product.id),
-              unit_code: product.default_unit_code ?? d.unit_code,
-            }
-          : null,
-      );
+    if (product) {
+      itemForm.setFieldValue("product_id", String(product.id));
+      itemForm.setFieldValue("unit_code", (unit) => product.default_unit_code ?? unit);
+    }
     await queryClient.invalidateQueries({ queryKey: ["products"] });
-    setProductSearch("");
+    itemForm.setFieldValue("productSearch", "");
   }
   const feedback = error || offline.storageError;
   return (
@@ -190,7 +260,7 @@ export function ShoppingPanel() {
             ? `${offline.pending} check${offline.pending === 1 ? "" : "s"} waiting to sync or review`
             : "Checks synced"}
       </output>
-      {feedback && !draft && !purchase && !listsOpen && (
+      {feedback && !itemOpen && !purchaseOpen && !listsOpen && (
         <p role="alert" className={styles.error}>
           {feedback}
         </p>
@@ -279,15 +349,19 @@ export function ShoppingPanel() {
           disabled={!canWrite || !!offline.pending || !eligible.length}
           onClick={() => {
             setError("");
-            setPurchase(
-              eligible.map((item) => ({
-                item,
-                selected: true,
-                quantity: String(item.quantity_value),
-                unit: item.unit_code,
-                expiry: "",
-                note: item.note ?? "",
-              })),
+            setPurchaseOpen(true);
+            purchaseForm.reset(
+              {
+                items: eligible.map((item) => ({
+                  item,
+                  selected: true,
+                  quantity: String(item.quantity_value),
+                  unit: item.unit_code,
+                  expiry: "",
+                  note: item.note ?? "",
+                })),
+              },
+              { keepDefaultValues: true },
             );
           }}
         >
@@ -349,7 +423,7 @@ export function ShoppingPanel() {
                     disabled={!canWrite}
                     onClick={() => {
                       setEditingListId(list.id);
-                      setListName(list.name);
+                      listForm.reset({ name: list.name }, { keepDefaultValues: true });
                     }}
                   >
                     Rename
@@ -361,7 +435,7 @@ export function ShoppingPanel() {
                       run(async () => {
                         await removeShoppingList({ data: { shoppingListID: list.id } });
                         setEditingListId(null);
-                        setListName("");
+                        listForm.reset({ name: "" }, { keepDefaultValues: true });
                       })
                     }
                   >
@@ -372,26 +446,20 @@ export function ShoppingPanel() {
             </div>
           ))}
           <p>Deleting a custom list removes its items. Put-away receipts remain available.</p>
-          <form
-            className={styles.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(async () => {
-                const result = editingListId
-                  ? await editShoppingList({
-                      data: { shoppingListID: editingListId, name: listName },
-                    })
-                  : await addShoppingList({ data: { name: listName } });
-                selectList(result.id);
-                setListName("");
-                setEditingListId(null);
-              });
-            }}
-          >
-            <label>
-              {editingListId ? "New list name" : "Custom list name"}
-              <input required value={listName} onChange={(e) => setListName(e.target.value)} />
-            </label>
+          <Form formApi={listForm} className={styles.form}>
+            <listForm.Field name="name">
+              {(field) => (
+                <Field.Root>
+                  <Field.Label>{editingListId ? "New list name" : "Custom list name"}</Field.Label>
+                  <Field.Control
+                    required
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </Field.Root>
+              )}
+            </listForm.Field>
             <div className={styles.actions}>
               <Button disabled={!canWrite || busy}>
                 {editingListId ? "Save list name" : "Create list"}
@@ -402,14 +470,14 @@ export function ShoppingPanel() {
                   variant="secondary"
                   onClick={() => {
                     setEditingListId(null);
-                    setListName("");
+                    listForm.reset({ name: "" }, { keepDefaultValues: true });
                   }}
                 >
                   Cancel rename
                 </Button>
               )}
             </div>
-          </form>
+          </Form>
           {error && (
             <p role="alert" className={styles.error}>
               {error}
@@ -418,71 +486,58 @@ export function ShoppingPanel() {
         </div>
       </BottomSheet>
       <BottomSheet
-        open={!!draft}
+        open={itemOpen}
         onOpenChange={(open) => {
-          if (!open) setDraft(null);
+          if (!open) setItemOpen(false);
         }}
-        title={draft?.id ? "Shopping item details" : "Add to your list"}
+        title={draft.id ? "Shopping item details" : "Add to your list"}
         description="Choose a product and the amount to buy."
       >
-        {draft && (
-          <form
-            className={styles.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(async () => {
-                const input = {
-                  shopping_list_id: draft.shopping_list_id,
-                  product_id: Number(draft.product_id),
-                  quantity_value: Number(draft.quantity_value),
-                  unit_code: draft.unit_code,
-                  note: draft.note.trim() || null,
-                };
-                if (draft.id)
-                  await editShoppingListItem({ data: { shoppingListItemID: draft.id, ...input } });
-                else await addShoppingListItem({ data: input });
-                setDraft(null);
-              });
-            }}
-          >
-            <label>
-              Find a product
-              <input
-                type="search"
-                value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                placeholder="Search or create a product"
-              />
-            </label>
-            <label>
-              Product
-              <select
-                required
-                value={draft.product_id}
-                onChange={(e) => {
-                  const product = products.find((p) => p.id === Number(e.target.value));
-                  setDraft({
-                    ...draft,
-                    product_id: e.target.value,
-                    unit_code: product?.default_unit_code ?? draft.unit_code,
-                  });
-                }}
-              >
-                <option value="">Choose product</option>
-                {products
-                  .filter(
-                    (p) =>
-                      (!p.archived_at || String(p.id) === draft.product_id) &&
-                      (String(p.id) === draft.product_id ||
-                        p.name.toLocaleLowerCase().includes(productSearch.toLocaleLowerCase())),
-                  )
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+        {itemOpen && (
+          <Form formApi={itemForm} className={styles.form}>
+            <itemForm.Field name="productSearch">
+              {(field) => (
+                <Field.Root>
+                  <Field.Label>Find a product</Field.Label>
+                  <Field.Control
+                    type="search"
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
+                    onBlur={field.handleBlur}
+                    placeholder="Search or create a product"
+                  />
+                </Field.Root>
+              )}
+            </itemForm.Field>
+            <itemForm.Field name="product_id">
+              {(field) => (
+                <Field.Root>
+                  <Field.Label>Product</Field.Label>
+                  <OptionField
+                    required
+                    value={field.state.value || null}
+                    onBlur={field.handleBlur}
+                    onValueChange={(value) => {
+                      field.handleChange(value ?? "");
+                      const product = products.find((p) => String(p.id) === value);
+                      itemForm.setFieldValue(
+                        "unit_code",
+                        (unit) => product?.default_unit_code ?? unit,
+                      );
+                    }}
+                    placeholder="Choose product"
+                    options={products
+                      .filter(
+                        (p) =>
+                          (!p.archived_at || String(p.id) === draft.product_id) &&
+                          (String(p.id) === draft.product_id ||
+                            p.name.toLocaleLowerCase().includes(productSearch.toLocaleLowerCase())),
+                      )
+                      .map((p) => ({ value: String(p.id), label: p.name }))}
+                  />
+                </Field.Root>
+              )}
+            </itemForm.Field>
             {productSearch.trim() && (
               <Button
                 type="button"
@@ -494,52 +549,68 @@ export function ShoppingPanel() {
               </Button>
             )}
             <div className={styles.twoColumns}>
-              <label>
-                Quantity
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={draft.quantity_value}
-                  onChange={(e) => setDraft({ ...draft, quantity_value: e.target.value })}
-                />
-              </label>
-              <label>
-                Unit
-                <select
-                  required
-                  value={draft.unit_code}
-                  onChange={(e) => setDraft({ ...draft, unit_code: e.target.value })}
-                >
-                  {units.map((u) => (
-                    <option key={u.code} value={u.code}>
-                      {u.name} ({u.symbol})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <itemForm.Field name="quantity_value">
+                {(field) => (
+                  <Field.Root>
+                    <Field.Label>Quantity</Field.Label>
+                    <Field.Control
+                      required
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    />
+                  </Field.Root>
+                )}
+              </itemForm.Field>
+              <itemForm.Field name="unit_code">
+                {(field) => (
+                  <Field.Root>
+                    <Field.Label>Unit</Field.Label>
+                    <OptionField
+                      required
+                      value={field.state.value || null}
+                      onBlur={field.handleBlur}
+                      onValueChange={(value) => field.handleChange(value ?? "")}
+                      options={units.map((u) => ({
+                        value: u.code,
+                        label: `${u.name} (${u.symbol})`,
+                      }))}
+                    />
+                  </Field.Root>
+                )}
+              </itemForm.Field>
             </div>
-            <label>
-              Shopping list
-              <select
-                value={draft.shopping_list_id}
-                onChange={(e) => setDraft({ ...draft, shopping_list_id: Number(e.target.value) })}
-              >
-                {lists.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Note
-              <input
-                value={draft.note}
-                onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-              />
-            </label>
+            <itemForm.Field name="shopping_list_id">
+              {(field) => (
+                <Field.Root>
+                  <Field.Label>Shopping list</Field.Label>
+                  <OptionField
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onValueChange={(value) => {
+                      if (value !== null) field.handleChange(value);
+                    }}
+                    options={lists.map((l) => ({ value: l.id, label: l.name }))}
+                    required
+                  />
+                </Field.Root>
+              )}
+            </itemForm.Field>
+            <itemForm.Field name="note">
+              {(field) => (
+                <Field.Root>
+                  <Field.Label>Note</Field.Label>
+                  <Field.Control
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </Field.Root>
+              )}
+            </itemForm.Field>
             {!offline.online && <p>Offline · your draft stays here. Connect to save.</p>}
             {error && (
               <p role="alert" className={styles.error}>
@@ -550,7 +621,7 @@ export function ShoppingPanel() {
               <Button disabled={!canWrite || busy}>
                 {busy ? "Saving…" : draft.id ? "Save changes" : "Add item"}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setDraft(null)}>
+              <Button type="button" variant="secondary" onClick={() => setItemOpen(false)}>
                 Cancel
               </Button>
               {draft.id && (
@@ -561,7 +632,7 @@ export function ShoppingPanel() {
                   onClick={() =>
                     run(async () => {
                       await removeShoppingListItem({ data: { shoppingListItemID: draft.id! } });
-                      setDraft(null);
+                      setItemOpen(false);
                     })
                   }
                 >
@@ -569,107 +640,94 @@ export function ShoppingPanel() {
                 </Button>
               )}
             </div>
-          </form>
+          </Form>
         )}
       </BottomSheet>
       <BottomSheet
-        open={!!purchase}
+        open={purchaseOpen}
         onOpenChange={(open) => {
-          if (!open) setPurchase(null);
+          if (!open) setPurchaseOpen(false);
         }}
         title="Put away your shopping"
         description="Review the actual amount bought. Changing units does not convert the list amount."
       >
-        {purchase && (
-          <form
-            className={styles.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(async () => {
-                await putAwayShopping({
-                  data: {
-                    items: purchase
-                      .filter((p) => p.selected)
-                      .map((p) => ({
-                        shopping_list_item_id: p.item.id,
-                        expected_revision: p.item.revision,
-                        quantity_value: Number(p.quantity),
-                        unit_code: p.unit,
-                        expiration_date: p.expiry || null,
-                        note: p.note || null,
-                      })),
-                  },
-                });
-                setPurchase(null);
-              });
-            }}
-          >
-            {purchase.map((p, index) => {
-              const change = (patch: Partial<PurchaseDraft>) =>
-                setPurchase(purchase.map((old, i) => (i === index ? { ...old, ...patch } : old)));
-              return (
-                <fieldset key={p.item.id} className={styles.purchase}>
-                  <legend>
-                    <label className={styles.purchaseLabel}>
-                      <input
-                        type="checkbox"
-                        checked={p.selected}
-                        onChange={(e) => change({ selected: e.target.checked })}
-                      />
-                      {p.item.product_name}
-                    </label>
-                  </legend>
-                  <p>
-                    On list: {p.item.quantity_value} {p.item.unit_symbol}
-                  </p>
-                  <div className={styles.twoColumns}>
-                    <label>
-                      Actually bought
-                      <input
-                        required={p.selected}
-                        disabled={!p.selected}
-                        type="number"
-                        min="0"
-                        step="any"
-                        value={p.quantity}
-                        onChange={(e) => change({ quantity: e.target.value })}
-                      />
-                    </label>
-                    <label>
-                      Bought unit
-                      <select
-                        disabled={!p.selected}
-                        value={p.unit}
-                        onChange={(e) => change({ unit: e.target.value, quantity: "" })}
-                      >
-                        {units.map((u) => (
-                          <option key={u.code} value={u.code}>
-                            {u.name} ({u.symbol})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  <label>
-                    Expiry (optional)
-                    <input
-                      disabled={!p.selected}
-                      type="date"
-                      value={p.expiry}
-                      onChange={(e) => change({ expiry: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Inventory note
-                    <input
-                      disabled={!p.selected}
-                      value={p.note}
-                      onChange={(e) => change({ note: e.target.value })}
-                    />
-                  </label>
-                </fieldset>
-              );
-            })}
+        {purchaseOpen && (
+          <Form formApi={purchaseForm} className={styles.form}>
+            {purchase.map((item, index) => (
+              <purchaseForm.Field key={item.item.id} name={`items[${index}]`}>
+                {(field) => {
+                  const p = field.state.value;
+                  const change = (patch: Partial<PurchaseDraft>) =>
+                    field.handleChange({ ...p, ...patch });
+                  return (
+                    <fieldset className={styles.purchase}>
+                      <legend>
+                        <label className={styles.purchaseLabel}>
+                          <input
+                            type="checkbox"
+                            checked={p.selected}
+                            onBlur={field.handleBlur}
+                            onChange={(e) => change({ selected: e.target.checked })}
+                          />
+                          {p.item.product_name}
+                        </label>
+                      </legend>
+                      <p>
+                        On list: {p.item.quantity_value} {p.item.unit_symbol}
+                      </p>
+                      <div className={styles.twoColumns}>
+                        <Field.Root>
+                          <Field.Label>Actually bought</Field.Label>
+                          <Field.Control
+                            onBlur={field.handleBlur}
+                            required={p.selected}
+                            disabled={!p.selected}
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={p.quantity}
+                            onChange={(e) => change({ quantity: e.target.value })}
+                          />
+                        </Field.Root>
+                        <Field.Root>
+                          <Field.Label>Bought unit</Field.Label>
+                          <OptionField
+                            onBlur={field.handleBlur}
+                            disabled={!p.selected}
+                            value={p.unit || null}
+                            onValueChange={(value) => change({ unit: value ?? "", quantity: "" })}
+                            options={units.map((u) => ({
+                              value: u.code,
+                              label: `${u.name} (${u.symbol})`,
+                            }))}
+                            required={p.selected}
+                          />
+                        </Field.Root>
+                      </div>
+                      <Field.Root>
+                        <Field.Label>Expiry (optional)</Field.Label>
+                        <Field.Control
+                          onBlur={field.handleBlur}
+                          disabled={!p.selected}
+                          type="date"
+                          value={p.expiry}
+                          onChange={(e) => change({ expiry: e.target.value })}
+                        />
+                      </Field.Root>
+                      <Field.Root>
+                        <Field.Label>Inventory note</Field.Label>
+                        <Field.Control
+                          onBlur={field.handleBlur}
+                          disabled={!p.selected}
+                          value={p.note}
+                          onChange={(e) => change({ note: e.target.value })}
+                        />
+                      </Field.Root>
+                    </fieldset>
+                  );
+                }}
+              </purchaseForm.Field>
+            ))}
             {error && (
               <p role="alert" className={styles.error}>
                 {error}
@@ -687,11 +745,11 @@ export function ShoppingPanel() {
               >
                 {busy ? "Putting away…" : "Confirm put-away"}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setPurchase(null)}>
+              <Button type="button" variant="secondary" onClick={() => setPurchaseOpen(false)}>
                 Cancel
               </Button>
             </div>
-          </form>
+          </Form>
         )}
       </BottomSheet>
     </section>

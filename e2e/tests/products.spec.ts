@@ -34,8 +34,13 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await expect(page.getByText("Olive Oil", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Edit Olive Oil" }).click();
   await page.getByLabel("Product name").fill("Extra Virgin Olive Oil");
-  await page.getByRole("button", { name: "Save product" }).click();
+  await page.getByLabel("Product name").press("Enter");
   await expect(page.getByText("Extra Virgin Olive Oil", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "+ Add product", exact: true }).click();
+  await expect(page.getByLabel("Product name")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Add product", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByRole("button", { name: "Edit Extra Virgin Olive Oil" }).click();
   await page.getByRole("button", { name: "Archive product" }).click();

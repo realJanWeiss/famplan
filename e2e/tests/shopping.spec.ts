@@ -218,8 +218,12 @@ test("Shop preserves row order, survives offline reload and puts actual purchase
   await expect(page.getByText("Checks synced", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Put away", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Put away", exact: true }).click();
-  await page.getByLabel("Bought unit").selectOption("pcs");
+  await page.getByRole("combobox", { name: "Bought unit" }).click();
+  await page.getByRole("option", { name: "Pieces (pcs)", exact: true }).click();
   await expect(page.getByLabel("Actually bought")).toHaveValue("");
+  await page.getByRole("button", { name: "Confirm put-away", exact: true }).click();
+  await expect(page.getByLabel("Actually bought")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByLabel("Actually bought").fill("3");
   await page.getByRole("button", { name: "Confirm put-away", exact: true }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
@@ -244,4 +248,58 @@ test("Shop preserves row order, survives offline reload and puts actual purchase
     "href",
     `/app/inventory?item=${receipt.inventoryItemId}`,
   );
+});
+
+test("shopping forms reset between edits and validate new items", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Username").fill("jan");
+  await page.getByLabel("Password").fill("jan-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await page.goto("/app/shopping");
+  await page.getByRole("button", { name: "Lists", exact: true }).click();
+  await page.getByLabel("Custom list name").fill("Form reset list");
+  await page.getByLabel("Custom list name").press("Enter");
+  await expect(page.getByLabel("Custom list name")).toHaveValue("");
+  const list = page.getByRole("button", { name: "Form reset list ✓", exact: true }).locator("..");
+  await list.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(page.getByLabel("New list name")).toHaveValue("Form reset list");
+  await page.getByLabel("New list name").fill("Unsaved rename");
+  await page.getByRole("button", { name: "Cancel rename" }).click();
+  await expect(page.getByLabel("Custom list name")).toHaveValue("");
+  await page.getByRole("button", { name: "Close sheet" }).click();
+
+  await page.getByRole("button", { name: "Add item", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Add item", exact: true }).click();
+  await expect(dialog.getByRole("combobox", { name: "Product", exact: true })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await dialog.getByLabel("Find a product").fill("Form reset apples");
+  await dialog.getByRole("button", { name: "Use or create “Form reset apples”" }).click();
+  await expect(dialog.getByRole("combobox", { name: "Product", exact: true })).toContainText(
+    "Form reset apples",
+  );
+  await dialog.getByLabel("Quantity").fill("-1");
+  await dialog.getByRole("button", { name: "Add item", exact: true }).click();
+  await expect(dialog.getByLabel("Quantity")).toHaveAttribute("aria-invalid", "true");
+  await dialog.getByLabel("Quantity").fill("2");
+  await dialog.getByLabel("Note", { exact: true }).fill("Keyboard submission");
+  await dialog.getByLabel("Note", { exact: true }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("2 pcs · Keyboard submission", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add item", exact: true }).click();
+  await expect(dialog.getByLabel("Quantity")).toHaveValue("1");
+  await expect(dialog.getByLabel("Note", { exact: true })).toHaveValue("");
+  await expect(dialog.getByRole("combobox", { name: "Product", exact: true })).toContainText(
+    "Choose product",
+  );
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Lists", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Form reset list", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Delete Form reset list", exact: true }),
+  ).toHaveCount(0);
 });
