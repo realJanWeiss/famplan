@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
+import { Field } from "../../components/ui/field";
+import { OptionField } from "../../components/ui/option-field";
 import { FormError } from "../../components/ui/text";
 import { useSession } from "../auth/use-session";
 import { householdToday } from "../../lib/dates";
@@ -59,6 +61,14 @@ function PlanMealForm({
     queryFn: () => getRecipes(),
     enabled: householdID !== undefined,
   });
+  const recipeOptions = useMemo(
+    () =>
+      recipes.data?.recipes.map((candidate) => ({
+        value: String(candidate.id),
+        label: candidate.name,
+      })) ?? [],
+    [recipes.data],
+  );
   const occupied = meals.data?.items.find(
     (meal) => meal.planned_date === date && meal.meal_slot === slot && meal.id !== item?.id,
   );
@@ -119,27 +129,25 @@ function PlanMealForm({
           ))}
         </select>
       </label>
-      <label>
-        Recipe
-        <select
-          value={recipeID}
-          onChange={(event) => {
-            setRecipeID(event.target.value);
+      <Field.Root className={styles.recipeField}>
+        <Field.Label>Recipe</Field.Label>
+        <OptionField
+          searchable
+          options={recipeOptions}
+          value={recipeID || null}
+          onValueChange={(value) => {
+            setRecipeID(value ?? "");
             const selected = recipes.data?.recipes.find(
-              (candidate) => candidate.id === Number(event.target.value),
+              (candidate) => candidate.id === Number(value),
             );
             if (selected) setServings(String(selected.servings));
           }}
+          searchPlaceholder={recipes.isPending ? "Loading recipes…" : "Search recipes…"}
+          emptyMessage="No recipes found. Try a different name."
+          disabled={!recipes.isSuccess}
           required
-        >
-          <option value="">Choose a recipe</option>
-          {recipes.data?.recipes.map((candidate) => (
-            <option key={candidate.id} value={candidate.id}>
-              {candidate.name}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </Field.Root>
       {recipes.isSuccess && !recipes.data.recipes.length && (
         <Link to="/app/recipes" search={{ view: "new" }}>
           Create your first recipe
@@ -172,7 +180,10 @@ function PlanMealForm({
         </FormError>
       )}
       <div className={styles.formActions}>
-        <Button type="submit" disabled={save.isPending || !meals.isSuccess || !recipes.isSuccess}>
+        <Button
+          type="submit"
+          disabled={save.isPending || !meals.isSuccess || !recipes.isSuccess || !recipeID}
+        >
           {save.isPending
             ? "Saving…"
             : occupied

@@ -15,7 +15,7 @@
   gap: 0.4rem;
 }
 .dayControls input,
-.sheetForm input,
+.sheetForm > label > input,
 .sheetForm select,
 .sheetForm textarea,
 .discovery input {
@@ -26,6 +26,20 @@
   background: #fffdf7;
   font: inherit;
   width: 100%;
+}
+.sheetForm select {
+  appearance: none;
+  padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23243e38' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem;
+}
+@media (forced-colors: active) {
+  .sheetForm select {
+    appearance: auto;
+    background-image: none;
+  }
 }
 .split {
   display: grid;
@@ -77,6 +91,11 @@
 .sheetForm {
   display: grid;
   gap: 1rem;
+}
+.recipeField {
+  gap: 0.4rem;
+  color: inherit;
+  font: inherit;
 }
 .formActions {
   display: flex;
