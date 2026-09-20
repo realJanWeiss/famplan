@@ -156,20 +156,6 @@
   display: grid;
   gap: 0.75rem;
 }
-.householdLabel {
-  font-size: 0.8rem;
-  font-weight: 650;
-}
-.householdSelect {
-  width: 100%;
-  min-height: 3rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 0.7rem;
-  font: inherit;
-  color: var(--ink);
-  background: var(--surface);
-}
 .maintenanceNav {
   display: grid;
   margin: 0.75rem 0;

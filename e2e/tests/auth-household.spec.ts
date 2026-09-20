@@ -101,14 +101,16 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
 
   await page.reload();
   await page.getByRole("button", { name: "Household menu" }).click();
-  const householdSelector = page.getByLabel("Switch household");
+  const householdSelector = page.getByRole("combobox", { name: "Switch household" });
   await expect(householdSelector).toBeVisible();
-  await householdSelector.selectOption(String(secondHousehold.id));
+  await householdSelector.click();
+  await page.getByRole("option", { name: "Jan Secondary Household", exact: true }).click();
   await expect(
     page.getByRole("main").getByText("Jan Secondary Household", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Household menu" }).click();
-  await householdSelector.selectOption(String(primaryHouseholdId));
+  await householdSelector.click();
+  await page.getByRole("option", { name: "Famplan Family", exact: true }).click();
 
   await page.getByRole("button", { name: "Household menu" }).click();
   await page.getByRole("link", { name: "MCP access" }).click();

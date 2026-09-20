@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Button } from "../ui/button";
 import { BottomSheet } from "../ui/bottom-sheet";
+import { Field } from "../ui/field";
+import { OptionField } from "../ui/option-field";
 import { Icon } from "../ui/icon";
 import styles from "./app-shell.module.css";
 import type { Household, User } from "../../features/auth/types";
@@ -114,24 +116,20 @@ export function AppShell({
         description={`${user.display_name} · ${role ?? "Member"}`}
       >
         <div className={styles.menuContent}>
-          <label className={styles.householdLabel} htmlFor="household-select">
-            Switch household
-          </label>
-          <select
-            className={styles.householdSelect}
-            id="household-select"
-            value={household.id}
-            onChange={(event) => {
-              onHouseholdChange(Number(event.target.value));
-              setMenuOpen(false);
-            }}
-          >
-            {households.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+          <Field.Root>
+            <Field.Label>Switch household</Field.Label>
+            <OptionField
+              id="household-select"
+              aria-label="Switch household"
+              options={households.map((item) => ({ value: item.id, label: item.name }))}
+              value={household.id}
+              onValueChange={(value) => {
+                if (value === null) return;
+                onHouseholdChange(value);
+                setMenuOpen(false);
+              }}
+            />
+          </Field.Root>
           <nav className={styles.maintenanceNav} aria-label="Household maintenance">
             <Link to="/app/products" onClick={() => setMenuOpen(false)}>
               <strong>Products</strong>
