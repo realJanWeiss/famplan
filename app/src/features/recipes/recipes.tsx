@@ -708,11 +708,15 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
     const rows = availability(item);
     const missing = rows.filter((row) => row.state === "need_more").length;
     const uncertain = rows.filter((row) => row.state === "possibly_at_home").length;
+    const status = [
+      missing > 0 && `${missing} ingredient${missing === 1 ? "" : "s"} missing`,
+      uncertain > 0 && `${uncertain} to check`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     return !rows.length
       ? "No required ingredients recorded"
-      : !missing && !uncertain
-        ? "Ingredients at home"
-        : `${missing} ingredient${missing === 1 ? "" : "s"} missing · ${uncertain} to check`;
+      : status || "Ingredients at home";
   }
   if (recipesQuery.isPending) return <p>Loading recipes…</p>;
   if (recipesQuery.isError)
