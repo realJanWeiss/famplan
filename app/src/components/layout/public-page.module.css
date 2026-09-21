@@ -15,7 +15,7 @@
 
 .eyebrow {
   margin: 0 0 0.5rem;
-  color: #738078;
+  color: var(--color-text-muted);
   font-size: 0.74rem;
   font-weight: 750;
   letter-spacing: 0.13em;
@@ -24,7 +24,7 @@
 
 .title {
   margin-bottom: 0;
-  color: #26382d;
+  color: var(--color-text-heading);
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(2rem, 5vw, 3.3rem);
   font-weight: 500;
@@ -35,16 +35,16 @@
   margin-top: clamp(3.5rem, 12vw, 8rem);
   padding: clamp(2rem, 7vw, 5.5rem);
   overflow: hidden;
-  border: 1px solid #e2e9de;
+  border: 1px solid var(--color-border-panel);
   border-radius: 2rem;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(245, 250, 241, 0.76)), #fff;
-  box-shadow: 0 1.5rem 4rem rgba(72, 91, 70, 0.09);
+  background: linear-gradient(135deg, var(--color-surface-translucent-strong), var(--color-surface-translucent-green)), var(--color-white);
+  box-shadow: 0 1.5rem 4rem var(--color-shadow-card);
 }
 
 .welcomeTitle {
   max-width: 11ch;
   margin-bottom: 1.15rem;
-  color: #26382d;
+  color: var(--color-text-heading);
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(2.25rem, 7vw, 5rem);
   font-weight: 500;
@@ -55,7 +55,7 @@
 .welcomeDescription {
   max-width: 34rem;
   margin-bottom: 0;
-  color: #68766e;
+  color: var(--color-text-muted);
   font-size: clamp(1rem, 2vw, 1.15rem);
   line-height: 1.65;
 }
@@ -74,15 +74,15 @@
 }
 
 .featureCardWarm {
-  background: #faeddc;
+  background: var(--color-feature-warm);
 }
 
 .featureCardGreen {
-  background: #e1eddf;
+  background: var(--color-success-background-soft);
 }
 
 .featureCardBlue {
-  background: #e2ecf1;
+  background: var(--color-feature-blue);
 }
 
 .featureIcon {
@@ -93,20 +93,20 @@
 
 .featureCardTitle {
   margin-bottom: 0.4rem;
-  color: #34483a;
+  color: var(--color-text-heading-soft);
   font-size: 1.1rem;
 }
 
 .featureCardDescription {
   margin-bottom: 0;
-  color: #6c7770;
+  color: var(--color-text-muted-body);
   font-size: 0.9rem;
   line-height: 1.5;
 }
 
 .footer {
   padding: 2rem 0 0.5rem;
-  color: #86918a;
+  color: var(--color-text-subtle);
   font-size: 0.78rem;
 }
 

@@ -13,7 +13,7 @@
 
 .heading {
   margin: 0;
-  color: #26382d;
+  color: var(--color-text-heading);
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 500;
   letter-spacing: -0.04em;
@@ -32,7 +32,7 @@
 }
 
 .aside {
-  color: #86918a;
+  color: var(--color-text-subtle);
   font-size: 0.8rem;
 }
 

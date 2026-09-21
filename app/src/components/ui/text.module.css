@@ -1,6 +1,6 @@
 .kicker {
   margin: 0 0 0.5rem;
-  color: #738078;
+  color: var(--color-text-muted);
   font-size: 0.74rem;
   font-weight: 750;
   letter-spacing: 0.13em;
@@ -10,6 +10,6 @@
 .formError {
   grid-column: 1 / -1;
   margin: 0;
-  color: #a24f42;
+  color: var(--color-danger);
   font-size: 0.82rem;
 }

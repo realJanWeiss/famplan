@@ -14,13 +14,13 @@
   align-items: center;
   gap: 0.55rem;
   padding: 0 0.8rem;
-  border: 1px solid #d7e3d1;
+  border: 1px solid var(--color-border-control);
   border-radius: 0.8rem;
-  color: #68766e;
-  background: #fffdf8;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
 }
 .search:focus-within {
-  outline: 2px solid #4d7c59;
+  outline: 2px solid var(--color-success);
   outline-offset: 2px;
 }
 .search input {
@@ -28,8 +28,8 @@
   min-width: 0;
   border: 0;
   outline: 0;
-  color: #27322d;
-  background: transparent;
+  color: var(--color-text-body);
+  background: var(--color-transparent);
   font: inherit;
   font-size: 1rem;
 }
@@ -39,28 +39,28 @@
 .productRow:focus-visible,
 .textButton:focus-visible,
 .dangerLink:focus-visible {
-  outline: 2px solid #4d7c59;
+  outline: 2px solid var(--color-success);
   outline-offset: 2px;
 }
 .status {
   margin: 0;
   padding: 0.65rem 0.8rem;
   border-radius: 0.7rem;
-  color: #315c42;
-  background: #edf5e9;
+  color: var(--color-success-strong);
+  background: var(--color-success-background);
   font-size: 0.84rem;
 }
 .list {
   overflow: hidden;
   margin: 0;
   padding: 0;
-  border: 1px solid #e0e8dc;
+  border: 1px solid var(--color-border-group);
   border-radius: 1rem;
-  background: #fffdf8;
+  background: var(--color-surface-raised);
   list-style: none;
 }
 .list li {
-  border-bottom: 1px solid #e8ede4;
+  border-bottom: 1px solid var(--color-border-subtle-strong);
 }
 .list li:last-child {
   border-bottom: 0;
@@ -75,7 +75,7 @@
   padding: 0.8rem 1rem;
   border: 0;
   color: inherit;
-  background: transparent;
+  background: var(--color-transparent);
   cursor: pointer;
   font: inherit;
   text-align: left;
@@ -87,17 +87,17 @@
 }
 .productRow strong {
   overflow: hidden;
-  color: #304638;
+  color: var(--color-text-heading-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .productRow small {
-  color: #748179;
+  color: var(--color-text-muted-strong);
   font-size: 0.8rem;
 }
 .rowAction {
   flex: 0 0 auto;
-  color: #557362;
+  color: var(--color-text-success-muted);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -111,28 +111,28 @@
   gap: 0.9rem;
   margin-top: 1.2rem;
   padding-top: 1rem;
-  border-top: 1px solid #e8ede4;
+  border-top: 1px solid var(--color-border-subtle-strong);
 }
 .dangerLink,
 .textButton {
   min-height: 2.75rem;
   padding: 0.35rem 0;
   border: 0;
-  color: #a24f42;
-  background: transparent;
+  color: var(--color-danger);
+  background: var(--color-transparent);
   cursor: pointer;
   font: inherit;
   font-weight: 700;
 }
 .textButton {
-  color: #477154;
+  color: var(--color-success-text);
 }
 .error {
   margin: 0;
   padding: 0.75rem;
   border-radius: 0.7rem;
-  color: #8d4137;
-  background: #fdf0ed;
+  color: var(--color-danger-strong);
+  background: var(--color-danger-background);
   font-size: 0.84rem;
 }
 .empty {
@@ -141,10 +141,10 @@
   gap: 0.7rem;
   margin: 0;
   padding: 1.5rem;
-  border: 1px dashed #ccd8c7;
+  border: 1px dashed var(--color-border-dashed);
   border-radius: 1rem;
-  color: #68766e;
-  background: #fffdf8;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
 }
 .visuallyHidden {
   position: absolute;

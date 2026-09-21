@@ -17,9 +17,9 @@
   align-items: end;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid #e2e9df;
+  border: 1px solid var(--color-border-panel);
   border-radius: 0.85rem;
-  background: #f8faf6;
+  background: var(--color-surface-muted);
 }
 
 .titleField {
@@ -47,7 +47,7 @@
   grid-column: 2 / -1;
   align-self: center;
   margin: 0;
-  color: #78847c;
+  color: var(--color-text-muted-body);
   font-size: 0.78rem;
 }
 
@@ -59,7 +59,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  color: #53645a;
+  color: var(--color-text-secondary);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -75,21 +75,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #526259;
+  color: var(--color-text-secondary-soft);
   font-size: 0.82rem;
 }
 
 .weekday {
   padding: 0.45rem 0.55rem;
-  border: 1px solid #dce5da;
+  border: 1px solid var(--color-border-dialog);
   border-radius: 0.55rem;
-  background: #fbfcfa;
+  background: var(--color-surface-input);
 }
 
 .weekday:has(input:checked) {
-  border-color: #88a77f;
-  background: #eaf2e7;
-  color: #34483a;
+  border-color: var(--color-border-success-strong);
+  background: var(--color-success-background-strong);
+  color: var(--color-text-heading-soft);
 }
 
 .activeField {
@@ -103,7 +103,7 @@
 
 .empty {
   margin: 1.25rem 0 0;
-  color: #68766e;
+  color: var(--color-text-muted);
 }
 
 .list {
@@ -120,7 +120,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.95rem 0;
-  border-bottom: 1px solid #edf1ea;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .row:last-child {
@@ -139,19 +139,19 @@
 }
 
 .rowTitle strong {
-  color: #34483a;
+  color: var(--color-text-heading-soft);
 }
 
 .closed .rowTitle strong {
-  color: #859188;
+  color: var(--color-text-subtle);
   text-decoration: line-through;
 }
 
 .status {
   padding: 0.18rem 0.45rem;
   border-radius: 999px;
-  color: #68766e;
-  background: #edf1ea;
+  color: var(--color-text-muted);
+  background: var(--color-border-subtle);
   font-size: 0.7rem;
   font-weight: 750;
   letter-spacing: 0.04em;
@@ -159,18 +159,18 @@
 }
 
 .completed {
-  color: #4d7c59;
-  background: #e3efe0;
+  color: var(--color-success);
+  background: var(--color-success-background);
 }
 
 .active {
-  color: #4d7c59;
-  background: #e3efe0;
+  color: var(--color-success);
+  background: var(--color-success-background);
 }
 
 .cancelled {
-  color: #8a6940;
-  background: #f4eadb;
+  color: var(--color-warning-text-muted);
+  background: var(--color-warning-background-soft);
 }
 
 .rowMeta,
@@ -180,12 +180,12 @@
   align-items: center;
   gap: 0.45rem;
   margin-top: 0.3rem;
-  color: #68766e;
+  color: var(--color-text-muted);
   font-size: 0.82rem;
 }
 
 .audit {
-  color: #86918a;
+  color: var(--color-text-subtle);
   font-size: 0.76rem;
 }
 
@@ -281,7 +281,7 @@ button.rowCopy {
   min-height: 3rem;
   border: 0;
   padding: 0.25rem 0;
-  background: transparent;
+  background: var(--color-transparent);
   text-align: left;
   cursor: pointer;
 }
@@ -296,7 +296,7 @@ button.rowCopy {
   display: block;
   width: 1.4rem;
   height: 1.4rem;
-  border: 2px solid #97ada1;
+  border: 2px solid var(--color-border-check-strong);
   border-radius: 50%;
 }
 @media (max-width: 640px) {

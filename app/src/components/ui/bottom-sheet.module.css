@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 100;
   inset: 0;
-  background: rgba(28, 39, 32, 0.5);
+  background: var(--color-overlay);
   opacity: 1;
   transition: opacity 180ms ease;
 }
@@ -29,13 +29,13 @@
   max-height: min(90dvh, 48rem, 100%);
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #dce5d7;
+  border: 1px solid var(--color-border-dialog);
   border-bottom: 0;
   border-radius: 1.3rem 1.3rem 0 0;
   outline: none;
-  color: #27322d;
-  background: #fffdf8;
-  box-shadow: 0 -1rem 3rem rgba(35, 54, 41, 0.18);
+  color: var(--color-text-body);
+  background: var(--color-surface-raised);
+  box-shadow: 0 -1rem 3rem var(--color-shadow-modal);
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
   transition:
     transform 200ms ease,
@@ -58,7 +58,7 @@
   height: 0.25rem;
   margin: 0.55rem auto 0;
   border-radius: 999px;
-  background: #ccd8c7;
+  background: var(--color-border-dashed);
 }
 
 .header {
@@ -68,12 +68,12 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.8rem 1rem 0.9rem;
-  border-bottom: 1px solid #e8ede4;
+  border-bottom: 1px solid var(--color-border-subtle-strong);
 }
 
 .title {
   margin: 0;
-  color: #26382d;
+  color: var(--color-text-heading);
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.35rem, 5vw, 1.75rem);
   font-weight: 500;
@@ -82,7 +82,7 @@
 
 .description {
   margin: 0.25rem 0 0;
-  color: #68766e;
+  color: var(--color-text-muted);
   font-size: 0.84rem;
   line-height: 1.45;
 }
@@ -93,17 +93,17 @@
   min-width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border: 1px solid #d7e3d1;
+  border: 1px solid var(--color-border-control);
   border-radius: 999px;
-  color: #52645a;
-  background: #fff;
+  color: var(--color-text-secondary);
+  background: var(--color-white);
   cursor: pointer;
   font: inherit;
   font-size: 1.35rem;
 }
 
 .close:focus-visible {
-  outline: 2px solid #4d7c59;
+  outline: 2px solid var(--color-success);
   outline-offset: 2px;
 }
 
@@ -120,8 +120,8 @@
   justify-content: flex-end;
   gap: 0.65rem;
   padding: 0.85rem 1rem max(0.85rem, env(safe-area-inset-bottom));
-  border-top: 1px solid #e8ede4;
-  background: rgba(255, 253, 248, 0.98);
+  border-top: 1px solid var(--color-border-subtle-strong);
+  background: var(--color-surface-translucent-raised);
 }
 
 @media (min-width: 700px) {
@@ -131,7 +131,7 @@
   }
 
   .popup {
-    border-bottom: 1px solid #dce5d7;
+    border-bottom: 1px solid var(--color-border-dialog);
     border-radius: 1.15rem;
   }
 

@@ -8,21 +8,21 @@
   align-items: stretch;
   width: 100%;
   min-height: 2.75rem;
-  border: 1px solid #d7e3d1;
+  border: 1px solid var(--color-border-control);
   border-radius: 0.65rem;
-  color: #27322d;
-  background: #fbfcfa;
+  color: var(--color-text-body);
+  background: var(--color-surface-input);
 }
 
 .inputGroup:focus-within,
 .selectTrigger:focus-visible {
-  outline: 2px solid #4d7c59;
+  outline: 2px solid var(--color-success);
   outline-offset: 2px;
 }
 
 .inputGroup[data-invalid],
 .selectTrigger[data-invalid] {
-  border-color: #a24f42;
+  border-color: var(--color-danger);
 }
 
 .input {
@@ -33,14 +33,14 @@
   border-radius: inherit;
   outline: 0;
   color: inherit;
-  background: transparent;
+  background: var(--color-transparent);
   font: inherit;
   font-weight: 400;
   font-size: 1rem;
 }
 
 .input::placeholder {
-  color: #86918a;
+  color: var(--color-text-subtle);
   opacity: 1;
 }
 
@@ -48,14 +48,14 @@
 .selectTrigger {
   border: 0;
   color: inherit;
-  background: transparent;
+  background: var(--color-transparent);
   font: inherit;
 }
 
 .trigger {
   width: 2.75rem;
   flex: 0 0 2.75rem;
-  color: #68766e;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
@@ -67,14 +67,14 @@
   min-height: 2.75rem;
   gap: 0.75rem;
   padding: 0.62rem 0.75rem;
-  border: 1px solid #d7e3d1;
+  border: 1px solid var(--color-border-control);
   border-radius: 0.65rem;
   cursor: pointer;
   text-align: left;
 }
 
 .selectTrigger[data-placeholder] .value {
-  color: #86918a;
+  color: var(--color-text-subtle);
 }
 
 .trigger[data-disabled],
@@ -94,7 +94,7 @@
 
 .icon {
   flex: 0 0 auto;
-  color: #68766e;
+  color: var(--color-text-muted);
 }
 
 .positioner {
@@ -106,10 +106,10 @@
   max-height: min(20rem, var(--available-height));
   overflow: auto;
   padding: 0.3rem;
-  border: 1px solid #d7e3d1;
+  border: 1px solid var(--color-border-control);
   border-radius: 0.7rem;
-  background: #fff;
-  box-shadow: 0 0.8rem 2rem rgba(72, 91, 70, 0.16);
+  background: var(--color-white);
+  box-shadow: 0 0.8rem 2rem var(--color-shadow-popover);
 }
 
 .list {
@@ -127,14 +127,14 @@
   min-height: 2.75rem;
   padding: 0.45rem 0.55rem;
   border-radius: 0.45rem;
-  color: #27322d;
+  color: var(--color-text-body);
   cursor: pointer;
   font-size: 0.84rem;
 }
 
 .item[data-highlighted] {
-  color: #26382d;
-  background: #edf5e9;
+  color: var(--color-text-heading);
+  background: var(--color-success-background);
 }
 
 .item[data-selected] {
@@ -148,13 +148,13 @@
 
 .itemIndicator {
   width: 1rem;
-  color: #4d7c59;
+  color: var(--color-success);
   font-size: 0.75rem;
   font-weight: 800;
 }
 
 .empty {
   padding: 0.65rem;
-  color: #68766e;
+  color: var(--color-text-muted);
   font-size: 0.8rem;
 }

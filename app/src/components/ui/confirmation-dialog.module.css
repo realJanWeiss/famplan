@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 110;
   inset: 0;
-  background: rgba(28, 39, 32, 0.5);
+  background: var(--color-overlay);
   transition: opacity 180ms ease;
 }
 
@@ -22,12 +22,12 @@
 .popup {
   width: min(100%, 28rem);
   padding: 1.25rem;
-  border: 1px solid #dce5d7;
+  border: 1px solid var(--color-border-dialog);
   border-radius: 1.15rem;
   outline: none;
-  color: var(--ink);
-  background: #fffdf8;
-  box-shadow: 0 1rem 3rem rgba(35, 54, 41, 0.18);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  box-shadow: 0 1rem 3rem var(--color-shadow-modal);
   overflow-wrap: anywhere;
   transition:
     opacity 180ms ease,
@@ -44,7 +44,7 @@
 
 .description {
   margin: 0 0 1rem;
-  color: #68766e;
+  color: var(--color-text-muted);
   line-height: 1.5;
 }
 

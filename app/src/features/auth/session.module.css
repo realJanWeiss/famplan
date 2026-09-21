@@ -8,7 +8,7 @@
 
 .loginTitle {
   margin-bottom: 0.35rem;
-  color: #26382d;
+  color: var(--color-text-heading);
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.6rem, 4vw, 2.35rem);
   font-weight: 500;
@@ -29,10 +29,10 @@
   gap: 0.65rem;
   margin-top: 3rem;
   padding: 1rem 1.15rem;
-  border: 1px solid #e2e9de;
+  border: 1px solid var(--color-border-panel);
   border-radius: 0.9rem;
-  color: #68766e;
-  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-text-muted);
+  background: var(--color-surface-translucent);
   font-size: 0.88rem;
 }
 
@@ -40,8 +40,8 @@
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #d19b4a;
-  box-shadow: 0 0 0 0.25rem rgba(209, 155, 74, 0.12);
+  background: var(--color-warning-accent-strong);
+  box-shadow: 0 0 0 0.25rem var(--color-shadow-warning);
 }
 
 @media (max-width: 640px) {

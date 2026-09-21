@@ -2,7 +2,7 @@
   padding: 1rem 0;
 }
 .builder p {
-  color: #637266;
+  color: var(--color-text-muted-body);
   line-height: 1.5;
 }
 .form {
@@ -26,16 +26,16 @@
 .manual select {
   min-height: 44px;
   padding: 0.6rem;
-  border: 1px solid #cbd6c9;
+  border: 1px solid var(--color-border-control);
   border-radius: 0.6rem;
-  background: #fffdf7;
+  background: var(--color-surface-raised-warm);
   font: inherit;
 }
 .preview {
   margin-top: 1.5rem;
 }
 .reviewRow {
-  border-top: 1px solid #dbe2d6;
+  border-top: 1px solid var(--color-border-list-soft);
   padding: 1.2rem 0;
 }
 .reviewRow h4 {
@@ -43,7 +43,7 @@
   margin: 0.25rem 0 0.8rem;
 }
 .reviewRow h4 span {
-  color: #886626;
+  color: var(--color-warning-text-strong);
   font-size: 0.85rem;
   font-weight: 400;
 }
@@ -53,7 +53,7 @@
   gap: 0.7rem;
 }
 .reviewRow dt {
-  color: #6d7a70;
+  color: var(--color-text-muted-body);
   font-size: 0.85rem;
 }
 .reviewRow dd {
@@ -63,9 +63,9 @@
   display: grid;
   gap: 0.3rem;
   padding: 0.8rem;
-  border: 1px solid #d8dfcc;
+  border: 1px solid var(--color-border-control-soft);
   border-radius: 0.75rem;
-  background: #fffdf4;
+  background: var(--color-surface-warm);
 }
 .reviewRow fieldset > label {
   min-height: 44px;
@@ -89,7 +89,7 @@
   gap: 0.6rem;
 }
 .warnings {
-  color: #776344;
+  color: var(--color-warning-text-soft);
   line-height: 1.5;
 }
 @media (max-width: 400px) {

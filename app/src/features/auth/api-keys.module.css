@@ -12,7 +12,7 @@
 
 .title {
   margin: 0;
-  color: #26382d;
+  color: var(--color-text-heading);
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.35rem;
   font-weight: 500;
@@ -22,7 +22,7 @@
 .description,
 .empty,
 .hint {
-  color: #68766e;
+  color: var(--color-text-muted);
   line-height: 1.55;
 }
 
@@ -39,8 +39,8 @@
 }
 
 .secretPanel {
-  border-color: #cfe1c8;
-  background: #f5faf2;
+  border-color: var(--color-border-success);
+  background: var(--color-success-background-soft);
 }
 
 .secretRow {
@@ -54,10 +54,10 @@
   min-width: 0;
   overflow-wrap: anywhere;
   padding: 0.75rem;
-  border: 1px solid #d7e3d1;
+  border: 1px solid var(--color-border-control);
   border-radius: 0.65rem;
-  color: #34483a;
-  background: #fff;
+  color: var(--color-text-heading-soft);
+  background: var(--color-white);
 }
 
 .hint {
@@ -79,7 +79,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.8rem 0;
-  border-bottom: 1px solid #edf1ea;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .keyRow:last-child {
@@ -92,12 +92,12 @@
 }
 
 .keyRow strong {
-  color: #34483a;
+  color: var(--color-text-heading-soft);
 }
 
 .meta {
   margin-top: 0.25rem;
-  color: #86918a;
+  color: var(--color-text-subtle);
   font-size: 0.8rem;
 }
 

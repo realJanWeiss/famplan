@@ -14,7 +14,7 @@
   font-size: 1.65rem;
 }
 .eyebrow {
-  color: var(--color-muted, #61756a);
+  color: var(--color-text-muted-body);
   font-size: 0.85rem;
 }
 .search {
@@ -27,16 +27,16 @@
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  border: 1px solid #bbc9bf;
+  border: 1px solid var(--color-border-control-strong);
   border-radius: 12px;
   padding: 0.7rem 0.85rem;
-  background: #fffef9;
-  color: #263d34;
+  background: var(--color-surface-raised-warm);
+  color: var(--color-text-heading-strong);
   font: inherit;
   font-size: 16px;
 }
 .sync {
-  color: #516e61;
+  color: var(--color-text-secondary-strong);
   font-size: 0.875rem;
   margin: 0;
 }
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 1rem 0;
-  border-bottom: 1px solid #dbe1d5;
+  border-bottom: 1px solid var(--color-border-list);
   min-width: 0;
 }
 .rowCopy {
@@ -63,7 +63,7 @@
 }
 .rowCopy > span,
 .rowCopy small {
-  color: #5e7266;
+  color: var(--color-text-muted-body);
   font-size: 0.9rem;
 }
 .rowCopy strong {
@@ -71,7 +71,7 @@
   font-weight: 620;
 }
 .checked .rowCopy strong {
-  color: #6b7a70;
+  color: var(--color-text-muted-checked);
 }
 .checkTarget {
   position: relative;
@@ -93,18 +93,18 @@
 .checkTarget span {
   width: 28px;
   height: 28px;
-  border: 1.5px solid #9bad9c;
+  border: 1.5px solid var(--color-border-check);
   border-radius: 9px;
   display: grid;
   place-items: center;
 }
 .checkTarget input:checked + span {
-  background: #296653;
-  color: white;
-  border-color: #296653;
+  background: var(--color-accent-strong);
+  color: var(--color-white);
+  border-color: var(--color-accent-strong);
 }
 .checkTarget input:focus-visible + span {
-  outline: 3px solid #547cab;
+  outline: 3px solid var(--color-focus);
   outline-offset: 4px;
 }
 .detailButton {
@@ -117,15 +117,15 @@
   gap: 1rem;
   padding: 1rem;
   border-radius: 18px;
-  background: #e8eee1;
+  background: var(--color-border-section);
 }
 .putAway p {
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
-  color: #56705f;
+  color: var(--color-text-success-soft);
 }
 .disclosure {
-  border-top: 1px solid #dbe1d5;
+  border-top: 1px solid var(--color-border-list);
   padding-top: 0.5rem;
 }
 .disclosure summary {
@@ -143,7 +143,7 @@
 .receipts small {
   display: block;
   margin-top: 0.4rem;
-  color: #617266;
+  color: var(--color-text-muted-body);
 }
 .form,
 .sheetContent {
@@ -171,7 +171,7 @@
 .purchase {
   display: grid;
   gap: 0.8rem;
-  border: 1px solid #d2decf;
+  border: 1px solid var(--color-border-success-soft);
   border-radius: 14px;
   padding: 1rem;
   min-width: 0;
@@ -179,7 +179,7 @@
 .purchase p {
   margin: 0;
   font-size: 0.9rem;
-  color: #5f7165;
+  color: var(--color-text-muted-body-strong);
 }
 .form .purchaseLabel {
   display: flex;
@@ -192,11 +192,11 @@
 }
 .empty {
   padding: 2rem 0;
-  color: #65786b;
+  color: var(--color-text-muted-body-strong);
   line-height: 1.5;
 }
 .error {
-  color: #9c332b;
+  color: var(--color-danger-text);
   line-height: 1.5;
 }
 .srOnly {

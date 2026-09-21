@@ -17,9 +17,9 @@
 .discovery input {
   min-height: 44px;
   padding: 0.7rem;
-  border: 1px solid #cad6ca;
+  border: 1px solid var(--color-border-control-strongest);
   border-radius: 0.65rem;
-  background: #fffdf7;
+  background: var(--color-surface-raised-warm);
   font: inherit;
   width: 100%;
 }
@@ -46,28 +46,28 @@
   gap: 0.4rem 0.7rem;
   min-height: 80px;
   padding: 1rem 0;
-  background: transparent;
+  background: var(--color-transparent);
   border: 0;
-  border-bottom: 1px solid #dce1d5;
+  border-bottom: 1px solid var(--color-border-list-strong);
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 .slot span {
   text-transform: capitalize;
-  color: #68776b;
+  color: var(--color-text-muted);
 }
 .slot strong {
   font-weight: 550;
-  color: #255647;
+  color: var(--color-accent-text);
 }
 .slot small {
   grid-column: 2;
-  color: #6c796f;
+  color: var(--color-text-muted-body);
 }
 .slot:hover,
 .slot:focus-visible {
-  background: #eef2e5;
+  background: var(--color-surface-meal-muted);
   border-radius: 0.6rem;
 }
 .sheetForm {
@@ -81,20 +81,20 @@
 }
 .discovery {
   padding: 1.3rem;
-  background: #fffdf7;
+  background: var(--color-surface-raised-warm);
   border-radius: 1.2rem;
   align-self: start;
 }
 .recipe {
   padding: 1rem 0;
-  border-bottom: 1px solid #e2e6dc;
+  border-bottom: 1px solid var(--color-border-list-soft);
 }
 .recipe h3 {
   margin: 0.3rem 0;
 }
 .recipe p,
 .discovery > p {
-  color: #647268;
+  color: var(--color-text-muted-body);
   line-height: 1.5;
 }
 @media (min-width: 900px) {
@@ -117,16 +117,16 @@
   min-height: 52px;
   border: 0;
   border-radius: 0.6rem;
-  background: #ecf0e2;
-  color: #315c48;
+  background: var(--color-success-background-muted);
+  color: var(--color-accent-text);
   padding: 0.2rem;
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
 }
 .dayPicker button[aria-pressed="true"] {
-  background: #286252;
-  color: white;
+  background: var(--color-accent-stronger);
+  color: var(--color-white);
 }
 @media (max-width: 899px) {
   .day[data-active="false"] {
