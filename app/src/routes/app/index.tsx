@@ -7,6 +7,7 @@ import { Icon } from "../../components/ui/icon";
 import { useSession } from "../../features/auth/use-session";
 import { mealPlanQueryOptions } from "../../features/meal-plan/queries";
 import { inventoryQueryOptions } from "../../features/inventory/queries";
+import { formatAmount } from "../../features/products/format-unit";
 import { shoppingListsQueryOptions } from "../../features/shopping/queries";
 import { todosQueryOptions } from "../../features/todos/queries";
 import { setTodoStatus } from "../../features/todos/server";
@@ -207,9 +208,7 @@ function TodayRoute() {
                             : `Dated ${formatDay(item.expiration_date!, { month: "short", day: "numeric" })}`}
                       </small>
                     </span>
-                    <b>
-                      {item.quantity_value} {item.unit_symbol}
-                    </b>
+                    <b>{formatAmount(item.quantity_value, item.unit_symbol)}</b>
                   </Link>
                 </li>
               ))}

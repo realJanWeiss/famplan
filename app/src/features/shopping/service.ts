@@ -10,6 +10,7 @@ import {
 } from "../../server/db/schema";
 import { cleanName, iso } from "../../server/format";
 import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
+import { formatAmount } from "../products/format-unit";
 import type {
   PutAwayInput,
   CheckShoppingListItemInput,
@@ -33,6 +34,7 @@ export type ShoppingListItem = {
   unit_code: string;
   unit_name: string;
   unit_symbol: string;
+  formatted_amount: string;
   note: string | null;
   revision: number;
   transfer_inventory_item_id: number | null;
@@ -205,6 +207,7 @@ function toPublicItem(row: ShoppingListItemRow): ShoppingListItem {
     unit_code: row.unitCode,
     unit_name: row.unitName,
     unit_symbol: row.unitSymbol,
+    formatted_amount: formatAmount(row.quantityValue, row.unitSymbol),
     note: row.note,
     revision: row.revision,
     transfer_inventory_item_id: row.transferInventoryItemId,

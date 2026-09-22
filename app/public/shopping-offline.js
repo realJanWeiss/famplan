@@ -48,7 +48,7 @@
         render();
       });
       const copy = document.createElement("span");
-      copy.textContent = `${item.product_name} · ${item.quantity_value} ${item.unit_symbol}`;
+      copy.textContent = `${item.product_name} · ${item.formatted_amount ?? `${item.quantity_value} ${item.unit_symbol}`}`;
       if (intent) {
         const pending = document.createElement("small");
         pending.textContent = intent.status === "pending" ? "Pending sync" : "Needs review online";

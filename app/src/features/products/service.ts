@@ -52,6 +52,15 @@ function isUniqueError(error: unknown) {
 
 export async function listUnits(ctx: AppContext) {
   const rows = await ctx.db.select().from(units).orderBy(asc(units.code));
+  const preferredOrder = ["pcs", "g", "kg", "ml", "l", "tsp", "tbsp"];
+  rows.sort((left, right) => {
+    const leftIndex = preferredOrder.indexOf(left.code);
+    const rightIndex = preferredOrder.indexOf(right.code);
+    if (leftIndex !== rightIndex) {
+      return (leftIndex < 0 ? Infinity : leftIndex) - (rightIndex < 0 ? Infinity : rightIndex);
+    }
+    return left.name.localeCompare(right.name);
+  });
   return {
     units: rows.map((unit): Unit => ({
       code: unit.code,

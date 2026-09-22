@@ -3,6 +3,7 @@ import { AppError, type AppContext } from "../../server/context";
 import { inventoryItems, products, units } from "../../server/db/schema";
 import { iso } from "../../server/format";
 import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
+import { formatAmount } from "../products/format-unit";
 import type { InventoryInput, InventoryUpdateInput } from "./schema";
 
 export type InventoryItem = {
@@ -207,7 +208,7 @@ export async function updateInventoryItem(
     const latest = await loadInventoryItem(ctx, itemID);
     throw new AppError(
       "CONFLICT",
-      `This entry changed while you were editing it. The latest recorded amount is ${latest.quantity_value} ${latest.unit_symbol}. Your draft is still here.`,
+      `This entry changed while you were editing it. The latest recorded amount is ${formatAmount(latest.quantity_value, latest.unit_symbol)}. Your draft is still here.`,
     );
   }
   return loadInventoryItem(ctx, itemID);

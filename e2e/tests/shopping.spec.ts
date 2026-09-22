@@ -288,7 +288,7 @@ test("shopping forms reset between edits and validate new items", async ({ page 
   await dialog.getByLabel("Note", { exact: true }).fill("Keyboard submission");
   await dialog.getByLabel("Note", { exact: true }).press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("2 pcs · Keyboard submission", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 pieces · Keyboard submission", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Add item", exact: true }).click();
   await expect(dialog.getByLabel("Quantity")).toHaveValue("1");

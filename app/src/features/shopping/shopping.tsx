@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/button";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { useSession } from "../auth/use-session";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
+import { formatAmount } from "../products/format-unit";
 import { addProduct } from "../products/server";
 import {
   addShoppingList,
@@ -299,7 +300,7 @@ export function ShoppingPanel() {
               <div className={styles.rowCopy}>
                 <strong>{item.product_name}</strong>
                 <span>
-                  {item.quantity_value} {item.unit_symbol}
+                  {formatAmount(item.quantity_value, item.unit_symbol)}
                   {item.note ? ` · ${item.note}` : ""}
                 </span>
                 {item.transferred && (
@@ -374,7 +375,7 @@ export function ShoppingPanel() {
           <ul className={styles.receipts}>
             {transfers.data.receipts.map((r) => (
               <li key={r.id}>
-                <strong>{r.productName}</strong> · {r.quantityValue} {r.unitCode}
+                <strong>{r.productName}</strong> · {formatAmount(r.quantityValue, r.unitCode)}
                 <small>
                   {new Date(r.createdAt).toLocaleDateString()} ·{" "}
                   {r.inventoryExists ? (
@@ -672,9 +673,7 @@ export function ShoppingPanel() {
                           {p.item.product_name}
                         </label>
                       </legend>
-                      <p>
-                        On list: {p.item.quantity_value} {p.item.unit_symbol}
-                      </p>
+                      <p>On list: {formatAmount(p.item.quantity_value, p.item.unit_symbol)}</p>
                       <div className={styles.twoColumns}>
                         <Field.Root>
                           <Field.Label>Actually bought</Field.Label>

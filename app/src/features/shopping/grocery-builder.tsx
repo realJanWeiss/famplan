@@ -11,6 +11,7 @@ import { getGroceryPreview, addGroceryShortfall } from "./grocery-server";
 import type { GroceryPreview } from "./grocery-service";
 import type { GroceryDecision, GroceryPreviewInput } from "./grocery-schema";
 import { unitsQueryOptions } from "../products/queries";
+import { formatAmount } from "../products/format-unit";
 import { useSession } from "../auth/use-session";
 import { householdToday, addDays } from "../../lib/dates";
 import styles from "./grocery-builder.module.css";
@@ -201,15 +202,11 @@ export function GroceryBuilder({
                       <dl>
                         <div>
                           <dt>Recipe needs</dt>
-                          <dd>
-                            {row.required ?? "Amount to check"} {row.unit_code}
-                          </dd>
+                          <dd>{formatAmount(row.required, row.unit_code)}</dd>
                         </div>
                         <div>
                           <dt>Comparable at home</dt>
-                          <dd>
-                            {row.inventory} {row.unit_code}
-                          </dd>
+                          <dd>{formatAmount(row.inventory, row.unit_code)}</dd>
                         </div>
                         <div>
                           <dt>Recorded stock</dt>
@@ -217,7 +214,7 @@ export function GroceryBuilder({
                             {row.recorded_stock
                               .map(
                                 (item) =>
-                                  `${item.quantity} ${item.unit_code} (${item.expiration_date ?? "undated"})`,
+                                  `${formatAmount(item.quantity, item.unit_code)} (${item.expiration_date ?? "undated"})`,
                               )
                               .join(" + ") || "Not recorded"}
                           </dd>
@@ -225,10 +222,11 @@ export function GroceryBuilder({
                         <div>
                           <dt>Already on Grocery</dt>
                           <dd>
-                            {row.on_list} {row.unit_code}
+                            {formatAmount(row.on_list, row.unit_code)}
                             {row.incompatible_shopping
                               .map(
-                                (item) => ` + ${item.quantity} ${item.unit_code} (not comparable)`,
+                                (item) =>
+                                  ` + ${formatAmount(item.quantity, item.unit_code)} (not comparable)`,
                               )
                               .join("")}
                           </dd>
@@ -256,8 +254,8 @@ export function GroceryBuilder({
                                 decide({ row_key: row.row_key, action: "buy_required" })
                               }
                             />{" "}
-                            Buy the recipe amount less comparable coverage: {row.to_add}{" "}
-                            {row.unit_code}
+                            Buy the recipe amount less comparable coverage:{" "}
+                            {formatAmount(row.to_add, row.unit_code)}
                           </label>
                           <label>
                             <input
@@ -317,7 +315,7 @@ export function GroceryBuilder({
                         <p>
                           <strong>
                             {row.to_add > 0
-                              ? `Add ${row.to_add} ${row.unit_code}`
+                              ? `Add ${formatAmount(row.to_add, row.unit_code)}`
                               : "Covered by comparable stock and Grocery"}
                           </strong>
                         </p>

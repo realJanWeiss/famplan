@@ -11,6 +11,7 @@ import { OptionField } from "../../components/ui/option-field";
 import { addDays, formatDay, householdToday } from "../../lib/dates";
 import { useSession } from "../auth/use-session";
 import { convertQuantity, roundQuantity } from "../products/quantity";
+import { displayUnit, formatAmount } from "../products/format-unit";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import { addProduct } from "../products/server";
 import { inventoryQueryOptions } from "./queries";
@@ -428,7 +429,7 @@ function InventoryWorkspace({
         title={selected?.product_name ?? "Change amount"}
         description={
           selected
-            ? `Amount remaining · currently ${selected.quantity_value} ${selected.unit_symbol}`
+            ? `Amount remaining · currently ${formatAmount(selected.quantity_value, selected.unit_symbol)}`
             : undefined
         }
         footer={
@@ -799,7 +800,7 @@ function InventoryGroup({
                 onClick={() => onAmount(item)}
               >
                 <strong>{item.quantity_value}</strong>
-                <span>{item.unit_symbol}</span>
+                <span>{displayUnit(item.quantity_value, item.unit_symbol)}</span>
               </button>
             ) : (
               <Button

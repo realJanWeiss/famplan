@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { inventoryQueryOptions } from "../inventory/queries";
 import { ingredientAvailability, roundQuantity } from "../products/quantity";
+import { formatAmount } from "../products/format-unit";
 import { householdToday } from "../../lib/dates";
 import { PlanMealSheet } from "../meal-plan/plan-meal-sheet";
 import { GroceryBuilder } from "../shopping/grocery-builder";
@@ -518,7 +519,7 @@ function RecipeCard({ recipe, memberID, onEdit, onDelete }: RecipeCardProps) {
                       <span className={styles.quantity}>
                         {ingredient.quantity_value === null
                           ? "amount unspecified"
-                          : `${ingredient.quantity_value} ${ingredient.unit_code ?? ""}`.trim()}
+                          : formatAmount(ingredient.quantity_value, ingredient.unit_code)}
                         {ingredient.optional && " · optional"}
                         {ingredient.note && ` · ${ingredient.note}`}
                       </span>
@@ -777,8 +778,7 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
               <ul>
                 {scaled.ingredients.map((item) => (
                   <li key={item.id}>
-                    {item.product_name} · {item.quantity_value ?? "amount to check"}{" "}
-                    {item.unit_code}
+                    {item.product_name} · {formatAmount(item.quantity_value, item.unit_code)}
                     {item.optional ? " · optional" : ""}
                     {item.note ? ` · ${item.note}` : ""}
                   </li>
@@ -881,8 +881,7 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
                         <li key={ingredient.id}>
                           <strong>{ingredient.product_name}</strong>
                           <p>
-                            Need {ingredient.quantity_value ?? "an amount to check"}{" "}
-                            {ingredient.unit_code}
+                            Need {formatAmount(ingredient.quantity_value, ingredient.unit_code)}
                           </p>
                           {ingredient.note && <p>{ingredient.note}</p>}
                         </li>
@@ -902,19 +901,19 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
                             : "Need more"}
                       </span>
                       <p>
-                        Need {row.required ?? "an amount to check"} {row.unitCode} ·{" "}
+                        Need {formatAmount(row.required, row.unitCode)} ·{" "}
                         {row.stock.length
-                          ? `at home ${row.stock.map((item) => `${item.quantity} ${item.unitCode} (${item.expirationDate ? `expires ${item.expirationDate}` : "undated"})`).join(" + ")}`
+                          ? `at home ${row.stock.map((item) => `${formatAmount(item.quantity, item.unitCode)} (${item.expirationDate ? `expires ${item.expirationDate}` : "undated"})`).join(" + ")}`
                           : "Not recorded · amount to check"}
                         {row.shortfall !== null && row.shortfall > 0
-                          ? ` · need ${row.shortfall} ${row.unitCode} more`
+                          ? ` · need ${formatAmount(row.shortfall, row.unitCode)} more`
                           : ""}
                       </p>
                       {row.excluded.length > 0 && (
                         <p>
                           Expired before this meal:{" "}
                           {row.excluded
-                            .map((item) => `${item.quantity} ${item.unitCode}`)
+                            .map((item) => formatAmount(item.quantity, item.unitCode))
                             .join(" + ")}
                           ; excluded.
                         </p>
