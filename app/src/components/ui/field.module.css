@@ -1,5 +1,6 @@
 .field {
   display: grid;
+  min-width: 0;
   gap: 0.35rem;
   color: var(--color-text-secondary);
   font-size: 0.78rem;
@@ -12,6 +13,7 @@
 
 .control {
   width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0.62rem 0.75rem;
   border: 1px solid var(--color-border-control);
