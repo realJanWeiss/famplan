@@ -7,9 +7,7 @@ export const Route = createFileRoute("/app/shopping")({
     return (
       <>
         <PageHeader
-          eyebrow="Shop as a team"
           title="Shop"
-          description="A shared list for your next shop."
         />
         <ShoppingPanel />
       </>

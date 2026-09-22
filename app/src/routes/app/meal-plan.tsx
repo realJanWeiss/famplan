@@ -13,9 +13,7 @@ export const Route = createFileRoute("/app/meal-plan")({
     return (
       <>
         <PageHeader
-          eyebrow="Plan the week"
           title="Meals"
-          description="Give each day a little shape with breakfast, lunch, and dinner in one shared view."
         />
         <MealsNavigation />
         <MealPlanPanel

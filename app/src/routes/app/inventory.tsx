@@ -10,9 +10,7 @@ export const Route = createFileRoute("/app/inventory")({
     return (
       <>
         <PageHeader
-          eyebrow="What is at home"
           title="At home"
-          description="See what is here. Use what needs using."
         />
         <InventoryPanel initialItemID={search.item} />
       </>

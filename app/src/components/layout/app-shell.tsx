@@ -91,7 +91,6 @@ export function AppShell({
       <div className={styles.main}>
         <header className={styles.topbar}>
           <Brand className={styles.mobileBrand} />
-          <span className={styles.desktopHousehold}>{household.name}</span>
           <Button
             className={styles.householdButton}
             variant="secondary"
@@ -180,7 +179,7 @@ export function PageHeader({
   description,
   action,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -188,7 +187,7 @@ export function PageHeader({
   return (
     <header className={styles.pageHeader}>
       <div className={styles.pageHeaderCopy}>
-        <p className={styles.pageEyebrow}>{eyebrow}</p>
+        {eyebrow && <p className={styles.pageEyebrow}>{eyebrow}</p>}
         <h1 className={styles.pageTitle}>{title}</h1>
         {description && <p className={styles.pageDescription}>{description}</p>}
       </div>

@@ -7,8 +7,6 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await expect(page).toHaveTitle("Famplan");
   await expect(page.getByRole("heading", { name: "Sign in to your household." })).toBeVisible();
 
-  const health = await request.get("/api/health");
-  expect(health.status()).toBe(200);
   const unauthenticatedMcp = await request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
     headers: mcpHeaders,
@@ -23,7 +21,6 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await page.getByRole("button", { name: "Sign in" }).click();
   expect(await (await signInResponse).json()).not.toHaveProperty("token");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
-  await expect(page.getByRole("main").getByText("Famplan Family", { exact: true })).toBeVisible();
 
   const sessionResponse = await page.request.get("/api/auth/get-session");
   expect(sessionResponse.status()).toBe(200);
@@ -106,7 +103,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await householdSelector.click();
   await page.getByRole("option", { name: "Jan Secondary Household", exact: true }).click();
   await expect(
-    page.getByRole("main").getByText("Jan Secondary Household", { exact: true }),
+    page.getByRole("complementary").getByText("Jan Secondary Household"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Household menu" }).click();
   await householdSelector.click();

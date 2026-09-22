@@ -7,7 +7,6 @@ export const Route = createFileRoute("/app/products")({
     return (
       <>
         <PageHeader
-          eyebrow="Household pantry"
           title="Products"
           description="Keep a shared catalogue of the products that power recipes, inventory, and shopping."
         />

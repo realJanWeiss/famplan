@@ -63,7 +63,6 @@ function TodayRoute() {
   return (
     <>
       <PageHeader
-        eyebrow={household?.name ?? "Your household"}
         title="Today"
         description={`${formatDay(today)} · Hello, ${session.user?.display_name.split(" ")[0] ?? "there"}.`}
       />

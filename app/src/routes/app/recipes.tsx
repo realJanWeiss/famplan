@@ -15,9 +15,7 @@ export const Route = createFileRoute("/app/recipes")({
     return (
       <>
         <PageHeader
-          eyebrow="Cook together"
           title="Meals"
-          description="Find something good. Make room for it in your week."
         />
         <MealsNavigation />
         <RecipesPanel

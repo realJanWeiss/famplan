@@ -13,9 +13,7 @@ export const Route = createFileRoute("/app/todos")({
     return (
       <>
         <PageHeader
-          eyebrow="Keep life moving"
           title="Tasks"
-          description="A little less to remember, together."
         />
         <TodosPanel
           key={search.task ?? String(search.create)}
