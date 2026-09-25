@@ -213,22 +213,43 @@
   }
 }
 .browseToolbar {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) auto minmax(11rem, 14rem);
+  align-items: center;
+  gap: 0.75rem;
 }
-.browseToolbar label:first-child {
-  flex: 1;
-  min-width: 12rem;
-}
-.browseToolbar label,
 .coreFields label {
   display: grid;
   gap: 0.4rem;
 }
-.browseToolbar input,
-.browseToolbar select,
+.browseSearch {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: 0.8rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+}
+.browseSearch:focus-within {
+  outline: 2px solid var(--color-success);
+  outline-offset: 2px;
+}
+.browseSearch input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--color-text-body);
+  background: var(--color-transparent);
+  font: inherit;
+}
+.browseFilter {
+  display: grid;
+}
+.browseFilter select,
 .coreFields input {
   width: 100%;
   min-height: 44px;
@@ -238,10 +259,21 @@
   background: var(--color-surface-input);
   font: inherit;
 }
-.browseToolbar a {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
+.newRecipeButton {
+  text-decoration: none;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .browseToolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .recipeGrid {
   display: grid;

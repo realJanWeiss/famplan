@@ -204,25 +204,20 @@
 }
 
 .viewNav {
-  display: flex;
-  gap: 0.4rem;
   margin: -0.3rem 0 1.5rem;
 }
 
-.viewNav a {
+.viewNav [role="tab"] {
   display: grid;
+  flex: 0 1 9rem;
   place-items: center;
-  min-height: 2.8rem;
-  padding: 0.5rem 1.2rem;
-  border-radius: 2rem;
   text-decoration: none;
-  color: var(--color-text-muted);
-  font-weight: 650;
 }
 
-.viewNav a[data-active] {
-  background: var(--color-accent);
-  color: var(--color-white);
+@media (max-width: 520px) {
+  .viewNav [role="tab"] {
+    flex: 1;
+  }
 }
 
 .loading {

@@ -8,7 +8,7 @@ import { formatAmount } from "../products/format-unit";
 import { householdToday } from "../../lib/dates";
 import { PlanMealSheet } from "../meal-plan/plan-meal-sheet";
 import { GroceryBuilder } from "../shopping/grocery-builder";
-import { Button } from "../../components/ui/button";
+import { Button, getButtonClassName } from "../../components/ui/button";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
@@ -981,25 +981,30 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
   return (
     <div className={styles.workspace}>
       <div className={styles.browseToolbar}>
-        <label>
-          Search recipes
+        <label className={styles.browseSearch}>
+          <span aria-hidden="true">⌕</span>
+          <span className={styles.visuallyHidden}>Search recipes</span>
           <input
             type="search"
-            placeholder="What would you like to cook?"
+            placeholder="Search recipes"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        <label>
-          Show
+        <Link
+          className={getButtonClassName("primary", styles.newRecipeButton)}
+          to="/app/recipes"
+          search={{ view: "new" }}
+        >
+          + New recipe
+        </Link>
+        <label className={styles.browseFilter}>
+          <span className={styles.visuallyHidden}>Show recipes</span>
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">All recipes</option>
             <option value="home">Ingredients at home</option>
           </select>
         </label>
-        <Link to="/app/recipes" search={{ view: "new" }}>
-          + New recipe
-        </Link>
       </div>
       {!items.length ? (
         <p>

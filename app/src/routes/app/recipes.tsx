@@ -17,13 +17,14 @@ export const Route = createFileRoute("/app/recipes")({
         <PageHeader
           title="Meals"
         />
-        <MealsNavigation />
-        <RecipesPanel
-          key={`${session.household?.id}:${search.recipe ?? "browse"}`}
-          memberID={session.membership?.id}
-          view={search.view}
-          recipeID={search.recipe}
-        />
+        <MealsNavigation value="recipes">
+          <RecipesPanel
+            key={`${session.household?.id}:${search.recipe ?? "browse"}`}
+            memberID={session.membership?.id}
+            view={search.view}
+            recipeID={search.recipe}
+          />
+        </MealsNavigation>
       </>
     );
   },

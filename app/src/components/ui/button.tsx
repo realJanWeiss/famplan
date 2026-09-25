@@ -13,7 +13,7 @@ const variantClassNames: Record<ButtonVariant, string | undefined> = {
   danger: styles.danger,
 };
 
-function getButtonClassName(variant: ButtonVariant, className: ButtonProps["className"]) {
+export function getButtonClassName(variant: ButtonVariant, className?: string) {
   const baseClassName = [styles.button, variantClassNames[variant]].filter(Boolean).join(" ");
   return [baseClassName, className].filter(Boolean).join(" ");
 }

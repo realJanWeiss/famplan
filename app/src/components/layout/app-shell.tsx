@@ -5,6 +5,7 @@ import { BottomSheet } from "../ui/bottom-sheet";
 import { Field } from "../ui/field";
 import { OptionField } from "../ui/option-field";
 import { Icon } from "../ui/icon";
+import { Tabs } from "../ui/tabs";
 import styles from "./app-shell.module.css";
 import type { Household, User } from "../../features/auth/types";
 import { useHydrated } from "../../lib/use-hydrated";
@@ -160,16 +161,25 @@ export function AppShell({
   );
 }
 
-export function MealsNavigation() {
+export function MealsNavigation({
+  value,
+  children,
+}: {
+  value: "recipes" | "week";
+  children: ReactNode;
+}) {
   return (
-    <nav className={styles.viewNav} aria-label="Meals views">
-      <Link to="/app/recipes" activeProps={{ "data-active": true }}>
-        Recipes
-      </Link>
-      <Link to="/app/meal-plan" activeProps={{ "data-active": true }}>
-        This week
-      </Link>
-    </nav>
+    <Tabs.Root value={value}>
+      <Tabs.List className={styles.viewNav} aria-label="Meals views">
+        <Tabs.Tab value="recipes" nativeButton={false} render={<Link to="/app/recipes" search={{}} />}>
+          Recipes
+        </Tabs.Tab>
+        <Tabs.Tab value="week" nativeButton={false} render={<Link to="/app/meal-plan" search={{}} />}>
+          This week
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value={value}>{children}</Tabs.Panel>
+    </Tabs.Root>
   );
 }
 

@@ -15,12 +15,13 @@ export const Route = createFileRoute("/app/meal-plan")({
         <PageHeader
           title="Meals"
         />
-        <MealsNavigation />
-        <MealPlanPanel
-          key={`${search.date ?? "current"}:${search.slot ?? "browse"}`}
-          initialDate={search.date}
-          initialSlot={search.slot}
-        />
+        <MealsNavigation value="week">
+          <MealPlanPanel
+            key={`${search.date ?? "current"}:${search.slot ?? "browse"}`}
+            initialDate={search.date}
+            initialSlot={search.slot}
+          />
+        </MealsNavigation>
       </>
     );
   },

@@ -32,6 +32,17 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
 
   await page.goto("/app/recipes");
   await expect(page.getByRole("heading", { name: "Meals", exact: true })).toBeVisible();
+  const recipesTab = page.getByRole("tab", { name: "Recipes" });
+  const weekTab = page.getByRole("tab", { name: "This week" });
+  await expect(recipesTab).toHaveAttribute("aria-selected", "true");
+  await weekTab.click();
+  await expect(page).toHaveURL(/\/app\/meal-plan$/);
+  await expect(page.getByRole("tab", { name: "This week" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("tab", { name: "Recipes" }).click();
+  await expect(page).toHaveURL(/\/app\/recipes$/);
   await expect(page.getByText("Family Tomato Pasta", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Family Tomato Pasta", exact: true }).click();
   await page.getByText("Recipe actions", { exact: true }).click();
