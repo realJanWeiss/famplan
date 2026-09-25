@@ -5,6 +5,7 @@ import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Icon } from "../../components/ui/icon";
 import { Button } from "../../components/ui/button";
+import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
@@ -331,9 +332,13 @@ function TodosWorkspace({
   );
 
   return (
-    <div className={styles.workspace}>
+    <div className={`${styles.workspace} ${createActionStyles.withAction}`}>
       <div className={styles.toolbar}>
+        <Button type="button" variant="secondary" onClick={() => setSchedulesOpen(true)}>
+          Recurring schedules · {recurrences.length}
+        </Button>
         <Button
+          className={createActionStyles.action}
           type="button"
           onClick={() => {
             resetEditor();
@@ -341,9 +346,6 @@ function TodosWorkspace({
           }}
         >
           <Icon name="plus" /> Add task
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setSchedulesOpen(true)}>
-          Recurring schedules · {recurrences.length}
         </Button>
       </div>
       {error instanceof Error && !editorOpen && <FormError>{error.message}</FormError>}

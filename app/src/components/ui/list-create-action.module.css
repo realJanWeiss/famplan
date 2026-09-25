@@ -1,0 +1,25 @@
+.row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .row {
+    display: contents;
+  }
+
+  .withAction {
+    padding-bottom: 4.5rem;
+  }
+
+  .action {
+    position: fixed;
+    z-index: 19;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    min-height: 3.25rem;
+    padding-inline: 1.25rem;
+    border-radius: 999px;
+    box-shadow: 0 0.4rem 1.2rem var(--color-shadow-nav);
+  }
+}

@@ -9,6 +9,7 @@ import { householdToday } from "../../lib/dates";
 import { PlanMealSheet } from "../meal-plan/plan-meal-sheet";
 import { GroceryBuilder } from "../shopping/grocery-builder";
 import { Button, getButtonClassName } from "../../components/ui/button";
+import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
@@ -979,7 +980,19 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
           availability(item).every((row) => row.state === "at_home"))),
   );
   return (
-    <div className={styles.workspace}>
+    <div className={`${styles.workspace} ${createActionStyles.withAction}`}>
+      <div className={createActionStyles.row}>
+        <Link
+          className={getButtonClassName(
+            "primary",
+            `${styles.newRecipeButton} ${createActionStyles.action}`,
+          )}
+          to="/app/recipes"
+          search={{ view: "new" }}
+        >
+          + New recipe
+        </Link>
+      </div>
       <div className={styles.browseToolbar}>
         <label className={styles.browseSearch}>
           <span aria-hidden="true">⌕</span>
@@ -991,13 +1004,6 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        <Link
-          className={getButtonClassName("primary", styles.newRecipeButton)}
-          to="/app/recipes"
-          search={{ view: "new" }}
-        >
-          + New recipe
-        </Link>
         <label className={styles.browseFilter}>
           <span className={styles.visuallyHidden}>Show recipes</span>
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>

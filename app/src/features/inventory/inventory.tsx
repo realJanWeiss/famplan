@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
+import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
 import { NumberField } from "../../components/ui/number-field";
@@ -332,24 +333,27 @@ function InventoryWorkspace({
   const saveError = readableError(saveMutation.error);
 
   return (
-    <section className={styles.workspace} aria-labelledby="inventory-list-heading">
+    <section
+      className={`${styles.workspace} ${createActionStyles.withAction}`}
+      aria-labelledby="inventory-list-heading"
+    >
       <h2 className={styles.visuallyHidden} id="inventory-list-heading">
         Inventory entries
       </h2>
-      <div className={styles.toolbar}>
-        <label className={styles.search}>
-          <span className={styles.visuallyHidden}>Search what is at home</span>
-          <span aria-hidden="true">⌕</span>
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder="Search what’s at home"
-          />
-        </label>
-        <Button type="button" onClick={openAdd}>
+      <div className={createActionStyles.row}>
+        <Button className={createActionStyles.action} type="button" onClick={openAdd}>
           + Add what you have
         </Button>
       </div>
+      <label className={styles.search}>
+        <span className={styles.visuallyHidden}>Search what is at home</span>
+        <span aria-hidden="true">⌕</span>
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          placeholder="Search what’s at home"
+        />
+      </label>
       <div className={styles.filters} aria-label="Inventory filters">
         <OptionField
           aria-label="Stock filter"
@@ -381,9 +385,6 @@ function InventoryWorkspace({
         <div className={styles.empty}>
           <strong>Your shelves are ready.</strong>
           <p>Add the first thing you have. You can create a missing product along the way.</p>
-          <Button type="button" onClick={openAdd}>
-            + Add your first item
-          </Button>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className={styles.empty}>

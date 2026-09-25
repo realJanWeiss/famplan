@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
+import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
 import { OptionField } from "../../components/ui/option-field";
@@ -124,7 +125,7 @@ export function ProductsPanel() {
   return (
     <Tabs.Root
       render={<section />}
-      className={styles.workspace}
+      className={`${styles.workspace} ${createActionStyles.withAction}`}
       aria-labelledby="product-list-heading"
       value={view}
       onValueChange={setView}
@@ -132,20 +133,20 @@ export function ProductsPanel() {
       <h2 className={styles.visuallyHidden} id="product-list-heading">
         Products
       </h2>
-      <div className={styles.toolbar}>
-        <label className={styles.search}>
-          <span aria-hidden="true">⌕</span>
-          <span className={styles.visuallyHidden}>Search products</span>
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder="Search products"
-          />
-        </label>
-        <Button type="button" onClick={openCreate}>
+      <div className={createActionStyles.row}>
+        <Button className={createActionStyles.action} type="button" onClick={openCreate}>
           + Add product
         </Button>
       </div>
+      <label className={styles.search}>
+        <span aria-hidden="true">⌕</span>
+        <span className={styles.visuallyHidden}>Search products</span>
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          placeholder="Search products"
+        />
+      </label>
       <Tabs.List className={styles.statusTabs} aria-label="Product status" activateOnFocus>
         <Tabs.Tab value="active">Active</Tabs.Tab>
         <Tabs.Tab value="archived">Archived</Tabs.Tab>
@@ -175,16 +176,10 @@ export function ProductsPanel() {
                       ? "No archived products."
                       : "No active products yet."}
                 </strong>
-                {needle ? (
+                {needle && (
                   <button type="button" className={styles.textButton} onClick={() => setSearch("")}>
                     Clear search
                   </button>
-                ) : (
-                  tab === "active" && (
-                    <Button type="button" onClick={openCreate}>
-                      Add the first product
-                    </Button>
-                  )
                 )}
               </div>
             ) : (

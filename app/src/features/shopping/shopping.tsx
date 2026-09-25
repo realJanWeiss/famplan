@@ -5,6 +5,7 @@ import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
+import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { useSession } from "../auth/use-session";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
@@ -224,36 +225,40 @@ export function ShoppingPanel() {
   }
   const feedback = error || offline.storageError;
   return (
-    <section className={styles.content} aria-label="Shopping">
+    <section className={`${styles.content} ${createActionStyles.withAction}`} aria-label="Shopping">
       <div className={styles.toolbar}>
         <div>
           <span className={styles.eyebrow}>Your shared list</span>
           <h2>{activeList?.name ?? "Shop"}</h2>
         </div>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setError("");
-            setListsOpen(true);
-          }}
-        >
-          Lists
-        </Button>
+        <div className={styles.headerActions}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setError("");
+              setListsOpen(true);
+            }}
+          >
+            Lists
+          </Button>
+          <Button
+            className={createActionStyles.action}
+            disabled={!canWrite || !activeList}
+            onClick={() => openItem()}
+          >
+            Add item
+          </Button>
+        </div>
       </div>
-      <div className={styles.toolbar}>
-        <label className={styles.search}>
-          <span className={styles.srOnly}>Search shopping items</span>
-          <input
-            type="search"
-            placeholder="Find on this list…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <Button disabled={!canWrite || !activeList} onClick={() => openItem()}>
-          Add item
-        </Button>
-      </div>
+      <label className={styles.search}>
+        <span className={styles.srOnly}>Search shopping items</span>
+        <input
+          type="search"
+          placeholder="Find on this list…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </label>
       <output className={styles.sync}>
         {!offline.online
           ? "Offline · saved list. Checks will sync when connected."
