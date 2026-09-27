@@ -16,14 +16,25 @@
   display: grid;
   gap: 0.4rem;
 }
+.manual input,
+.manual select {
+  width: 100%;
+  min-width: 0;
+}
+.reviewRow fieldset > label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 .form label:has(input[type="checkbox"]) {
   display: flex;
   align-items: center;
   min-height: 44px;
 }
-.form input:not([type="checkbox"]),
 .manual input,
-.manual select {
+.manual select,
+.form input:not([type="checkbox"]) {
   min-height: 44px;
   padding: 0.6rem;
   border: 1px solid var(--color-border-control);
@@ -67,21 +78,10 @@
   border-radius: 0.75rem;
   background: var(--color-surface-warm);
 }
-.reviewRow fieldset > label {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
 .manual {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
-}
-.manual input,
-.manual select {
-  width: 100%;
-  min-width: 0;
 }
 .actions {
   display: flex;

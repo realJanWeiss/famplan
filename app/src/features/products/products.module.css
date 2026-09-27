@@ -30,12 +30,6 @@
 .statusTabs > button {
   flex: 0 1 9rem;
 }
-.productRow:focus-visible,
-.textButton:focus-visible,
-.dangerLink:focus-visible {
-  outline: 2px solid var(--color-success);
-  outline-offset: 2px;
-}
 .status {
   margin: 0;
   padding: 0.65rem 0.8rem;
@@ -121,6 +115,12 @@
 .textButton {
   color: var(--color-success-text);
 }
+.productRow:focus-visible,
+.textButton:focus-visible,
+.dangerLink:focus-visible {
+  outline: 2px solid var(--color-success);
+  outline-offset: 2px;
+}
 .error {
   margin: 0;
   padding: 0.75rem;
@@ -145,7 +145,7 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 

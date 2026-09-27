@@ -196,6 +196,10 @@
   color: var(--color-white);
   text-decoration: none;
 }
+.shop span span {
+  font-size: 0.82rem;
+  color: var(--color-on-accent-muted);
+}
 .shop > span:nth-child(2) {
   display: grid;
   gap: 0.4rem;
@@ -203,10 +207,6 @@
 }
 .shop strong {
   font-size: 1rem;
-}
-.shop span span {
-  font-size: 0.82rem;
-  color: var(--color-on-accent-muted);
 }
 .shopIcon {
   padding: 0.75rem;

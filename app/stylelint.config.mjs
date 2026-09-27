@@ -1,4 +1,5 @@
 export default {
+  extends: "stylelint-config-recommended",
   files: ["src/**/*.css"],
   referenceFiles: ["src/styles.css"],
   rules: {

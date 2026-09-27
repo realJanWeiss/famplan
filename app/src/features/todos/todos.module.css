@@ -5,7 +5,7 @@
 
 .editorForm {
   display: grid;
-  grid-template-columns: minmax(14rem, 1.45fr) minmax(10rem, 1fr) minmax(9rem, 0.8fr);
+  grid-template-columns: 1fr 1fr;
   align-items: end;
   gap: 0.75rem;
 }
@@ -13,7 +13,7 @@
 .recurrenceFields {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(9rem, 1fr));
+  grid-template-columns: 1fr 1fr;
   align-items: end;
   gap: 0.75rem;
   padding: 1rem;
@@ -24,6 +24,7 @@
 
 .titleField {
   min-width: 0;
+  grid-column: 1 / -1;
 }
 
 .filters {
@@ -40,6 +41,8 @@
 .formActions {
   grid-column: 1 / -1;
   display: flex;
+  width: 100%;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 
@@ -117,7 +120,7 @@
 .row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 1rem;
   padding: 0.95rem 0;
   border-bottom: 1px solid var(--color-border-subtle);
@@ -256,24 +259,8 @@
 .toolbar button {
   gap: 0.5rem;
 }
-.editorForm {
-  grid-template-columns: 1fr 1fr;
-}
-.titleField {
-  grid-column: 1 / -1;
-}
-.recurrenceFields {
-  grid-template-columns: 1fr 1fr;
-}
-.formActions {
-  width: 100%;
-  justify-content: flex-end;
-}
 .formActions > button {
   flex: 1;
-}
-.row {
-  justify-content: flex-start;
 }
 button.rowCopy {
   flex: 1;

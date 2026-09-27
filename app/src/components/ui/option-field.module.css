@@ -14,12 +14,6 @@
   background: var(--color-surface-input);
 }
 
-.inputGroup:focus-within,
-.selectTrigger:focus-visible {
-  outline: 2px solid var(--color-success);
-  outline-offset: 2px;
-}
-
 .inputGroup[data-invalid],
 .selectTrigger[data-invalid] {
   border-color: var(--color-danger);
@@ -74,15 +68,10 @@
   text-align: left;
 }
 
-.selectTrigger[data-placeholder] .value {
-  color: var(--color-text-subtle);
-}
-
-.trigger[data-disabled],
-.selectTrigger[data-disabled],
-.input[data-disabled] {
-  cursor: not-allowed;
-  opacity: 0.65;
+.inputGroup:focus-within,
+.selectTrigger:focus-visible {
+  outline: 2px solid var(--color-success);
+  outline-offset: 2px;
 }
 
 .value {
@@ -91,6 +80,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 400;
+}
+
+.selectTrigger[data-placeholder] .value {
+  color: var(--color-text-subtle);
+}
+
+.trigger:disabled,
+.selectTrigger:disabled,
+.input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .icon {
