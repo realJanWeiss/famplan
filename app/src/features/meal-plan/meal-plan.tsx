@@ -29,7 +29,7 @@ export function MealPlanPanel({
   const [selectedItem, setItem] = useState<MealPlanItem | undefined>();
   const [selectedRecipe, setRecipe] = useState<Recipe | undefined>();
   const [search, setSearch] = useState("");
-  const meals = useQuery(mealPlanQueryOptions(householdID));
+  const meals = useQuery(mealPlanQueryOptions(householdID, day, addDays(day, 6)));
   const recipes = useQuery({
     queryKey: ["recipes", householdID],
     queryFn: () => getRecipes(),

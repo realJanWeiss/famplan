@@ -48,7 +48,6 @@ function PlanMealForm({
   const session = useSession();
   const householdID = session.household?.id;
   const cache = useQueryClient();
-  const meals = useQuery(mealPlanQueryOptions(householdID));
   const recipes = useQuery({
     queryKey: ["recipes", householdID],
     queryFn: () => getRecipes(),
@@ -91,7 +90,14 @@ function PlanMealForm({
       note: item?.note ?? "",
     },
     onSubmit: ({ value }) => {
-      if (save.isPending || !meals.isSuccess || !recipes.isSuccess || !value.recipeID) return;
+      if (
+        save.isPending ||
+        !meals.isSuccess ||
+        !recipes.isSuccess ||
+        !value.recipeID ||
+        value.date !== date
+      )
+        return;
       const occupied = meals.data.items.find(
         (meal) =>
           meal.planned_date === value.date && meal.meal_slot === value.slot && meal.id !== item?.id,
@@ -109,6 +115,7 @@ function PlanMealForm({
     },
   });
   const { date, slot, recipeID } = useSelector(form.store, (state) => state.values);
+  const meals = useQuery(mealPlanQueryOptions(householdID, date, date));
   const occupied = meals.data?.items.find(
     (meal) => meal.planned_date === date && meal.meal_slot === slot && meal.id !== item?.id,
   );

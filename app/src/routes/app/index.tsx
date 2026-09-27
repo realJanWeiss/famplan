@@ -6,12 +6,14 @@ import { Button } from "../../components/ui/button";
 import { Icon } from "../../components/ui/icon";
 import { useSession } from "../../features/auth/use-session";
 import { mealPlanQueryOptions } from "../../features/meal-plan/queries";
-import { inventoryQueryOptions } from "../../features/inventory/queries";
+import {
+  expiringStockQueryOptions,
+  dueTasksQueryOptions,
+  groceryCountQueryOptions,
+} from "../../features/dashboard/queries";
 import { formatAmount } from "../../features/products/format-unit";
-import { shoppingListsQueryOptions } from "../../features/shopping/queries";
-import { todosQueryOptions } from "../../features/todos/queries";
 import { setTodoStatus } from "../../features/todos/server";
-import { addDays, formatDay, householdToday } from "../../lib/dates";
+import { formatDay, householdToday } from "../../lib/dates";
 import styles from "./index.module.css";
 
 export const Route = createFileRoute("/app/")({ component: TodayRoute });
@@ -26,10 +28,10 @@ function TodayRoute() {
     return () => clearInterval(timer);
   }, []);
   const today = householdToday(household?.timezone ?? "UTC", now);
-  const meals = useQuery(mealPlanQueryOptions(household?.id));
-  const stock = useQuery(inventoryQueryOptions(household?.id));
-  const tasks = useQuery(todosQueryOptions(household?.id, "all", "open"));
-  const lists = useQuery(shoppingListsQueryOptions(household?.id));
+  const meals = useQuery(mealPlanQueryOptions(household?.id, today, today));
+  const stock = useQuery(expiringStockQueryOptions(household?.id, today));
+  const tasks = useQuery(dueTasksQueryOptions(household?.id, session.membership?.id, today));
+  const lists = useQuery(groceryCountQueryOptions(household?.id));
   const complete = useMutation({
     mutationFn: (todoID: number) => setTodoStatus({ data: { todoID, status: "completed" } }),
     onSuccess: async () => {
@@ -39,27 +41,10 @@ function TodayRoute() {
       ]);
     },
   });
-  const todayMeals = meals.data?.items.filter((meal) => meal.planned_date === today) ?? [];
-  const expiryCutoff = addDays(today, 3);
-  const expiringStock =
-    stock.data?.items
-      .filter(
-        (item) =>
-          item.quantity_value > 0 &&
-          item.expiration_date &&
-          item.expiration_date <= expiryCutoff,
-      )
-      .slice(0, 4) ?? [];
-  const dueTasks =
-    tasks.data?.todos
-      .filter(
-        (task) =>
-          (!task.assignee_member_id || task.assignee_member_id === session.membership?.id) &&
-          (!task.due_date || task.due_date <= today),
-      )
-      .slice(0, 5) ?? [];
-  const grocery = lists.data?.lists.find((list) => list.system_key === "grocery");
-  const left = grocery?.items.filter((item) => !item.checked_at).length ?? 0;
+  const todayMeals = meals.data?.items ?? [];
+  const expiringStock = stock.data?.items ?? [];
+  const dueTasks = tasks.data?.todos ?? [];
+  const left = lists.data?.remaining ?? 0;
 
   return (
     <>

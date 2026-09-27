@@ -139,16 +139,30 @@ function childStatements(ctx: AppContext, recipeID: number, input: RecipeInput) 
   ];
 }
 
-async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
-  const base = await ctx.db
-    .select()
-    .from(recipes)
-    .where(and(eq(recipes.householdId, ctx.identity.householdId), eq(recipes.id, recipeID)))
-    .limit(1);
-  const recipe = base[0];
-  if (!recipe) throw new AppError("NOT_FOUND", "recipe not found");
+function groupByRecipe<T extends { recipe_id: number }>(rows: T[]) {
+  const grouped = new Map<number, T[]>();
+  for (const row of rows) {
+    const items = grouped.get(row.recipe_id);
+    if (items) items.push(row);
+    else grouped.set(row.recipe_id, [row]);
+  }
+  return grouped;
+}
 
-  const [ingredients, steps, reviews] = await Promise.all([
+async function loadRecipes(ctx: AppContext, recipeID?: number): Promise<Recipe[]> {
+  const scope = and(
+    eq(recipes.householdId, ctx.identity.householdId),
+    recipeID === undefined ? undefined : eq(recipes.id, recipeID),
+  );
+  // A scoped subquery avoids one bind parameter per recipe (and D1's parameter limit).
+  const visibleRecipeIDs = ctx.db.select({ id: recipes.id }).from(recipes).where(scope);
+  // Read all four collections in one consistent snapshot, independent of recipe count.
+  const [base, ingredients, steps, reviews] = await ctx.db.batch([
+    ctx.db
+      .select()
+      .from(recipes)
+      .where(scope)
+      .orderBy(sql`lower(${recipes.name})`, asc(recipes.id)),
     ctx.db
       .select({
         id: recipeIngredients.id,
@@ -163,12 +177,12 @@ async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
       })
       .from(recipeIngredients)
       .innerJoin(products, eq(products.id, recipeIngredients.productId))
-      .where(eq(recipeIngredients.recipeId, recipeID))
+      .where(inArray(recipeIngredients.recipeId, visibleRecipeIDs))
       .orderBy(asc(recipeIngredients.position), asc(recipeIngredients.id)),
     ctx.db
       .select()
       .from(recipeSteps)
-      .where(eq(recipeSteps.recipeId, recipeID))
+      .where(inArray(recipeSteps.recipeId, visibleRecipeIDs))
       .orderBy(asc(recipeSteps.position), asc(recipeSteps.id)),
     ctx.db
       .select({
@@ -184,18 +198,12 @@ async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
       .from(recipeReviews)
       .innerJoin(householdMembers, eq(householdMembers.id, recipeReviews.memberId))
       .innerJoin(user, eq(user.id, householdMembers.userId))
-      .where(eq(recipeReviews.recipeId, recipeID))
+      .where(inArray(recipeReviews.recipeId, visibleRecipeIDs))
       .orderBy(asc(recipeReviews.id)),
   ]);
 
-  return {
-    id: recipe.id,
-    household_id: recipe.householdId,
-    name: recipe.name,
-    description: recipe.description,
-    servings: recipe.servings,
-    created_by_member_id: recipe.createdByMemberId,
-    ingredients: ingredients.map((ingredient) => ({
+  const ingredientsByRecipe = groupByRecipe(
+    ingredients.map((ingredient) => ({
       id: ingredient.id,
       recipe_id: ingredient.recipeId,
       product_id: ingredient.productId,
@@ -206,13 +214,17 @@ async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
       optional: ingredient.optional,
       note: ingredient.note,
     })),
-    steps: steps.map((step) => ({
+  );
+  const stepsByRecipe = groupByRecipe(
+    steps.map((step) => ({
       id: step.id,
       recipe_id: step.recipeId,
       position: step.position,
       instruction: step.instruction,
     })),
-    reviews: reviews.map((review) => ({
+  );
+  const reviewsByRecipe = groupByRecipe(
+    reviews.map((review) => ({
       id: review.id,
       recipe_id: review.recipeId,
       member_id: review.memberId,
@@ -222,18 +234,30 @@ async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
       created_at: iso(review.createdAt)!,
       updated_at: iso(review.updatedAt)!,
     })),
+  );
+  return base.map((recipe) => ({
+    id: recipe.id,
+    household_id: recipe.householdId,
+    name: recipe.name,
+    description: recipe.description,
+    servings: recipe.servings,
+    created_by_member_id: recipe.createdByMemberId,
+    ingredients: ingredientsByRecipe.get(recipe.id) ?? [],
+    steps: stepsByRecipe.get(recipe.id) ?? [],
+    reviews: reviewsByRecipe.get(recipe.id) ?? [],
     created_at: iso(recipe.createdAt)!,
     updated_at: iso(recipe.updatedAt)!,
-  };
+  }));
+}
+
+async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
+  const [recipe] = await loadRecipes(ctx, recipeID);
+  if (!recipe) throw new AppError("NOT_FOUND", "recipe not found");
+  return recipe;
 }
 
 export async function listRecipes(ctx: AppContext) {
-  const rows = await ctx.db
-    .select({ id: recipes.id })
-    .from(recipes)
-    .where(eq(recipes.householdId, ctx.identity.householdId))
-    .orderBy(sql`lower(${recipes.name})`, asc(recipes.id));
-  return { recipes: await Promise.all(rows.map((row) => loadRecipe(ctx, row.id))) };
+  return { recipes: await loadRecipes(ctx) };
 }
 
 export async function getRecipe(ctx: AppContext, recipeID: number) {

@@ -1,74 +1,18 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
-import { drizzle } from "drizzle-orm/d1";
-import { schema } from "../../server/db/schema";
-import type { AppContext } from "../../server/context";
+import { describe, expect, it } from "vitest";
+import { createTestDatabase } from "../../test/database";
 import { applyGroceries, previewGroceries } from "./grocery-service";
 
-const databases: DatabaseSync[] = [];
-afterEach(() => databases.splice(0).forEach((db) => db.close()));
 function setup() {
-  const sqlite = new DatabaseSync(":memory:");
-  databases.push(sqlite);
-  sqlite.exec(
-    readFileSync(
-      new URL("../../../drizzle/migrations/0000_famplan_foundation.sql", import.meta.url),
-      "utf8",
-    ),
-  );
+  let beforeClaim: (() => void) | undefined;
+  const { sqlite, ctx } = createTestDatabase((sql) => {
+    if (sql.includes('insert into "grocery_operations"')) beforeClaim?.();
+  });
   sqlite.exec(`INSERT INTO households VALUES(1,'Home','UTC',0),(2,'Other','UTC',0);
     INSERT INTO user(id,name,email,username,created_at,updated_at) VALUES('u','User','u@local','u',0,0);
     INSERT INTO household_members(id,household_id,user_id,role) VALUES(1,1,'u','owner');
     INSERT INTO products(id,household_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0);
     INSERT INTO shopping_lists(id,household_id,name,created_at,updated_at) VALUES(1,1,'Weekend',0,0);
     INSERT INTO shopping_list_items(id,shopping_list_id,product_id,quantity_value,unit_code,checked_at,created_at,updated_at) VALUES(1,1,1,300,'g',1,0,0),(2,1,1,200,'g',NULL,0,0);`);
-  // A small D1 transport over real SQLite exercises production Drizzle SQL and atomic batches.
-  class Statement {
-    params: any[] = [];
-    constructor(readonly sql: string) {}
-    bind(...params: any[]) {
-      this.params = params;
-      return this;
-    }
-    async all() {
-      return { results: sqlite.prepare(this.sql).all(...this.params) };
-    }
-    async raw() {
-      const statement = sqlite.prepare(this.sql);
-      statement.setReturnArrays(true);
-      return statement.all(...this.params);
-    }
-    async run() {
-      return sqlite.prepare(this.sql).run(...this.params);
-    }
-  }
-  let pendingBatch: Promise<unknown> = Promise.resolve();
-  let beforeClaim: (() => void) | undefined;
-  const binding = {
-    prepare: (sql: string) => new Statement(sql),
-    batch: (statements: Statement[]) => {
-      const result = pendingBatch.then(async () => {
-        if (statements[0]?.sql.includes('insert into "grocery_operations"')) beforeClaim?.();
-        sqlite.exec("BEGIN");
-        try {
-          const rows = [];
-          for (const statement of statements) rows.push(await statement.all());
-          sqlite.exec("COMMIT");
-          return rows;
-        } catch (e) {
-          sqlite.exec("ROLLBACK");
-          throw e;
-        }
-      });
-      pendingBatch = result.catch(() => {});
-      return result;
-    },
-  };
-  const ctx = {
-    db: drizzle(binding as unknown as D1Database, { schema }),
-    identity: { householdId: 1, userId: "u", memberId: 1 },
-  } as unknown as AppContext;
   sqlite.exec(`DELETE FROM shopping_list_items; DELETE FROM shopping_lists;
     INSERT INTO recipes(id,household_id,name,servings,created_at,updated_at) VALUES(1,1,'Banana bread',4,0,0);
     INSERT INTO recipe_ingredients(id,recipe_id,product_id,position,quantity_value,unit_code,optional) VALUES(1,1,1,1,300,'g',0);

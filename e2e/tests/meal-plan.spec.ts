@@ -162,3 +162,82 @@ test("recipe picker filters by name and supports keyboard selection", async ({ p
   toolData(await callTool(page.request, "delete_recipe", { recipe_id: soup.id }));
   toolData(await callTool(page.request, "delete_recipe", { recipe_id: pasta.id }));
 });
+
+test("week queries and date changes preserve replacement checks outside the visible week", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Username").fill("jan");
+  await page.getByLabel("Password").fill("jan-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  const source = toolData<{ id: number }>(
+    await callTool(page.request, "create_recipe", {
+      name: "Range source meal",
+      servings: 2,
+      ingredients: [],
+      steps: [],
+    }),
+  );
+  const target = toolData<{ id: number }>(
+    await callTool(page.request, "create_recipe", {
+      name: "Range occupied meal",
+      servings: 2,
+      ingredients: [],
+      steps: [],
+    }),
+  );
+  try {
+    toolData(
+      await callTool(page.request, "create_meal_plan_item", {
+        planned_date: "2027-01-04",
+        meal_slot: "lunch",
+        recipe_id: source.id,
+        servings: 2,
+      }),
+    );
+    toolData(
+      await callTool(page.request, "create_meal_plan_item", {
+        planned_date: "2027-01-18",
+        meal_slot: "lunch",
+        recipe_id: target.id,
+        servings: 2,
+      }),
+    );
+    await page.goto("/app/meal-plan?date=2027-01-04");
+    const sourceSlot = page.getByRole("button", { name: /Lunch Range source meal/ });
+    const occupiedSlot = page.getByRole("button", { name: /Lunch Range occupied meal/ });
+    await expect(sourceSlot).toBeVisible();
+    await expect(occupiedSlot).toHaveCount(0);
+    await page.getByRole("button", { name: "Next week" }).click();
+    await expect(sourceSlot).toHaveCount(0);
+    await page.getByRole("button", { name: "Next week" }).click();
+    await expect(occupiedSlot).toBeVisible();
+    await page.getByRole("button", { name: "Previous week" }).click();
+    await page.getByRole("button", { name: "Previous week" }).click();
+    await sourceSlot.click();
+    await page.getByLabel("Planned date").fill("");
+    await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await page.getByLabel("Planned date").fill("2027-01-18");
+    await expect(
+      page.getByText("already fills lunch on 2027-01-18", { exact: false }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Replace Range occupied meal", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(sourceSlot).toHaveCount(0);
+    await page.getByRole("button", { name: "Next week" }).click();
+    await page.getByRole("button", { name: "Next week" }).click();
+    await expect(sourceSlot).toBeVisible();
+    await expect(occupiedSlot).toHaveCount(0);
+    const result = toolData<{ items: Array<{ recipe_id: number }> }>(
+      await callTool(page.request, "list_meal_plan", {
+        from_date: "2027-01-18",
+        to_date: "2027-01-18",
+      }),
+    );
+    expect(result.items.map((item) => item.recipe_id)).toEqual([source.id]);
+  } finally {
+    toolData(await callTool(page.request, "delete_recipe", { recipe_id: source.id }));
+    toolData(await callTool(page.request, "delete_recipe", { recipe_id: target.id }));
+  }
+});

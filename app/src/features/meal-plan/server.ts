@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getAppContext } from "../../server/context";
-import { mealPlanInputSchema } from "./schema";
+import { mealPlanInputSchema, mealPlanRangeSchema } from "./schema";
 import {
   createMealPlanItem,
   deleteMealPlanItem,
@@ -11,9 +11,9 @@ import {
 } from "./service";
 
 const mealPlanItemID = z.object({ mealPlanItemID: z.number().int().positive() });
-export const getMealPlan = createServerFn({ method: "GET" }).handler(async () => {
-  return listMealPlan(await getAppContext());
-});
+export const getMealPlan = createServerFn({ method: "GET" })
+  .validator(mealPlanRangeSchema)
+  .handler(async ({ data }) => listMealPlan(await getAppContext(), data));
 
 export const getMealPlanItemByID = createServerFn({ method: "GET" })
   .validator(mealPlanItemID)
