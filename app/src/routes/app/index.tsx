@@ -40,13 +40,14 @@ function TodayRoute() {
     },
   });
   const todayMeals = meals.data?.items.filter((meal) => meal.planned_date === today) ?? [];
+  const expiryCutoff = addDays(today, 3);
   const expiringStock =
     stock.data?.items
       .filter(
         (item) =>
           item.quantity_value > 0 &&
           item.expiration_date &&
-          item.expiration_date <= addDays(today, 3),
+          item.expiration_date <= expiryCutoff,
       )
       .slice(0, 4) ?? [];
   const dueTasks =

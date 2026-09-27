@@ -22,6 +22,23 @@ const stock = (
 const check = (needs: IngredientRequirement[], items: StockQuantity[]) =>
   ingredientAvailability(needs, items, units, "2026-09-20");
 describe("dimension-aware ingredient availability", () => {
+  it("keeps interleaved products and batches isolated in their original order", () => {
+    const first = stock(100, "g");
+    const second = stock(0.2, "kg");
+    const expired = stock(50, "g", "2026-09-19");
+    const otherProduct = { ...stock(10, "pcs"), productId: 2 };
+    const rows = check(
+      [need(), { ...need(2, "pcs"), productId: 2, productName: "Eggs" }],
+      [first, otherProduct, expired, stock(-10, "g"), second],
+    );
+    expect(rows[0]).toMatchObject({
+      comparable: 300,
+      state: "at_home",
+      stock: [first, second],
+      excluded: [expired],
+    });
+    expect(rows[1]).toMatchObject({ comparable: 10, stock: [otherProduct], excluded: [] });
+  });
   it("never converts pieces to weight and exposes uncertainty alongside comparable stock", () => {
     expect(convertQuantity(3, "pcs", "g", units)).toBeNull();
     expect(check([need()], [stock(3, "pcs"), stock(100, "g")])[0]).toMatchObject({

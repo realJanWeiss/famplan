@@ -675,6 +675,21 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
     },
   });
   const ready = inventory.isSuccess && units.isSuccess && products.isSuccess;
+  const archivedProductIDs = new Set(
+    (products.data?.products ?? [])
+      .filter((product) => product.archived_at)
+      .map((product) => product.id),
+  );
+  const stockQuantities = (inventory.data?.items ?? []).map((stockItem) => ({
+    productId: stockItem.product_id,
+    quantity: stockItem.quantity_value,
+    unitCode: stockItem.unit_code,
+    expirationDate: stockItem.expiration_date,
+  }));
+  const quantityUnits = (units.data?.units ?? []).map((unit) => ({
+    ...unit,
+    baseMultiplier: unit.base_multiplier,
+  }));
   function availability(item: Recipe, amount = item.servings) {
     return ingredientAvailability(
       item.ingredients.map((ingredient) => ({
@@ -686,28 +701,31 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
             : (ingredient.quantity_value * amount) / item.servings,
         unitCode: ingredient.unit_code,
         optional: ingredient.optional,
-        archived: Boolean(
-          products.data?.products.find((product) => product.id === ingredient.product_id)
-            ?.archived_at,
-        ),
+        archived: archivedProductIDs.has(ingredient.product_id),
       })),
-      (inventory.data?.items ?? []).map((stockItem) => ({
-        productId: stockItem.product_id,
-        quantity: stockItem.quantity_value,
-        unitCode: stockItem.unit_code,
-        expirationDate: stockItem.expiration_date,
-      })),
-      (units.data?.units ?? []).map((unit) => ({ ...unit, baseMultiplier: unit.base_multiplier })),
+      stockQuantities,
+      quantityUnits,
       mealDate,
       includeOptional,
     );
+  }
+  // Share the default-serving calculation between the filter and card summary.
+  // This cache lasts one render, so stock, dates and optional ingredients stay current.
+  const cardAvailability = new Map<number, ReturnType<typeof ingredientAvailability>>();
+  function availabilityForCard(item: Recipe) {
+    let rows = cardAvailability.get(item.id);
+    if (!rows) {
+      rows = availability(item);
+      cardAvailability.set(item.id, rows);
+    }
+    return rows;
   }
   function summary(item: Recipe) {
     if (!ready)
       return inventory.isError || units.isError || products.isError
         ? "Availability unavailable"
         : "Checking ingredients…";
-    const rows = availability(item);
+    const rows = availabilityForCard(item);
     const missing = rows.filter((row) => row.state === "need_more").length;
     const uncertain = rows.filter((row) => row.state === "possibly_at_home").length;
     const status = [
@@ -976,8 +994,8 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
       item.name.toLowerCase().includes(search.toLowerCase()) &&
       (filter !== "home" ||
         (ready &&
-          availability(item).length > 0 &&
-          availability(item).every((row) => row.state === "at_home"))),
+          availabilityForCard(item).length > 0 &&
+          availabilityForCard(item).every((row) => row.state === "at_home"))),
   );
   return (
     <div className={`${styles.workspace} ${createActionStyles.withAction}`}>

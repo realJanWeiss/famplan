@@ -27,6 +27,9 @@ export async function getRecipeAvailability(
     listProducts(ctx, true),
   ]);
   const servings = input.servings ?? recipe.servings;
+  const archivedProductIDs = new Set(
+    products.products.filter((product) => product.archived_at).map((product) => product.id),
+  );
   const rows = ingredientAvailability(
     recipe.ingredients.map((ingredient) => ({
       productId: ingredient.product_id,
@@ -37,9 +40,7 @@ export async function getRecipeAvailability(
           : (ingredient.quantity_value * servings) / recipe.servings,
       unitCode: ingredient.unit_code,
       optional: ingredient.optional,
-      archived: Boolean(
-        products.products.find((product) => product.id === ingredient.product_id)?.archived_at,
-      ),
+      archived: archivedProductIDs.has(ingredient.product_id),
     })),
     inventory.items.map((item) => ({
       productId: item.product_id,

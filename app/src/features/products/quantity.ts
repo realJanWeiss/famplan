@@ -48,6 +48,13 @@ export function ingredientAvailability(
   date: string,
   includeOptional = false,
 ): IngredientAvailability[] {
+  const stockByProduct = new Map<number, StockQuantity[]>();
+  for (const item of stock) {
+    if (item.quantity <= 0) continue;
+    const items = stockByProduct.get(item.productId);
+    if (items) items.push(item);
+    else stockByProduct.set(item.productId, [item]);
+  }
   const groups = new Map<string, IngredientAvailability>();
   for (const item of requirements) {
     if (item.optional && !includeOptional) continue;
@@ -82,9 +89,7 @@ export function ingredientAvailability(
     }
   }
   for (const row of groups.values()) {
-    for (const item of stock.filter(
-      (candidate) => candidate.productId === row.productId && candidate.quantity > 0,
-    )) {
+    for (const item of stockByProduct.get(row.productId) ?? []) {
       if (item.expirationDate && item.expirationDate < date) {
         row.excluded.push(item);
         continue;
