@@ -1,3 +1,4 @@
+import { todayLoader } from "../../features/page-loaders";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,10 @@ import { setTodoStatus } from "../../features/todos/server";
 import { formatDay, householdToday } from "../../lib/dates";
 import styles from "./index.module.css";
 
-export const Route = createFileRoute("/app/")({ component: TodayRoute });
+export const Route = createFileRoute("/app/")({
+  loader: ({ context }) => todayLoader(context),
+  component: TodayRoute,
+});
 
 function TodayRoute() {
   const session = useSession();

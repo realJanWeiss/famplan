@@ -32,7 +32,7 @@ test("inventory shares MCP and browser behavior", async ({ page }) => {
   });
 
   await page.goto("/app/inventory");
-  await expect(page.getByRole("heading", { name: "At home", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "At home", level: 1, exact: true })).toBeVisible();
   await expect(page.getByText("Inventory acceptance rice", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Change Inventory acceptance rice amount" }).click();
   await page.getByLabel("Amount remaining").fill("3.5");

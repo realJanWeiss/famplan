@@ -1,3 +1,4 @@
+import { recipesQueryOptions } from "../recipes/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
@@ -21,7 +22,6 @@ import { useSession } from "../auth/use-session";
 import {
   addRecipe,
   editRecipe,
-  getRecipes,
   removeRecipe,
   removeRecipeReview,
   saveRecipeReview,
@@ -644,11 +644,7 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
   const queryClient = useQueryClient();
   const session = useSession();
   const householdID = session.household?.id;
-  const recipesQuery = useQuery({
-    queryKey: ["recipes", householdID],
-    queryFn: () => getRecipes(),
-    enabled: householdID !== undefined,
-  });
+  const recipesQuery = useQuery(recipesQueryOptions(householdID));
   const inventory = useQuery(inventoryQueryOptions(householdID));
   const units = useQuery(unitsQueryOptions);
   const products = useQuery(productsQueryOptions(true, householdID));
@@ -734,9 +730,7 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
     ]
       .filter(Boolean)
       .join(" · ");
-    return !rows.length
-      ? "No required ingredients recorded"
-      : status || "Ingredients at home";
+    return !rows.length ? "No required ingredients recorded" : status || "Ingredients at home";
   }
   if (recipesQuery.isPending) return <p>Loading recipes…</p>;
   if (recipesQuery.isError)

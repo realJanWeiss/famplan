@@ -1,10 +1,10 @@
+import { recipesQueryOptions } from "../recipes/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { FormError } from "../../components/ui/text";
 import { useSession } from "../auth/use-session";
-import { getRecipes } from "../recipes/server";
 import { mealPlanQueryOptions } from "./queries";
 import type { MealPlanItem } from "./service";
 import type { Recipe } from "../recipes/service";
@@ -30,11 +30,7 @@ export function MealPlanPanel({
   const [selectedRecipe, setRecipe] = useState<Recipe | undefined>();
   const [search, setSearch] = useState("");
   const meals = useQuery(mealPlanQueryOptions(householdID, day, addDays(day, 6)));
-  const recipes = useQuery({
-    queryKey: ["recipes", householdID],
-    queryFn: () => getRecipes(),
-    enabled: householdID !== undefined,
-  });
+  const recipes = useQuery(recipesQueryOptions(householdID));
   const week = Array.from({ length: 7 }, (_, index) => addDays(day, index));
   function openSlot(date: string, slot: string, item?: MealPlanItem) {
     setSelectedDay(date);

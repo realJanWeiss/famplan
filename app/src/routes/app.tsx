@@ -12,6 +12,7 @@ export const Route = createFileRoute("/app")({
     if (!me) {
       throw redirect({ to: "/" });
     }
+    return { me };
   },
   component: function AppLayout() {
     const session = useSession();

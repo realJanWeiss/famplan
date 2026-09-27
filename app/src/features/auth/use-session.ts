@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { authClient } from "./client";
 import { clearShoppingOfflineData } from "../shopping/offline";
@@ -20,6 +21,7 @@ function setHouseholdCookie(householdId: number | null) {
 
 export function useSession() {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [loginError, setLoginError] = useState(false);
   const me = useQuery(meQueryOptions);
   const loginMutation = useMutation({
@@ -64,6 +66,7 @@ export function useSession() {
     });
     setHouseholdCookie(householdId);
     await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
+    await router.invalidate();
   }
 
   return {

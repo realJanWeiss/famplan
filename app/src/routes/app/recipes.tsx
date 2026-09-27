@@ -1,3 +1,4 @@
+import { recipesLoader } from "../../features/page-loaders";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { MealsNavigation, PageHeader } from "../../components/layout/app-shell";
@@ -9,14 +10,13 @@ export const Route = createFileRoute("/app/recipes")({
     view: z.enum(["new", "edit", "detail", "cook"]).optional().catch(undefined),
     recipe: z.number().int().positive().optional().catch(undefined),
   }),
+  loader: ({ context }) => recipesLoader(context),
   component: function RecipesRoute() {
     const session = useSession();
     const search = Route.useSearch();
     return (
       <>
-        <PageHeader
-          title="Meals"
-        />
+        <PageHeader title="Meals" />
         <MealsNavigation value="recipes">
           <RecipesPanel
             key={`${session.household?.id}:${search.recipe ?? "browse"}`}
