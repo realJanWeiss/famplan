@@ -11,7 +11,6 @@ import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
 import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
-import { Field } from "../../components/ui/field";
 import { FieldFrame } from "../../components/ui/field-frame";
 import { NumberField } from "../../components/ui/number-field";
 import { OptionField } from "../../components/ui/option-field";
@@ -20,7 +19,8 @@ import { useSession } from "../auth/use-session";
 import { convertQuantity, roundQuantity } from "../products/quantity";
 import { displayUnit, formatAmount } from "../products/format-unit";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
-import { addProduct } from "../products/server";
+import { ProductField } from "../products/product-field";
+import { resolveProduct } from "../products/resolve-product";
 import { inventoryQueryOptions } from "./queries";
 import {
   addInventoryItem,
@@ -37,6 +37,7 @@ type StockFilter = "all" | "in-stock" | "used-up";
 type ExpiryFilter = "all" | "soon" | "undated";
 type ItemDraft = {
   productID: string;
+  productName: string;
   quantityValue: string;
   unitCode: string;
   expirationDate: string;
@@ -45,8 +46,9 @@ type ItemDraft = {
 
 const emptyDraft = (): ItemDraft => ({
   productID: "",
+  productName: "",
   quantityValue: "1",
-  unitCode: "",
+  unitCode: "pcs",
   expirationDate: "",
   note: "",
 });
@@ -54,6 +56,7 @@ const emptyDraft = (): ItemDraft => ({
 function draftFromItem(item: InventoryItem): ItemDraft {
   return {
     productID: String(item.product_id),
+    productName: item.product_name,
     quantityValue: String(item.quantity_value),
     unitCode: item.unit_code,
     expirationDate: item.expiration_date ?? "",
@@ -73,10 +76,6 @@ function draftInput(draft: ItemDraft): InventoryInput {
 
 function readableError(error: unknown) {
   return error instanceof Error ? error.message : null;
-}
-
-function normalizedProductName(value: string) {
-  return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 export function InventoryPanel({ initialItemID }: { initialItemID?: number } = {}) {
@@ -142,7 +141,14 @@ function InventoryWorkspace({
   const invalidateInventory = () => queryClient.invalidateQueries({ queryKey: ["inventory"] });
   const saveMutation = useMutation({
     mutationFn: async ({ values, item }: { values: ItemDraft; item: InventoryItem | null }) => {
-      const input = draftInput(values);
+      const productID = await resolveProduct({
+        productID: values.productID,
+        name: values.productName,
+        unitCode: values.unitCode,
+        householdID,
+        queryClient,
+      });
+      const input = draftInput({ ...values, productID: String(productID) });
       return item
         ? editInventoryItem({
             data: { inventoryItemID: item.id, ...input, expected_revision: item.revision },
@@ -183,38 +189,6 @@ function InventoryWorkspace({
       closeSheet();
     },
   });
-  const createProductMutation = useMutation({
-    mutationFn: (name: string) =>
-      addProduct({
-        data: { name, default_unit_code: draft.unitCode || null, householdId: householdID },
-      }),
-    onSuccess: async (product) => {
-      await queryClient.invalidateQueries({ queryKey: ["products"] });
-      form.setFieldValue("productID", String(product.id));
-      productForm.reset();
-    },
-    onError: async (error, name) => {
-      if (!(error instanceof Error) || !/already exists/i.test(error.message)) return;
-      const latest = await queryClient.fetchQuery(productsQueryOptions(true, householdID));
-      const existing = latest.products.find(
-        (product) => product.normalized_name === normalizedProductName(name),
-      );
-      if (!existing) return;
-      form.setFieldValue("productID", String(existing.id));
-      form.setFieldValue("unitCode", (value) => value || existing.default_unit_code || "");
-      productForm.reset();
-      setStatus(`${existing.name} already exists, so it was selected for this entry.`);
-      createProductMutation.reset();
-    },
-  });
-  const productForm = useAppForm({
-    defaultValues: { name: "" },
-    onSubmit: ({ value }) => {
-      if (value.name.trim() && !createProductMutation.isPending)
-        createProductMutation.mutate(value.name);
-    },
-  });
-  const newProductName = useSelector(productForm.store, (state) => state.values.name);
   const buyAgainMutation = useMutation({
     mutationFn: async (item: InventoryItem) => {
       const remembered = lastAmounts[item.id];
@@ -235,7 +209,6 @@ function InventoryWorkspace({
 
   const products = productsQuery.data?.products ?? [];
   const units = unitsQuery.data?.units ?? [];
-  const activeProducts = products.filter((product) => !product.archived_at);
   const today = householdToday(timezone);
   const soonThrough = addDays(today, 3);
 
@@ -269,7 +242,6 @@ function InventoryWorkspace({
     setSelected(null);
     form.reset(emptyDraft(), { keepDefaultValues: true });
     setDimensionChanged(false);
-    productForm.reset();
     setSheet("add");
   }
 
@@ -327,8 +299,7 @@ function InventoryWorkspace({
   }
 
   const validDraft =
-    Number.isInteger(Number(draft.productID)) &&
-    Number(draft.productID) > 0 &&
+    Boolean(draft.productName.trim()) &&
     draft.quantityValue.trim() !== "" &&
     Number.isFinite(Number(draft.quantityValue)) &&
     Number(draft.quantityValue) >= 0 &&
@@ -554,9 +525,11 @@ function InventoryWorkspace({
           type="button"
           className={styles.detailLink}
           onClick={() => {
-            const productID = draft.productID;
+            const { productID, productName, unitCode } = draft;
             openAdd();
             form.setFieldValue("productID", productID);
+            form.setFieldValue("productName", productName);
+            form.setFieldValue("unitCode", unitCode);
           }}
         >
           Add another batch <span>→</span>
@@ -610,39 +583,8 @@ function InventoryWorkspace({
         }
       >
         <Form id="inventory-add" formApi={form}>
-          <InventoryFields form={form} products={activeProducts} units={units} />
+          <InventoryFields form={form} products={products} units={units} />
         </Form>
-        <div className={styles.createProduct}>
-          <p>Can’t find the product? Create it without losing this entry.</p>
-          <Form formApi={productForm} className={styles.inlineCreate}>
-            <productForm.Field name="name">
-              {(field) => (
-                <Field.Root>
-                  <Field.Control
-                    aria-label="New product name"
-                    placeholder="New product name"
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    required
-                  />
-                </Field.Root>
-              )}
-            </productForm.Field>
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={!newProductName.trim() || createProductMutation.isPending}
-            >
-              {createProductMutation.isPending ? "Creating…" : "Create product"}
-            </Button>
-          </Form>
-          {readableError(createProductMutation.error) && (
-            <p className={styles.error} role="alert">
-              {readableError(createProductMutation.error)}
-            </p>
-          )}
-        </div>
         {saveError && (
           <p className={styles.error} role="alert">
             {saveError}
@@ -664,30 +606,22 @@ const InventoryFields = withForm({
   render: function Render({ form, products, units }) {
     return (
       <div className={styles.sheetFields}>
-        <form.AppField
-          name="productID"
-          listeners={{
-            onChange: ({ value }) => {
-              const product = products.find((item) => String(item.id) === value);
-              if (product?.default_unit_code)
-                form.setFieldValue("unitCode", product.default_unit_code);
-            },
-          }}
-        >
+        <form.Field name="productName">
           {(field) => (
-            <field.Select
-              label="Product"
-              searchable
-              options={products.map((product) => ({
-                value: String(product.id),
-                label: product.archived_at ? `${product.name} (archived)` : product.name,
-              }))}
-              searchPlaceholder="Search products…"
-              emptyMessage="No products found."
-              required
+            <ProductField
+              products={products}
+              productID={form.state.values.productID}
+              name={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(name, product) => {
+                field.handleChange(name);
+                form.setFieldValue("productID", product ? String(product.id) : "");
+                if (product?.default_unit_code)
+                  form.setFieldValue("unitCode", product.default_unit_code);
+              }}
             />
           )}
-        </form.AppField>
+        </form.Field>
         <div className={styles.fieldGrid}>
           <QuantityUnitFields
             form={form}

@@ -14,7 +14,8 @@ import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { useSession } from "../auth/use-session";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import { formatAmount } from "../products/format-unit";
-import { addProduct } from "../products/server";
+import { ProductField } from "../products/product-field";
+import { resolveProduct } from "../products/resolve-product";
 import {
   addShoppingList,
   addShoppingListItem,
@@ -32,7 +33,7 @@ import type { ShoppingListItem } from "./service";
 import styles from "./shopping.module.css";
 
 type ItemDraft = {
-  productSearch: string;
+  productName: string;
   id?: number;
   shopping_list_id: number;
   product_id: string;
@@ -123,7 +124,7 @@ export function ShoppingPanel() {
   });
   const itemForm = useAppForm({
     defaultValues: {
-      productSearch: "",
+      productName: "",
       shopping_list_id: 0,
       product_id: "",
       quantity_value: "1",
@@ -133,9 +134,16 @@ export function ShoppingPanel() {
     onSubmit: ({ value }) => {
       if (!canWrite || busy) return;
       run(async () => {
+        const productID = await resolveProduct({
+          productID: value.product_id,
+          name: value.productName,
+          unitCode: value.unit_code,
+          householdID,
+          queryClient,
+        });
         const input = {
           shopping_list_id: value.shopping_list_id,
-          product_id: Number(value.product_id),
+          product_id: productID,
           quantity_value: Number(value.quantity_value),
           unit_code: value.unit_code,
           note: value.note.trim() || null,
@@ -172,7 +180,6 @@ export function ShoppingPanel() {
     },
   });
   const draft = useSelector(itemForm.store, (state) => state.values);
-  const productSearch = draft.productSearch;
   const purchase = useSelector(purchaseForm.store, (state) => state.values.items);
   function selectList(id: number) {
     setSelectedListID(id);
@@ -182,12 +189,11 @@ export function ShoppingPanel() {
   function openItem(item?: ShoppingListItem) {
     if (!activeList) return;
     setError("");
-    itemForm.setFieldValue("productSearch", "");
     setItemOpen(true);
     itemForm.reset(
       item
         ? {
-            productSearch: "",
+            productName: item.product_name,
             id: item.id,
             shopping_list_id: item.shopping_list_id,
             product_id: String(item.product_id),
@@ -196,7 +202,7 @@ export function ShoppingPanel() {
             note: item.note ?? "",
           }
         : {
-            productSearch: "",
+            productName: "",
             shopping_list_id: activeList.id,
             product_id: "",
             quantity_value: "1",
@@ -205,31 +211,6 @@ export function ShoppingPanel() {
           },
       { keepDefaultValues: true },
     );
-  }
-  async function createProduct() {
-    const normalized = productSearch.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-    let product = products.find((p) => p.name.toLocaleLowerCase() === normalized);
-    if (!product) {
-      try {
-        product = await addProduct({
-          data: {
-            name: productSearch,
-            default_unit_code: draft.unit_code ?? "pcs",
-            householdId: householdID,
-          },
-        });
-      } catch (e) {
-        const fresh = await productQuery.refetch();
-        product = fresh.data?.products.find((p) => p.name.toLocaleLowerCase() === normalized);
-        if (!product) throw e;
-      }
-    }
-    if (product) {
-      itemForm.setFieldValue("product_id", String(product.id));
-      itemForm.setFieldValue("unit_code", (unit) => product.default_unit_code ?? unit);
-    }
-    await queryClient.invalidateQueries({ queryKey: ["products"] });
-    itemForm.setFieldValue("productSearch", "");
   }
   const feedback = error || offline.storageError;
   return (
@@ -497,54 +478,29 @@ export function ShoppingPanel() {
           if (!open) setItemOpen(false);
         }}
         title={draft.id ? "Shopping item details" : "Add to your list"}
-        description="Choose a product and the amount to buy."
+        description="Enter what you need and the amount to buy."
       >
         {itemOpen && (
           <Form formApi={itemForm} className={styles.form}>
-            <itemForm.AppField name="productSearch">
+            <itemForm.Field name="productName">
               {(field) => (
-                <field.Input
-                  label="Find a product"
-                  type="search"
-                  placeholder="Search or create a product"
+                <ProductField
+                  products={products}
+                  productID={draft.product_id}
+                  name={field.state.value}
+                  onBlur={field.handleBlur}
+                  disabled={!canWrite || busy}
+                  loading={productQuery.isPending}
+                  loadError={productQuery.isError}
+                  onChange={(name, product) => {
+                    field.handleChange(name);
+                    itemForm.setFieldValue("product_id", product ? String(product.id) : "");
+                    if (product?.default_unit_code)
+                      itemForm.setFieldValue("unit_code", product.default_unit_code);
+                  }}
                 />
               )}
-            </itemForm.AppField>
-            <itemForm.AppField
-              name="product_id"
-              listeners={{
-                onChange: ({ value }) => {
-                  const product = products.find((p) => String(p.id) === value);
-                  itemForm.setFieldValue("unit_code", (unit) => product?.default_unit_code ?? unit);
-                },
-              }}
-            >
-              {(field) => (
-                <field.Select
-                  label="Product"
-                  required
-                  placeholder="Choose product"
-                  options={products
-                    .filter(
-                      (p) =>
-                        (!p.archived_at || String(p.id) === draft.product_id) &&
-                        (String(p.id) === draft.product_id ||
-                          p.name.toLocaleLowerCase().includes(productSearch.toLocaleLowerCase())),
-                    )
-                    .map((p) => ({ value: String(p.id), label: p.name }))}
-                />
-              )}
-            </itemForm.AppField>
-            {productSearch.trim() && (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={!canWrite || busy}
-                onClick={() => run(createProduct)}
-              >
-                Use or create “{productSearch.trim()}”
-              </Button>
-            )}
+            </itemForm.Field>
             <div className={styles.twoColumns}>
               <QuantityUnitFields
                 form={itemForm}

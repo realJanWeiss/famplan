@@ -30,7 +30,8 @@ import {
   removeRecipeReview,
   saveRecipeReview,
 } from "./server";
-import { addProduct, getProducts } from "../products/server";
+import { ProductField } from "../products/product-field";
+import { resolveProduct } from "../products/resolve-product";
 import { productsQueryOptions, unitsQueryOptions } from "../products/queries";
 import type { Product } from "../products/service";
 import type { RecipeInput } from "./schema";
@@ -46,6 +47,7 @@ type RecipesPanelProps = {
 type IngredientDraft = {
   key: number;
   productID: string;
+  productName: string;
   quantity: string;
   unitCode: string;
   optional: boolean;
@@ -71,6 +73,7 @@ function emptyIngredient(): IngredientDraft {
   return {
     key: nextDraftKey++,
     productID: "",
+    productName: "",
     quantity: "",
     unitCode: "",
     optional: false,
@@ -82,6 +85,7 @@ function ingredientDrafts(recipe: Recipe): IngredientDraft[] {
   return recipe.ingredients.map((ingredient) => ({
     key: nextDraftKey++,
     productID: String(ingredient.product_id),
+    productName: ingredient.product_name,
     quantity: ingredient.quantity_value === null ? "" : String(ingredient.quantity_value),
     unitCode: ingredient.unit_code ?? "",
     optional: ingredient.optional,
@@ -97,7 +101,7 @@ function recipeInput(values: RecipeFormValues): RecipeInput {
     ingredients: values.ingredients.map((ingredient) => ({
       product_id: Number(ingredient.productID),
       quantity_value: ingredient.quantity.trim() === "" ? null : Number(ingredient.quantity),
-      unit_code: ingredient.unitCode || null,
+      unit_code: ingredient.quantity.trim() === "" ? null : ingredient.unitCode || null,
       optional: ingredient.optional,
       note: ingredient.note.trim() || null,
     })),
@@ -135,18 +139,24 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
   const productsQuery = useQuery(productsQueryOptions(true, catalogID, "catalog", householdID));
   const unitsQuery = useQuery(unitsQueryOptions);
   const saveMutation = useMutation({
-    mutationFn: (values: RecipeFormValues) =>
-      editingRecipeID === null
-        ? addRecipe({
-            data: { ...recipeInput(values), householdId: householdID, catalogId: catalogID },
-          })
-        : editRecipe({
-            data: {
-              recipeID: editingRecipeID,
-              householdId: householdID,
-              ...recipeInput(values),
-            },
-          }),
+    mutationFn: async (values: RecipeFormValues) => {
+      const ingredients: IngredientDraft[] = [];
+      for (const ingredient of values.ingredients) {
+        const productID = await resolveProduct({
+          productID: ingredient.productID,
+          name: ingredient.productName,
+          unitCode: ingredient.unitCode,
+          householdID,
+          catalogID,
+          queryClient,
+        });
+        ingredients.push({ ...ingredient, productID: String(productID) });
+      }
+      const input = recipeInput({ ...values, ingredients });
+      return editingRecipeID === null
+        ? addRecipe({ data: { ...input, householdId: householdID, catalogId: catalogID } })
+        : editRecipe({ data: { recipeID: editingRecipeID, householdId: householdID, ...input } });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       resetForm();
@@ -154,14 +164,12 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
   });
   const form = useAppForm({
     defaultValues: initialRecipe ? recipeFormValues(initialRecipe) : emptyRecipeForm(),
-    onSubmit: ({ value }) => saveMutation.mutateAsync(value),
+    onSubmit: ({ value }) => {
+      if (!saveMutation.isPending) saveMutation.mutate(value);
+    },
   });
   const products = productsQuery.data?.products ?? [];
   const units = unitsQuery.data?.units ?? [];
-  const productOptions = products.map((product) => ({
-    value: String(product.id),
-    label: `${product.name}${product.archived_at ? " (archived)" : ""}`,
-  }));
 
   function resetForm() {
     setEditingRecipeID(null);
@@ -228,43 +236,57 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                     <div className={styles.ingredientEditor}>
                       {ingredients.map((ingredient, index) => (
                         <div className={styles.ingredientRow} key={ingredient.key}>
-                          <form.Field name={`ingredients[${index}].productID`}>
+                          <form.Field name={`ingredients[${index}].productName`}>
                             {(field) => (
-                              <FieldFrame label={`Ingredient ${index + 1}`}>
-                                <OptionField
-                                  options={productOptions}
-                                  searchable
-                                  value={field.state.value || null}
-                                  onValueChange={(value) => field.handleChange(value ?? "")}
-                                  onBlur={field.handleBlur}
-                                  searchPlaceholder="Search products…"
-                                  placeholder="Choose a product"
-                                  emptyMessage="No products found."
-                                  required
-                                />
-                                <CreateIngredientProduct
-                                  products={products}
-                                  catalogID={catalogID}
-                                  householdID={householdID}
-                                  onSelect={(id) => field.handleChange(String(id))}
-                                />
-                              </FieldFrame>
+                              <ProductField
+                                label={`Ingredient ${index + 1}`}
+                                products={products}
+                                productID={ingredient.productID}
+                                name={field.state.value}
+                                onBlur={field.handleBlur}
+                                disabled={saveMutation.isPending}
+                                loading={productsQuery.isPending}
+                                loadError={productsQuery.isError}
+                                onChange={(name, product) => {
+                                  field.handleChange(name);
+                                  form.setFieldValue(
+                                    `ingredients[${index}].productID`,
+                                    product ? String(product.id) : "",
+                                  );
+                                  if (product?.default_unit_code)
+                                    form.setFieldValue(
+                                      `ingredients[${index}].unitCode`,
+                                      product.default_unit_code,
+                                    );
+                                }}
+                              />
                             )}
                           </form.Field>
-                          <QuantityUnitFields
-                            form={form}
-                            fields={{
-                              quantity: `ingredients[${index}].quantity`,
-                              unit: `ingredients[${index}].unitCode`,
-                            }}
-                            units={units}
-                            quantityProps={{
-                              label: "Amount",
-                              placeholder: "Optional",
-                              required: false,
-                            }}
-                            unitProps={{ placeholder: "Unspecified", required: false }}
-                          />
+                          <form.Subscribe
+                            selector={(state) => state.values.ingredients[index]?.quantity ?? ""}
+                          >
+                            {(quantity) => (
+                              <QuantityUnitFields
+                                form={form}
+                                fields={{
+                                  quantity: `ingredients[${index}].quantity`,
+                                  unit: `ingredients[${index}].unitCode`,
+                                }}
+                                units={units}
+                                quantityProps={{
+                                  label: "Amount",
+                                  placeholder: "Optional",
+                                  required: false,
+                                  description: "Leave blank for ingredients added to taste.",
+                                }}
+                                unitProps={{
+                                  placeholder: "Unspecified",
+                                  required: quantity.trim() !== "",
+                                  disabled: quantity.trim() === "",
+                                }}
+                              />
+                            )}
+                          </form.Subscribe>
                           <form.Field name={`ingredients[${index}].optional`}>
                             {(field) => (
                               <Field.Root variant="inline" className={styles.optionalField}>
@@ -1022,93 +1044,6 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
             </article>
           ))}
         </div>
-      )}
-    </div>
-  );
-}
-
-function CreateIngredientProduct({
-  products,
-  catalogID,
-  householdID,
-  onSelect,
-}: {
-  products: Product[];
-  catalogID?: number;
-  householdID?: number;
-  onSelect: (id: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const cache = useQueryClient();
-  const create = useMutation({
-    mutationFn: async (name: string) => {
-      const normalized = name.trim().replace(/\s+/g, " ").toLowerCase();
-      const existing = products.find((product) => product.normalized_name === normalized);
-      if (existing) return existing;
-      try {
-        return await addProduct({
-          data: { name, default_unit_code: null, catalogId: catalogID, householdId: householdID },
-        });
-      } catch (error) {
-        const fresh = await getProducts({
-          data: { includeArchived: true, catalogId: catalogID, householdId: householdID },
-        });
-        const duplicate = fresh.products.find((product) => product.normalized_name === normalized);
-        if (duplicate) return duplicate;
-        throw error;
-      }
-    },
-    onSuccess: async (product) => {
-      await cache.invalidateQueries({ queryKey: ["products"] });
-      onSelect(product.id);
-      setOpen(false);
-      form.reset();
-    },
-  });
-  const form = useAppForm({
-    defaultValues: { name: "" },
-    onSubmit: ({ value }) => {
-      if (value.name.trim() && !create.isPending) create.mutate(value.name);
-    },
-  });
-  return (
-    <div>
-      {!open ? (
-        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-          + Create product
-        </Button>
-      ) : (
-        <>
-          <form.Field name="name">
-            {(field) => (
-              <FieldFrame label="New product name">
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      void form.handleSubmit();
-                    }
-                  }}
-                />
-                <Button
-                  type="button"
-                  disabled={!field.state.value.trim() || create.isPending}
-                  onClick={() => void form.handleSubmit()}
-                >
-                  Create and select
-                </Button>
-              </FieldFrame>
-            )}
-          </form.Field>
-          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
-            Cancel product
-          </Button>
-          {create.error && <FormError>{create.error.message}</FormError>}
-        </>
       )}
     </div>
   );

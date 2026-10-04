@@ -276,11 +276,8 @@ test("shopping forms reset between edits and validate new items", async ({ page 
     "aria-invalid",
     "true",
   );
-  await dialog.getByLabel("Find a product").fill("Form reset apples");
-  await dialog.getByRole("button", { name: "Use or create “Form reset apples”" }).click();
-  await expect(dialog.getByRole("combobox", { name: "Product", exact: true })).toContainText(
-    "Form reset apples",
-  );
+  await dialog.getByRole("combobox", { name: "Product", exact: true }).fill("Form reset apples");
+  await expect(dialog.getByText("“Form reset apples” will be added when you save.")).toBeVisible();
   await dialog.getByLabel("Quantity").fill("-1");
   await dialog.getByRole("button", { name: "Add item", exact: true }).click();
   await expect(dialog.getByLabel("Quantity")).toHaveAttribute("aria-invalid", "true");
@@ -293,9 +290,7 @@ test("shopping forms reset between edits and validate new items", async ({ page 
   await page.getByRole("button", { name: "Add item", exact: true }).click();
   await expect(dialog.getByLabel("Quantity")).toHaveValue("1");
   await expect(dialog.getByLabel("Note", { exact: true })).toHaveValue("");
-  await expect(dialog.getByRole("combobox", { name: "Product", exact: true })).toContainText(
-    "Choose product",
-  );
+  await expect(dialog.getByRole("combobox", { name: "Product", exact: true })).toHaveValue("");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Lists", exact: true }).click();
   await page.getByRole("button", { name: "Delete Form reset list", exact: true }).click();

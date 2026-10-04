@@ -205,25 +205,6 @@
   border-radius: 0.35rem;
 }
 
-.createProduct {
-  margin-top: 1rem;
-  padding: 0.85rem;
-  border-radius: 0.8rem;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-muted);
-  font-size: 0.84rem;
-}
-
-.createProduct p {
-  margin: 0 0 0.6rem;
-}
-
-.inlineCreate {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.55rem;
-}
-
 .visuallyHidden {
   composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
@@ -237,8 +218,7 @@
     padding-left: 0.8rem;
   }
 
-  .fieldGrid,
-  .inlineCreate {
+  .fieldGrid {
     grid-template-columns: 1fr;
   }
 }
