@@ -1,6 +1,7 @@
+import { useAppForm } from "../../components/ui/use-app-form";
 import { Field } from "../../components/ui/field";
 import { OptionField } from "../../components/ui/option-field";
-import { useForm, useSelector } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -53,7 +54,7 @@ export function GroceryBuilder({
     },
   });
   const busy = build.isPending || apply.isPending;
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       from: initialFrom ?? today,
       to: initialTo ?? addDays(today, 6),
@@ -73,7 +74,7 @@ export function GroceryBuilder({
       });
     },
   });
-  const reviewForm = useForm({
+  const reviewForm = useAppForm({
     defaultValues: { decisions: {} as Record<string, GroceryDecision> },
     onSubmit: ({ value }) => {
       if (
@@ -109,36 +110,12 @@ export function GroceryBuilder({
       <h2>Review what to buy</h2>
       <p>Choose up to 31 days of planned meals. Check uncertain amounts before adding groceries.</p>
       <Form formApi={form} className={styles.form}>
-        <form.Field name="from">
-          {(field) => (
-            <Field.Root>
-              <Field.Label>From date</Field.Label>
-              <Field.Control
-                type="date"
-                required
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                disabled={busy}
-              />
-            </Field.Root>
-          )}
-        </form.Field>
-        <form.Field name="to">
-          {(field) => (
-            <Field.Root>
-              <Field.Label>To date</Field.Label>
-              <Field.Control
-                type="date"
-                required
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                disabled={busy}
-              />
-            </Field.Root>
-          )}
-        </form.Field>
+        <form.AppField name="from">
+          {(field) => <field.Input label="From date" type="date" required disabled={busy} />}
+        </form.AppField>
+        <form.AppField name="to">
+          {(field) => <field.Input label="To date" type="date" required disabled={busy} />}
+        </form.AppField>
         <form.Field name="subtract">
           {(field) => (
             <label>

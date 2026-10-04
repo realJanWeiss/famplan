@@ -1,10 +1,10 @@
-import { useForm, useSelector } from "@tanstack/react-form";
+import { useAppForm } from "../../components/ui/use-app-form";
+import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useHydrated } from "../../lib/use-hydrated";
 import { Button } from "../../components/ui/button";
-import { Field } from "../../components/ui/field";
 import { Panel } from "../../components/ui/panel";
 import { FormError } from "../../components/ui/text";
 import { addApiKey, getApiKeys, removeApiKey } from "./server";
@@ -34,7 +34,7 @@ export function ApiKeysPanel() {
       await queryClient.invalidateQueries({ queryKey: ["api-keys"] });
     },
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { name: "" },
     onSubmit: ({ value }) => {
       if (value.name.trim() && !createMutation.isPending) createMutation.mutate(value.name);
@@ -68,22 +68,17 @@ export function ApiKeysPanel() {
           </div>
         </div>
         <Form formApi={form} className={styles.form}>
-          <form.Field name="name">
+          <form.AppField name="name">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Name</Field.Label>
-                <Field.Control
-                  aria-label="API key name"
-                  placeholder="My MCP client"
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  required
-                  disabled={!hydrated || createMutation.isPending}
-                />
-              </Field.Root>
+              <field.Input
+                label="Name"
+                aria-label="API key name"
+                placeholder="My MCP client"
+                required
+                disabled={!hydrated || createMutation.isPending}
+              />
             )}
-          </form.Field>
+          </form.AppField>
           <Button type="submit" disabled={!hydrated || !name.trim() || createMutation.isPending}>
             {createMutation.isPending ? "Creating…" : "Create key"}
           </Button>

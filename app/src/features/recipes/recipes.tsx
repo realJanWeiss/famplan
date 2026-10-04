@@ -1,7 +1,9 @@
+import { QuantityUnitFields } from "../../components/ui/quantity-unit-fields";
+import { useAppForm } from "../../components/ui/use-app-form";
+import { SearchField } from "../../components/ui/search-field";
 import { collectionLabel } from "../auth/collection-label";
 import { recipesQueryOptions } from "../recipes/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { inventoryQueryOptions } from "../inventory/queries";
@@ -149,7 +151,7 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
       resetForm();
     },
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: initialRecipe ? recipeFormValues(initialRecipe) : emptyRecipeForm(),
     onSubmit: ({ value }) => saveMutation.mutateAsync(value),
   });
@@ -158,10 +160,6 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
   const productOptions = products.map((product) => ({
     value: String(product.id),
     label: `${product.name}${product.archived_at ? " (archived)" : ""}`,
-  }));
-  const unitOptions = units.map((unit) => ({
-    value: unit.code,
-    label: `${unit.name} (${unit.symbol})`,
   }));
 
   function resetForm() {
@@ -182,51 +180,24 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
 
         <Form formApi={form}>
           <div className={styles.coreFields}>
-            <form.Field name="name">
+            <form.AppField name="name">
               {(field) => (
-                <Field.Root>
-                  <Field.Label>Recipe name</Field.Label>
-                  <Field.Control
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    placeholder="e.g. Sunday tomato pasta"
-                    required
-                  />
-                </Field.Root>
+                <field.Input label="Recipe name" placeholder="e.g. Sunday tomato pasta" required />
               )}
-            </form.Field>
-            <form.Field name="servings">
-              {(field) => (
-                <Field.Root>
-                  <Field.Label>Servings</Field.Label>
-                  <Field.Control
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    required
-                  />
-                </Field.Root>
-              )}
-            </form.Field>
+            </form.AppField>
+            <form.AppField name="servings">
+              {(field) => <field.Quantity label="Servings" min="0.01" />}
+            </form.AppField>
           </div>
-          <form.Field name="description">
+          <form.AppField name="description">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Description</Field.Label>
-                <Field.Control
-                  render={<textarea rows={2} />}
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  placeholder="A short note about when or why your family makes it"
-                />
-              </Field.Root>
+              <field.Input
+                label="Description"
+                render={<textarea rows={2} />}
+                placeholder="A short note about when or why your family makes it"
+              />
             )}
-          </form.Field>
+          </form.AppField>
 
           <form.Field name="ingredients" mode="array">
             {(ingredientsField) => {
@@ -280,36 +251,20 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                               </Field.Root>
                             )}
                           </form.Field>
-                          <form.Field name={`ingredients[${index}].quantity`}>
-                            {(field) => (
-                              <Field.Root>
-                                <Field.Label>Amount</Field.Label>
-                                <Field.Control
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={field.state.value}
-                                  onValueChange={field.handleChange}
-                                  onBlur={field.handleBlur}
-                                  placeholder="Optional"
-                                />
-                              </Field.Root>
-                            )}
-                          </form.Field>
-                          <form.Field name={`ingredients[${index}].unitCode`}>
-                            {(field) => (
-                              <Field.Root>
-                                <Field.Label>Unit</Field.Label>
-                                <OptionField
-                                  options={unitOptions}
-                                  value={field.state.value || null}
-                                  onValueChange={(value) => field.handleChange(value ?? "")}
-                                  onBlur={field.handleBlur}
-                                  placeholder="Unspecified"
-                                />
-                              </Field.Root>
-                            )}
-                          </form.Field>
+                          <QuantityUnitFields
+                            form={form}
+                            fields={{
+                              quantity: `ingredients[${index}].quantity`,
+                              unit: `ingredients[${index}].unitCode`,
+                            }}
+                            units={units}
+                            quantityProps={{
+                              label: "Amount",
+                              placeholder: "Optional",
+                              required: false,
+                            }}
+                            unitProps={{ placeholder: "Unspecified", required: false }}
+                          />
                           <form.Field name={`ingredients[${index}].optional`}>
                             {(field) => (
                               <Field.Root variant="inline" className={styles.optionalField}>
@@ -325,19 +280,15 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                               </Field.Root>
                             )}
                           </form.Field>
-                          <form.Field name={`ingredients[${index}].note`}>
+                          <form.AppField name={`ingredients[${index}].note`}>
                             {(field) => (
-                              <Field.Root className={styles.noteField}>
-                                <Field.Label>Note</Field.Label>
-                                <Field.Control
-                                  value={field.state.value}
-                                  onValueChange={field.handleChange}
-                                  onBlur={field.handleBlur}
-                                  placeholder="e.g. finely chopped"
-                                />
-                              </Field.Root>
+                              <field.Input
+                                label="Note"
+                                className={styles.noteField}
+                                placeholder="e.g. finely chopped"
+                              />
                             )}
-                          </form.Field>
+                          </form.AppField>
                           <div className={styles.cardActions}>
                             <Button
                               type="button"
@@ -403,20 +354,15 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                     <ol className={styles.stepEditor}>
                       {steps.map((_, index) => (
                         <li key={index}>
-                          <form.Field name={`steps[${index}]`}>
+                          <form.AppField name={`steps[${index}]`}>
                             {(field) => (
-                              <Field.Root>
-                                <Field.Label>Step {index + 1}</Field.Label>
-                                <Field.Control
-                                  render={<textarea rows={2} />}
-                                  value={field.state.value}
-                                  onValueChange={field.handleChange}
-                                  onBlur={field.handleBlur}
-                                  required
-                                />
-                              </Field.Root>
+                              <field.Input
+                                label={`Step ${index + 1}`}
+                                render={<textarea rows={2} />}
+                                required
+                              />
                             )}
-                          </form.Field>
+                          </form.AppField>
                           <div className={styles.cardActions}>
                             <Button
                               type="button"
@@ -502,7 +448,7 @@ function RecipeCard({ recipe, userID, canEdit, onEdit, onDelete }: RecipeCardPro
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes"] }),
   });
-  const reviewForm = useForm({
+  const reviewForm = useAppForm({
     defaultValues: {
       rating: String(existingReview?.rating ?? 5),
       comment: existingReview?.comment ?? "",
@@ -594,19 +540,9 @@ function RecipeCard({ recipe, userID, canEdit, onEdit, onDelete }: RecipeCardPro
               </Field.Root>
             )}
           </reviewForm.Field>
-          <reviewForm.Field name="comment">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Comment</Field.Label>
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  placeholder="What did the family think?"
-                />
-              </Field.Root>
-            )}
-          </reviewForm.Field>
+          <reviewForm.AppField name="comment">
+            {(field) => <field.Input label="Comment" placeholder="What did the family think?" />}
+          </reviewForm.AppField>
           <Button type="submit" disabled={reviewMutation.isPending}>
             {reviewMutation.isPending ? "Saving…" : existingReview ? "Update review" : "Add review"}
           </Button>
@@ -1040,16 +976,7 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
         </div>
       )}
       <div className={styles.browseToolbar}>
-        <label className={styles.browseSearch}>
-          <span aria-hidden="true">⌕</span>
-          <span className={styles.visuallyHidden}>Search recipes</span>
-          <input
-            type="search"
-            placeholder="Search recipes"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
+        <SearchField label="Search recipes" value={search} onValueChange={setSearch} />
         <label className={styles.browseFilter}>
           <span className={styles.visuallyHidden}>Show recipes</span>
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
@@ -1137,7 +1064,7 @@ function CreateIngredientProduct({
       form.reset();
     },
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { name: "" },
     onSubmit: ({ value }) => {
       if (value.name.trim() && !create.isPending) create.mutate(value.name);

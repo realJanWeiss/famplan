@@ -1,4 +1,9 @@
-import { useForm, useSelector } from "@tanstack/react-form";
+import { QuantityUnitFields } from "../../components/ui/quantity-unit-fields";
+import type { UnitOption } from "../../components/ui/form-fields";
+import type { Product } from "../products/service";
+import { useAppForm, withForm } from "../../components/ui/use-app-form";
+import { SearchField } from "../../components/ui/search-field";
+import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -44,10 +49,6 @@ const emptyDraft = (): ItemDraft => ({
   expirationDate: "",
   note: "",
 });
-
-function useInventoryForm(initialValues: ItemDraft, onSubmit: (values: ItemDraft) => void) {
-  return useForm({ defaultValues: initialValues, onSubmit: ({ value }) => onSubmit(value) });
-}
 
 function draftFromItem(item: InventoryItem): ItemDraft {
   return {
@@ -164,13 +165,13 @@ function InventoryWorkspace({
     },
     onError: () => void invalidateInventory(),
   });
-  const form = useInventoryForm(
-    initialItem ? draftFromItem(initialItem) : emptyDraft(),
-    (values) => {
+  const form = useAppForm({
+    defaultValues: initialItem ? draftFromItem(initialItem) : emptyDraft(),
+    onSubmit: ({ value }) => {
       if (!saveMutation.isPending)
-        saveMutation.mutate({ values, item: sheet === "add" ? null : selected });
+        saveMutation.mutate({ values: value, item: sheet === "add" ? null : selected });
     },
-  );
+  });
   const draft = useSelector(form.store, (state) => state.values);
   const removeMutation = useMutation({
     mutationFn: (item: InventoryItem) =>
@@ -205,7 +206,7 @@ function InventoryWorkspace({
       createProductMutation.reset();
     },
   });
-  const productForm = useForm({
+  const productForm = useAppForm({
     defaultValues: { name: "" },
     onSubmit: ({ value }) => {
       if (value.name.trim() && !createProductMutation.isPending)
@@ -347,15 +348,12 @@ function InventoryWorkspace({
           + Add what you have
         </Button>
       </div>
-      <label className={styles.search}>
-        <span className={styles.visuallyHidden}>Search what is at home</span>
-        <span aria-hidden="true">⌕</span>
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-          placeholder="Search what’s at home"
-        />
-      </label>
+      <SearchField
+        label="Search what is at home"
+        placeholder="Search what’s at home"
+        value={search}
+        onValueChange={setSearch}
+      />
       <div className={styles.filters} aria-label="Inventory filters">
         <OptionField
           aria-label="Stock filter"
@@ -656,36 +654,31 @@ function InventoryWorkspace({
   );
 }
 
-function InventoryFields({
-  form,
-  products,
-  units,
-}: {
-  form: ReturnType<typeof useInventoryForm>;
-  products: Array<{
-    id: number;
-    name: string;
-    archived_at: string | null;
-    default_unit_code: string | null;
-  }>;
-  units: Array<{ code: string; name: string; symbol: string }>;
-}) {
-  return (
-    <div className={styles.sheetFields}>
-      <form.Field name="productID">
-        {(field) => (
-          <Field.Root>
-            <Field.Label>Product</Field.Label>
-            <OptionField
-              onBlur={field.handleBlur}
+const inventoryFieldProps: { products: Product[]; units: UnitOption[] } = {
+  products: [],
+  units: [],
+};
+
+const InventoryFields = withForm({
+  defaultValues: emptyDraft(),
+  props: inventoryFieldProps,
+  render: function Render({ form, products, units }) {
+    return (
+      <div className={styles.sheetFields}>
+        <form.AppField
+          name="productID"
+          listeners={{
+            onChange: ({ value }) => {
+              const product = products.find((item) => String(item.id) === value);
+              if (product?.default_unit_code)
+                form.setFieldValue("unitCode", product.default_unit_code);
+            },
+          }}
+        >
+          {(field) => (
+            <field.Select
+              label="Product"
               searchable
-              value={field.state.value || null}
-              onValueChange={(value) => {
-                field.handleChange(value ?? "");
-                const product = products.find((item) => String(item.id) === value);
-                if (product?.default_unit_code)
-                  form.setFieldValue("unitCode", product.default_unit_code);
-              }}
               options={products.map((product) => ({
                 value: String(product.id),
                 label: product.archived_at ? `${product.name} (archived)` : product.name,
@@ -694,73 +687,25 @@ function InventoryFields({
               emptyMessage="No products found."
               required
             />
-          </Field.Root>
-        )}
-      </form.Field>
-      <div className={styles.fieldGrid}>
-        <form.Field name="quantityValue">
-          {(field) => (
-            <Field.Root>
-              <Field.Label>Quantity</Field.Label>
-              <Field.Control
-                onBlur={field.handleBlur}
-                type="number"
-                min="0"
-                step="any"
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                required
-              />
-            </Field.Root>
           )}
-        </form.Field>
-        <form.Field name="unitCode">
-          {(field) => (
-            <Field.Root>
-              <Field.Label>Unit</Field.Label>
-              <OptionField
-                onBlur={field.handleBlur}
-                value={field.state.value || null}
-                onValueChange={(value) => field.handleChange(value ?? "")}
-                options={units.map((unit) => ({
-                  value: unit.code,
-                  label: `${unit.name} (${unit.symbol})`,
-                }))}
-                required
-              />
-            </Field.Root>
-          )}
-        </form.Field>
+        </form.AppField>
+        <div className={styles.fieldGrid}>
+          <QuantityUnitFields
+            form={form}
+            fields={{ quantity: "quantityValue", unit: "unitCode" }}
+            units={units}
+          />
+        </div>
+        <form.AppField name="expirationDate">
+          {(field) => <field.Input label="Use by" type="date" />}
+        </form.AppField>
+        <form.AppField name="note">
+          {(field) => <field.Input label="Note" placeholder="e.g. opened · top fridge shelf" />}
+        </form.AppField>
       </div>
-      <form.Field name="expirationDate">
-        {(field) => (
-          <Field.Root>
-            <Field.Label>Use by</Field.Label>
-            <Field.Control
-              onBlur={field.handleBlur}
-              type="date"
-              value={field.state.value}
-              onValueChange={field.handleChange}
-            />
-          </Field.Root>
-        )}
-      </form.Field>
-      <form.Field name="note">
-        {(field) => (
-          <Field.Root>
-            <Field.Label>Note</Field.Label>
-            <Field.Control
-              onBlur={field.handleBlur}
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              placeholder="e.g. opened · top fridge shelf"
-            />
-          </Field.Root>
-        )}
-      </form.Field>
-    </div>
-  );
-}
+    );
+  },
+});
 
 function InventoryGroup({
   title,

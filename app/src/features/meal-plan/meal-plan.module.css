@@ -1,6 +1,5 @@
 .workspace {
-  display: grid;
-  gap: 1.5rem;
+  composes: workspace from "../../components/ui/workspace.module.css";
 }
 .dayControls {
   display: flex;
@@ -71,8 +70,7 @@
   border-radius: 0.6rem;
 }
 .sheetForm {
-  display: grid;
-  gap: 1rem;
+  composes: form from "../../components/ui/workspace.module.css";
 }
 .formActions {
   display: flex;

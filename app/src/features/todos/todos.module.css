@@ -1,6 +1,5 @@
 .workspace {
-  display: grid;
-  gap: 1rem;
+  composes: workspace from "../../components/ui/workspace.module.css";
 }
 
 .editorForm {
@@ -161,11 +160,7 @@
   text-transform: uppercase;
 }
 
-.completed {
-  color: var(--color-success);
-  background: var(--color-success-background);
-}
-
+.completed,
 .active {
   color: var(--color-success);
   background: var(--color-success-background);
@@ -200,25 +195,6 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
-  .editorForm {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .recurrenceFields {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .titleField,
-  .error {
-    grid-column: 1 / -1;
-  }
-
-  .modeField {
-    grid-column: auto;
-  }
-}
-
 @media (max-width: 640px) {
   .editorForm {
     grid-template-columns: 1fr;
@@ -238,11 +214,6 @@
   .weekdayField,
   .recurrenceHint {
     grid-column: auto;
-  }
-
-  .row {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .rowActions {
@@ -287,10 +258,6 @@ button.rowCopy {
   border-radius: 50%;
 }
 @media (max-width: 640px) {
-  .editorForm,
-  .recurrenceFields {
-    grid-template-columns: 1fr;
-  }
   .row {
     flex-direction: row;
     align-items: center;

@@ -1,10 +1,9 @@
+import { useAppForm } from "../../components/ui/use-app-form";
 import { useEffect } from "react";
-import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useHydrated } from "../../lib/use-hydrated";
 import { Button } from "../../components/ui/button";
-import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { Panel } from "../../components/ui/panel";
 import { FormError, Kicker } from "../../components/ui/text";
@@ -37,7 +36,7 @@ export function HouseholdSetup({
       await router.navigate({ to: "/app" });
     },
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { name: "", timezone: "UTC" },
     onSubmit: ({ value }) => create.mutate(value),
   });
@@ -65,36 +64,26 @@ export function HouseholdSetup({
           </p>
         </div>
         <Form formApi={form} className={styles.loginForm}>
-          <form.Field name="name">
+          <form.AppField name="name">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Household name</Field.Label>
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  required
-                  maxLength={100}
-                  disabled={!hydrated || create.isPending}
-                />
-              </Field.Root>
+              <field.Input
+                label="Household name"
+                required
+                maxLength={100}
+                disabled={!hydrated || create.isPending}
+              />
             )}
-          </form.Field>
-          <form.Field name="timezone">
+          </form.AppField>
+          <form.AppField name="timezone">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Timezone</Field.Label>
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  required
-                  maxLength={100}
-                  disabled={!hydrated || create.isPending}
-                />
-              </Field.Root>
+              <field.Input
+                label="Timezone"
+                required
+                maxLength={100}
+                disabled={!hydrated || create.isPending}
+              />
             )}
-          </form.Field>
+          </form.AppField>
           <Button type="submit" disabled={!hydrated || create.isPending}>
             {create.isPending ? "Creating…" : "Create household"}
           </Button>

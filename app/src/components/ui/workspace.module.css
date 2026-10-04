@@ -1,0 +1,48 @@
+.workspace {
+  display: grid;
+  gap: 1rem;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px dashed var(--color-border-dashed);
+  border-radius: 1rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+}
+
+.status {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.7rem;
+  color: var(--color-success-strong);
+  background: var(--color-success-background);
+  font-size: 0.84rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.error {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.7rem;
+  color: var(--color-danger-strong);
+  background: var(--color-danger-background);
+  font-size: 0.84rem;
+}

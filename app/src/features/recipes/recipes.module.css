@@ -1,6 +1,5 @@
 .workspace {
-  display: grid;
-  gap: 1rem;
+  composes: workspace from "../../components/ui/workspace.module.css";
 }
 
 .coreFields {
@@ -73,44 +72,11 @@
   gap: 0.6rem;
 }
 
-.list {
-  display: grid;
-  gap: 1rem;
-}
-
 .card {
   border-radius: 1rem;
   border: 0;
   padding: 0;
   background: var(--color-transparent);
-}
-
-.cardHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.cardTitle {
-  margin: 0;
-  color: var(--color-text-heading-soft);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.55rem;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-}
-
-.servings,
-.description {
-  margin: 0.3rem 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.84rem;
-}
-
-.description {
-  margin-top: 0.9rem;
-  line-height: 1.55;
 }
 
 .cardActions {
@@ -215,10 +181,6 @@
 }
 
 @media (max-width: 640px) {
-  .cardHeader {
-    flex-direction: column;
-  }
-
   .coreFields,
   .details,
   .reviewForm {
@@ -248,30 +210,6 @@
   display: grid;
   gap: 0.4rem;
 }
-.browseSearch {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.8rem;
-  border: 1px solid var(--color-border-control);
-  border-radius: 0.8rem;
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
-}
-.browseSearch:focus-within {
-  outline: 2px solid var(--color-success);
-  outline-offset: 2px;
-}
-.browseSearch input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  color: var(--color-text-body);
-  background: var(--color-transparent);
-  font: inherit;
-}
 .browseFilter {
   display: grid;
 }
@@ -289,12 +227,7 @@
   text-decoration: none;
 }
 .visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
 @media (max-width: 700px) {
   .browseToolbar {

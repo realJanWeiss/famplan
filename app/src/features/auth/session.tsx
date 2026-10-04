@@ -1,8 +1,7 @@
+import { useAppForm } from "../../components/ui/use-app-form";
 import { Navigate } from "@tanstack/react-router";
 import { useHydrated } from "../../lib/use-hydrated";
-import { useForm } from "@tanstack/react-form";
 import { Button } from "../../components/ui/button";
-import { Field } from "../../components/ui/field";
 import { Form } from "../../components/ui/form";
 import { Panel } from "../../components/ui/panel";
 import { Kicker, FormError } from "../../components/ui/text";
@@ -17,7 +16,7 @@ type LoginCardProps = {
 
 function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
   const hydrated = useHydrated();
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       username: "",
       password: "",
@@ -34,39 +33,27 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
         </h2>
       </div>
       <Form formApi={form} className={styles.loginForm}>
-        <form.Field name="username">
+        <form.AppField name="username">
           {(field) => (
-            <Field.Root>
-              <Field.Label>Username</Field.Label>
-              <Field.Control
-                name={field.name}
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-                autoComplete="username"
-                disabled={!hydrated || busy}
-                required
-              />
-            </Field.Root>
+            <field.Input
+              label="Username"
+              autoComplete="username"
+              disabled={!hydrated || busy}
+              required
+            />
           )}
-        </form.Field>
-        <form.Field name="password">
+        </form.AppField>
+        <form.AppField name="password">
           {(field) => (
-            <Field.Root>
-              <Field.Label>Password</Field.Label>
-              <Field.Control
-                name={field.name}
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-                type="password"
-                autoComplete="current-password"
-                disabled={!hydrated || busy}
-                required
-              />
-            </Field.Root>
+            <field.Input
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              disabled={!hydrated || busy}
+              required
+            />
           )}
-        </form.Field>
+        </form.AppField>
         {error && <FormError>That username or password was not recognised.</FormError>}
         <Button type="submit" disabled={!hydrated || busy}>
           {busy ? "Signing in…" : "Sign in"}

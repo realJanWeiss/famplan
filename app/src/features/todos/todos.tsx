@@ -1,5 +1,5 @@
+import { useAppForm } from "../../components/ui/use-app-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
@@ -202,6 +202,10 @@ function TodosWorkspace({
   const todosQuery = useQuery(todosQueryOptions(householdID, assigneeFilter, statusFilter));
   const assigneesQuery = useQuery(todoAssigneesQueryOptions(householdID));
   const recurrencesQuery = useQuery(todoRecurrencesQueryOptions(householdID));
+  const invalidateTasks = () => {
+    void queryClient.invalidateQueries({ queryKey: ["todos"] });
+    void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
+  };
   const editorSaveMutation = useMutation({
     mutationFn: async (values: TodoEditorValues) => {
       if (values.mode === "recurring") {
@@ -217,36 +221,30 @@ function TodosWorkspace({
         : editTodo({ data: { todoID: editingTodoID, ...todoServerInput(values) } });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["todos"] });
-      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
+      invalidateTasks();
       resetEditor();
     },
   });
   const statusMutation = useMutation({
     mutationFn: ({ todoID, status }: { todoID: number; status: TodoStatus }) =>
       setTodoStatus({ data: { todoID, status } }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["todos"] });
-      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
-    },
+    onSuccess: invalidateTasks,
   });
   const recurrenceDeleteMutation = useMutation({
     mutationFn: (recurrenceID: number) => removeTodoRecurrence({ data: { todoID: recurrenceID } }),
     onSuccess: (_data, recurrenceID) => {
-      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
-      void queryClient.invalidateQueries({ queryKey: ["todos"] });
+      invalidateTasks();
       if (editingRecurrenceID === recurrenceID) resetEditor();
     },
   });
   const deleteMutation = useMutation({
     mutationFn: (todoID: number) => removeTodo({ data: { todoID } }),
     onSuccess: (_data, todoID) => {
-      void queryClient.invalidateQueries({ queryKey: ["todos"] });
-      void queryClient.invalidateQueries({ queryKey: ["todo-recurrences"] });
+      invalidateTasks();
       if (editingTodoID === todoID) resetEditor();
     },
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: initialTodo ? todoEditorValues(initialTodo) : emptyEditor(),
     onSubmit: ({ value }) => editorSaveMutation.mutateAsync(value),
   });
@@ -383,47 +381,38 @@ function TodosWorkspace({
         }
       >
         <Form id="task-editor" formApi={form} className={styles.editorForm}>
-          <form.Field name="title">
+          <form.AppField name="title">
             {(field) => (
-              <Field.Root className={styles.titleField}>
-                <Field.Label>Task</Field.Label>
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  placeholder="e.g. Book the dentist or put out the bins"
-                  required
-                />
-              </Field.Root>
+              <field.Input
+                label="Task"
+                className={styles.titleField}
+                placeholder="e.g. Book the dentist or put out the bins"
+                required
+              />
             )}
-          </form.Field>
-          <form.Field name="assigneeMemberID">
+          </form.AppField>
+          <form.AppField name="assigneeMemberID">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Assignee</Field.Label>
-                <OptionField
-                  options={assignees
-                    .map((member) => ({
-                      value: String(member.id),
-                      label:
-                        member.id === session.household?.member_id
-                          ? `${member.display_name} (you)`
-                          : member.display_name,
-                    }))
-                    .concat([{ value: "unassigned", label: "Unassigned" }])}
-                  value={field.state.value}
-                  onValueChange={(value) => field.handleChange(value ?? "")}
-                  onBlur={field.handleBlur}
-                  aria-label="Assignee"
-                  placeholder={canEdit ? "Anyone" : "No household members"}
-                  disabled={!canEdit}
-                />
-              </Field.Root>
+              <field.Select
+                label="Assignee"
+                options={assignees
+                  .map((member) => ({
+                    value: String(member.id),
+                    label:
+                      member.id === session.household?.member_id
+                        ? `${member.display_name} (you)`
+                        : member.display_name,
+                  }))
+                  .concat([{ value: "unassigned", label: "Unassigned" }])}
+                aria-label="Assignee"
+                placeholder={canEdit ? "Anyone" : "No household members"}
+                disabled={!canEdit}
+              />
             )}
-          </form.Field>
+          </form.AppField>
           <form.Field name="mode">
             {(field) => (
-              <Field.Root className={styles.modeField}>
+              <Field.Root>
                 <Field.Label>Schedule</Field.Label>
                 <OptionField
                   options={[
@@ -453,19 +442,9 @@ function TodosWorkspace({
             {(mode) =>
               mode === "once" ? (
                 <>
-                  <form.Field name="dueDate">
-                    {(field) => (
-                      <Field.Root>
-                        <Field.Label>Due date</Field.Label>
-                        <Field.Control
-                          type="date"
-                          value={field.state.value}
-                          onValueChange={field.handleChange}
-                          onBlur={field.handleBlur}
-                        />
-                      </Field.Root>
-                    )}
-                  </form.Field>
+                  <form.AppField name="dueDate">
+                    {(field) => <field.Input label="Due date" type="date" />}
+                  </form.AppField>
                   <form.Field name="status">
                     {(field) => (
                       <Field.Root>
@@ -489,20 +468,9 @@ function TodosWorkspace({
                 </>
               ) : (
                 <div className={styles.recurrenceFields}>
-                  <form.Field name="startDate">
-                    {(field) => (
-                      <Field.Root>
-                        <Field.Label>Starts</Field.Label>
-                        <Field.Control
-                          type="date"
-                          value={field.state.value}
-                          onValueChange={field.handleChange}
-                          onBlur={field.handleBlur}
-                          required
-                        />
-                      </Field.Root>
-                    )}
-                  </form.Field>
+                  <form.AppField name="startDate">
+                    {(field) => <field.Input label="Starts" type="date" required />}
+                  </form.AppField>
                   <form.Field name="frequency">
                     {(field) => (
                       <Field.Root>
@@ -524,36 +492,21 @@ function TodosWorkspace({
                       </Field.Root>
                     )}
                   </form.Field>
-                  <form.Field name="interval">
+                  <form.AppField name="interval">
                     {(field) => (
-                      <Field.Root>
-                        <Field.Label>Every</Field.Label>
-                        <Field.Control
-                          type="number"
-                          min="1"
-                          max="365"
-                          step="1"
-                          value={field.state.value}
-                          onValueChange={field.handleChange}
-                          onBlur={field.handleBlur}
-                          required
-                        />
-                      </Field.Root>
+                      <field.Input
+                        label="Every"
+                        type="number"
+                        min="1"
+                        max="365"
+                        step="1"
+                        required
+                      />
                     )}
-                  </form.Field>
-                  <form.Field name="endDate">
-                    {(field) => (
-                      <Field.Root>
-                        <Field.Label>Ends</Field.Label>
-                        <Field.Control
-                          type="date"
-                          value={field.state.value}
-                          onValueChange={field.handleChange}
-                          onBlur={field.handleBlur}
-                        />
-                      </Field.Root>
-                    )}
-                  </form.Field>
+                  </form.AppField>
+                  <form.AppField name="endDate">
+                    {(field) => <field.Input label="Ends" type="date" />}
+                  </form.AppField>
                   <form.Field name="weekdays">
                     {(field) => (
                       <fieldset className={styles.weekdayField}>
@@ -695,7 +648,6 @@ function TodosWorkspace({
         </Panel>
         {schedulesOpen && removalConfirmation}
       </BottomSheet>
-
       <Panel variant="solid" aria-labelledby="todo-list-heading">
         <SectionHeading
           eyebrow="Shared with your household"

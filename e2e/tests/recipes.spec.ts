@@ -48,6 +48,11 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await page.getByText("Recipe actions", { exact: true }).click();
   await page.getByRole("button", { name: "Edit Family Tomato Pasta" }).click();
   await page.getByLabel("Recipe name").fill("Family Tomato Pasta Updated");
+  await page.getByLabel("Amount", { exact: true }).fill("2");
+  await page.getByRole("combobox", { name: "Unit", exact: true }).click();
+  await page.getByRole("option", { name: "Gram (g)", exact: true }).click();
+  await expect(page.getByLabel("Step 1", { exact: true })).toHaveValue("Cook and serve.");
+  await page.getByLabel("Step 1", { exact: true }).fill("Simmer, cook and serve.");
   await page.getByRole("button", { name: "+ Create product", exact: true }).click();
   await page.getByLabel("New product name").fill("Recipe inline basil");
   await page.getByLabel("New product name").press("Enter");
@@ -55,6 +60,11 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
   await expect(page.getByLabel("Recipe name")).toHaveValue("Family Tomato Pasta Updated");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Family Tomato Pasta Updated", { exact: true })).toBeVisible();
+  await expect(page.getByText("Simmer, cook and serve.", { exact: true })).toBeVisible();
+  const saved = toolData<Record<string, any>>(
+    await callTool(page.request, "get_recipe", { recipe_id: created.id }),
+  );
+  expect(saved.ingredients[0]).toMatchObject({ quantity_value: 2, unit_code: "g" });
 
   await page.getByLabel("Comment").fill("The whole family loved it.");
   await page.getByRole("button", { name: "Add review" }).click();

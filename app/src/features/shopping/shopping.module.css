@@ -21,22 +21,7 @@
   color: var(--color-text-muted-body);
   font-size: 0.85rem;
 }
-.search {
-  min-width: 0;
-}
-.search input,
-.form select {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  border: 1px solid var(--color-border-control-strong);
-  border-radius: 12px;
-  padding: 0.7rem 0.85rem;
-  background: var(--color-surface-input);
-  color: var(--color-text-heading-strong);
-  font: inherit;
-  font-size: 16px;
-}
+.form select,
 .sync {
   color: var(--color-text-secondary-strong);
   font-size: 0.875rem;
@@ -192,18 +177,6 @@
   width: 28px;
   height: 44px;
 }
-.form input:not([type="checkbox"]) {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  border: 1px solid var(--color-border-control-strong);
-  border-radius: 12px;
-  padding: 0.7rem 0.85rem;
-  background: var(--color-surface-input);
-  color: var(--color-text-heading-strong);
-  font: inherit;
-  font-size: 16px;
-}
 .empty {
   padding: 2rem 0;
   color: var(--color-text-muted-body-strong);
@@ -214,11 +187,7 @@
   line-height: 1.5;
 }
 .srOnly {
-  position: absolute;
-  height: 1px;
-  width: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
 @media (max-width: 360px) {
   .row {

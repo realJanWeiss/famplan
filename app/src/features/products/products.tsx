@@ -1,5 +1,7 @@
+import { useAppForm } from "../../components/ui/use-app-form";
+import { SearchField } from "../../components/ui/search-field";
 import { collectionLabel } from "../auth/collection-label";
-import { useForm, useSelector } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -7,8 +9,6 @@ import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
 import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
-import { Field } from "../../components/ui/field";
-import { OptionField } from "../../components/ui/option-field";
 import { Tabs } from "../../components/ui/tabs";
 import { useSession } from "../auth/use-session";
 import { productsQueryOptions, unitsQueryOptions } from "./queries";
@@ -67,7 +67,7 @@ export function ProductsPanel() {
       closeSheet();
     },
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: emptyDraft(),
     onSubmit: ({ value }) => {
       if (value.name.trim() && !saveMutation.isPending) saveMutation.mutate(value);
@@ -156,15 +156,7 @@ export function ProductsPanel() {
           + Add product
         </Button>
       </div>
-      <label className={styles.search}>
-        <span aria-hidden="true">⌕</span>
-        <span className={styles.visuallyHidden}>Search products</span>
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-          placeholder="Search products"
-        />
-      </label>
+      <SearchField label="Search products" value={search} onValueChange={setSearch} />
       <Tabs.List className={styles.statusTabs} aria-label="Product status" activateOnFocus>
         <Tabs.Tab value="active">Active</Tabs.Tab>
         <Tabs.Tab value="archived">Archived</Tabs.Tab>
@@ -267,37 +259,12 @@ export function ProductsPanel() {
         }
       >
         <Form id="product-editor" formApi={form} className={styles.form}>
-          <form.Field name="name">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Product name</Field.Label>
-                <Field.Control
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                  placeholder="e.g. Olive oil"
-                  required
-                />
-              </Field.Root>
-            )}
-          </form.Field>
-          <form.Field name="defaultUnitCode">
-            {(field) => (
-              <Field.Root>
-                <Field.Label>Default unit</Field.Label>
-                <OptionField
-                  value={field.state.value || null}
-                  onValueChange={(value) => field.handleChange(value ?? "")}
-                  onBlur={field.handleBlur}
-                  options={units.map((unit) => ({
-                    value: unit.code,
-                    label: `${unit.name} (${unit.symbol})`,
-                  }))}
-                  placeholder="No default"
-                />
-              </Field.Root>
-            )}
-          </form.Field>
+          <form.AppField name="name">
+            {(field) => <field.Input label="Product name" placeholder="e.g. Olive oil" required />}
+          </form.AppField>
+          <form.AppField name="defaultUnitCode">
+            {(field) => <field.Unit label="Default unit" units={units} placeholder="No default" />}
+          </form.AppField>
           {error instanceof Error && (
             <p className={styles.error} role="alert">
               {error.message}

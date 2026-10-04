@@ -1,6 +1,9 @@
+import { QuantityUnitFields } from "../../components/ui/quantity-unit-fields";
+import { useAppForm } from "../../components/ui/use-app-form";
+import { SearchField } from "../../components/ui/search-field";
 import { Field } from "../../components/ui/field";
 import { OptionField } from "../../components/ui/option-field";
-import { useForm, useSelector } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -101,7 +104,7 @@ export function ShoppingPanel() {
     setError("");
     mutation.mutate(fn);
   };
-  const listForm = useForm({
+  const listForm = useAppForm({
     defaultValues: { name: "" },
     onSubmit: ({ value }) => {
       if (!canWrite || busy) return;
@@ -117,7 +120,7 @@ export function ShoppingPanel() {
       });
     },
   });
-  const itemForm = useForm({
+  const itemForm = useAppForm({
     defaultValues: {
       productSearch: "",
       shopping_list_id: 0,
@@ -143,7 +146,7 @@ export function ShoppingPanel() {
       });
     },
   });
-  const purchaseForm = useForm({
+  const purchaseForm = useAppForm({
     defaultValues: { items: [] as PurchaseDraft[] },
     onSubmit: ({ value }) => {
       if (!canWrite || busy || offline.pending || !value.items.some((item) => item.selected))
@@ -254,15 +257,12 @@ export function ShoppingPanel() {
           </Button>
         </div>
       </div>
-      <label className={styles.search}>
-        <span className={styles.srOnly}>Search shopping items</span>
-        <input
-          type="search"
-          placeholder="Find on this list…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
+      <SearchField
+        label="Search shopping items"
+        placeholder="Find on this list…"
+        value={search}
+        onValueChange={setSearch}
+      />
       <output className={styles.sync}>
         {!offline.online
           ? "Offline · saved list. Checks will sync when connected."
@@ -457,19 +457,14 @@ export function ShoppingPanel() {
           ))}
           <p>Deleting a custom list removes its items. Put-away receipts remain available.</p>
           <Form formApi={listForm} className={styles.form}>
-            <listForm.Field name="name">
+            <listForm.AppField name="name">
               {(field) => (
-                <Field.Root>
-                  <Field.Label>{editingListId ? "New list name" : "Custom list name"}</Field.Label>
-                  <Field.Control
-                    required
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                  />
-                </Field.Root>
+                <field.Input
+                  label={editingListId ? "New list name" : "Custom list name"}
+                  required
+                />
               )}
-            </listForm.Field>
+            </listForm.AppField>
             <div className={styles.actions}>
               <Button disabled={!canWrite || busy}>
                 {editingListId ? "Save list name" : "Create list"}
@@ -505,49 +500,40 @@ export function ShoppingPanel() {
       >
         {itemOpen && (
           <Form formApi={itemForm} className={styles.form}>
-            <itemForm.Field name="productSearch">
+            <itemForm.AppField name="productSearch">
               {(field) => (
-                <Field.Root>
-                  <Field.Label>Find a product</Field.Label>
-                  <Field.Control
-                    type="search"
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    placeholder="Search or create a product"
-                  />
-                </Field.Root>
+                <field.Input
+                  label="Find a product"
+                  type="search"
+                  placeholder="Search or create a product"
+                />
               )}
-            </itemForm.Field>
-            <itemForm.Field name="product_id">
+            </itemForm.AppField>
+            <itemForm.AppField
+              name="product_id"
+              listeners={{
+                onChange: ({ value }) => {
+                  const product = products.find((p) => String(p.id) === value);
+                  itemForm.setFieldValue("unit_code", (unit) => product?.default_unit_code ?? unit);
+                },
+              }}
+            >
               {(field) => (
-                <Field.Root>
-                  <Field.Label>Product</Field.Label>
-                  <OptionField
-                    required
-                    value={field.state.value || null}
-                    onBlur={field.handleBlur}
-                    onValueChange={(value) => {
-                      field.handleChange(value ?? "");
-                      const product = products.find((p) => String(p.id) === value);
-                      itemForm.setFieldValue(
-                        "unit_code",
-                        (unit) => product?.default_unit_code ?? unit,
-                      );
-                    }}
-                    placeholder="Choose product"
-                    options={products
-                      .filter(
-                        (p) =>
-                          (!p.archived_at || String(p.id) === draft.product_id) &&
-                          (String(p.id) === draft.product_id ||
-                            p.name.toLocaleLowerCase().includes(productSearch.toLocaleLowerCase())),
-                      )
-                      .map((p) => ({ value: String(p.id), label: p.name }))}
-                  />
-                </Field.Root>
+                <field.Select
+                  label="Product"
+                  required
+                  placeholder="Choose product"
+                  options={products
+                    .filter(
+                      (p) =>
+                        (!p.archived_at || String(p.id) === draft.product_id) &&
+                        (String(p.id) === draft.product_id ||
+                          p.name.toLocaleLowerCase().includes(productSearch.toLocaleLowerCase())),
+                    )
+                    .map((p) => ({ value: String(p.id), label: p.name }))}
+                />
               )}
-            </itemForm.Field>
+            </itemForm.AppField>
             {productSearch.trim() && (
               <Button
                 type="button"
@@ -559,39 +545,11 @@ export function ShoppingPanel() {
               </Button>
             )}
             <div className={styles.twoColumns}>
-              <itemForm.Field name="quantity_value">
-                {(field) => (
-                  <Field.Root>
-                    <Field.Label>Quantity</Field.Label>
-                    <Field.Control
-                      required
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                    />
-                  </Field.Root>
-                )}
-              </itemForm.Field>
-              <itemForm.Field name="unit_code">
-                {(field) => (
-                  <Field.Root>
-                    <Field.Label>Unit</Field.Label>
-                    <OptionField
-                      required
-                      value={field.state.value || null}
-                      onBlur={field.handleBlur}
-                      onValueChange={(value) => field.handleChange(value ?? "")}
-                      options={units.map((u) => ({
-                        value: u.code,
-                        label: `${u.name} (${u.symbol})`,
-                      }))}
-                    />
-                  </Field.Root>
-                )}
-              </itemForm.Field>
+              <QuantityUnitFields
+                form={itemForm}
+                fields={{ quantity: "quantity_value", unit: "unit_code" }}
+                units={units}
+              />
             </div>
             <itemForm.Field name="shopping_list_id">
               {(field) => (
@@ -609,18 +567,9 @@ export function ShoppingPanel() {
                 </Field.Root>
               )}
             </itemForm.Field>
-            <itemForm.Field name="note">
-              {(field) => (
-                <Field.Root>
-                  <Field.Label>Note</Field.Label>
-                  <Field.Control
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                </Field.Root>
-              )}
-            </itemForm.Field>
+            <itemForm.AppField name="note">
+              {(field) => <field.Input label="Note" />}
+            </itemForm.AppField>
             {!offline.online && <p>Offline · your draft stays here. Connect to save.</p>}
             {error && (
               <p role="alert" className={styles.error}>

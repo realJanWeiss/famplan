@@ -1,42 +1,11 @@
 .workspace {
-  display: grid;
-  gap: 1rem;
-}
-.search {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.8rem;
-  border: 1px solid var(--color-border-control);
-  border-radius: 0.8rem;
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
-}
-.search:focus-within {
-  outline: 2px solid var(--color-success);
-  outline-offset: 2px;
-}
-.search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  color: var(--color-text-body);
-  background: var(--color-transparent);
-  font: inherit;
-  font-size: 1rem;
+  composes: workspace from "../../components/ui/workspace.module.css";
 }
 .statusTabs > button {
   flex: 0 1 9rem;
 }
 .status {
-  margin: 0;
-  padding: 0.65rem 0.8rem;
-  border-radius: 0.7rem;
-  color: var(--color-success-strong);
-  background: var(--color-success-background);
-  font-size: 0.84rem;
+  composes: status from "../../components/ui/workspace.module.css";
 }
 .list {
   overflow: hidden;
@@ -90,8 +59,7 @@
   font-weight: 700;
 }
 .form {
-  display: grid;
-  gap: 0.9rem;
+  composes: form from "../../components/ui/workspace.module.css";
 }
 .maintenance {
   display: grid;
@@ -122,31 +90,13 @@
   outline-offset: 2px;
 }
 .error {
-  margin: 0;
-  padding: 0.75rem;
-  border-radius: 0.7rem;
-  color: var(--color-danger-strong);
-  background: var(--color-danger-background);
-  font-size: 0.84rem;
+  composes: error from "../../components/ui/workspace.module.css";
 }
 .empty {
-  display: grid;
-  justify-items: start;
-  gap: 0.7rem;
-  margin: 0;
-  padding: 1.5rem;
-  border: 1px dashed var(--color-border-dashed);
-  border-radius: 1rem;
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
+  composes: empty from "../../components/ui/workspace.module.css";
 }
 .visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
 
 @media (max-width: 520px) {

@@ -1,12 +1,11 @@
-import { useForm, useSelector } from "@tanstack/react-form";
+import { useAppForm } from "../../components/ui/use-app-form";
+import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BottomSheet } from "../../components/ui/bottom-sheet";
 import { Button } from "../../components/ui/button";
-import { Field } from "../../components/ui/field";
-import { OptionField } from "../../components/ui/option-field";
 import { FormError } from "../../components/ui/text";
 import { useSession } from "../auth/use-session";
 import { householdToday } from "../../lib/dates";
@@ -77,7 +76,7 @@ function PlanMealForm({
     },
     onError: () => void cache.invalidateQueries({ queryKey: ["meal-plan"] }),
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       date: item?.planned_date ?? initialDate ?? householdToday(session.household?.timezone),
       slot: item?.meal_slot ?? initialSlot ?? "",
@@ -124,96 +123,56 @@ function PlanMealForm({
   });
   return (
     <Form formApi={form} className={styles.sheetForm}>
-      <form.Field name="date">
+      <form.AppField name="date">
+        {(field) => <field.Input label="Planned date" type="date" required />}
+      </form.AppField>
+      <form.AppField name="slot">
         {(field) => (
-          <Field.Root>
-            <Field.Label>Planned date</Field.Label>
-            <Field.Control
-              type="date"
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-              required
-            />
-          </Field.Root>
+          <field.Select
+            label="Meal slot"
+            options={["breakfast", "lunch", "dinner"].map((value) => ({
+              value,
+              label: value[0].toUpperCase() + value.slice(1),
+            }))}
+            placeholder="Choose breakfast, lunch or dinner"
+            required
+          />
         )}
-      </form.Field>
-      <form.Field name="slot">
+      </form.AppField>
+      <form.AppField
+        name="recipeID"
+        listeners={{
+          onChange: ({ value }) => {
+            const selected = recipes.data?.recipes.find(
+              (candidate) => candidate.id === Number(value),
+            );
+            if (selected) form.setFieldValue("servings", String(selected.servings));
+          },
+        }}
+      >
         {(field) => (
-          <Field.Root>
-            <Field.Label>Meal slot</Field.Label>
-            <OptionField
-              value={field.state.value || null}
-              onValueChange={(value) => field.handleChange(value ?? "")}
-              onBlur={field.handleBlur}
-              options={["breakfast", "lunch", "dinner"].map((value) => ({
-                value,
-                label: value[0].toUpperCase() + value.slice(1),
-              }))}
-              placeholder="Choose breakfast, lunch or dinner"
-              required
-            />
-          </Field.Root>
+          <field.Select
+            label="Recipe"
+            searchable
+            options={recipeOptions}
+            searchPlaceholder={recipes.isPending ? "Loading recipes…" : "Search recipes…"}
+            emptyMessage="No recipes found. Try a different name."
+            disabled={!recipes.isSuccess}
+            required
+          />
         )}
-      </form.Field>
-      <form.Field name="recipeID">
-        {(field) => (
-          <Field.Root>
-            <Field.Label>Recipe</Field.Label>
-            <OptionField
-              searchable
-              options={recipeOptions}
-              value={field.state.value || null}
-              onValueChange={(value) => {
-                field.handleChange(value ?? "");
-                const selected = recipes.data?.recipes.find(
-                  (candidate) => candidate.id === Number(value),
-                );
-                if (selected) form.setFieldValue("servings", String(selected.servings));
-              }}
-              onBlur={field.handleBlur}
-              searchPlaceholder={recipes.isPending ? "Loading recipes…" : "Search recipes…"}
-              emptyMessage="No recipes found. Try a different name."
-              disabled={!recipes.isSuccess}
-              required
-            />
-          </Field.Root>
-        )}
-      </form.Field>
+      </form.AppField>
       {recipes.isSuccess && !recipes.data.recipes.length && (
         <Link to="/app/recipes" search={{ view: "new" }}>
           Create your first recipe
         </Link>
       )}
-      <form.Field name="servings">
-        {(field) => (
-          <Field.Root>
-            <Field.Label>Servings</Field.Label>
-            <Field.Control
-              type="number"
-              min="0.01"
-              step="any"
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-              required
-            />
-          </Field.Root>
-        )}
-      </form.Field>
-      <form.Field name="note">
-        {(field) => (
-          <Field.Root>
-            <Field.Label>Note</Field.Label>
-            <Field.Control
-              render={<textarea rows={2} />}
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-            />
-          </Field.Root>
-        )}
-      </form.Field>
+      <form.AppField name="servings">
+        {(field) => <field.Quantity label="Servings" min="0.01" />}
+      </form.AppField>
+      <form.AppField name="note">
+        {(field) => <field.Input label="Note" render={<textarea rows={2} />} />}
+      </form.AppField>
       {occupied && (
         <output>
           <strong>{occupied.recipe_name}</strong> already fills {slot} on {date}. Replace will
