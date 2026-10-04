@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
-import { Field } from "../../components/ui/field";
+import { FieldFrame } from "../../components/ui/field-frame";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
 import { useAppForm } from "../../components/ui/use-app-form";
@@ -125,8 +125,7 @@ export function SharingPanel() {
         <Panel className={styles.panel}>
           <h2>Share recipes and products</h2>
           {owned.length > 1 && (
-            <Field.Root>
-              <Field.Label>Collection to share</Field.Label>
+            <FieldFrame label="Collection to share">
               <OptionField
                 options={owned.map((item) => ({
                   value: item.id,
@@ -135,7 +134,7 @@ export function SharingPanel() {
                 value={selected.id}
                 onValueChange={setSelectedId}
               />
-            </Field.Root>
+            </FieldFrame>
           )}
           <p>
             Enter the other household’s exact name. You can change their permission by sharing with
@@ -212,8 +211,7 @@ export function SharingPanel() {
             All collections appear together. This only chooses where new recipes and products are
             created.
           </p>
-          <Field.Root>
-            <Field.Label>Save new items to</Field.Label>
+          <FieldFrame label="Save new items to">
             <OptionField
               options={editable.map((item) => ({
                 value: item.id,
@@ -225,7 +223,7 @@ export function SharingPanel() {
                 if (value !== null) changeDefault.mutate(value);
               }}
             />
-          </Field.Root>
+          </FieldFrame>
         </Panel>
       )}
       {administrator && (

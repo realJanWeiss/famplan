@@ -12,6 +12,7 @@ import { Button } from "../../components/ui/button";
 import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
+import { FieldFrame } from "../../components/ui/field-frame";
 import { NumberField } from "../../components/ui/number-field";
 import { OptionField } from "../../components/ui/option-field";
 import { addDays, formatDay, householdToday } from "../../lib/dates";
@@ -451,8 +452,7 @@ function InventoryWorkspace({
         <Form id="inventory-amount" formApi={form} className={styles.sheetFields}>
           <form.Field name="quantityValue">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Amount remaining</Field.Label>
+              <FieldFrame label="Amount remaining">
                 <NumberField
                   onBlur={field.handleBlur}
                   min={0}
@@ -466,13 +466,12 @@ function InventoryWorkspace({
                   onValueChange={(value) => field.handleChange(value === null ? "" : String(value))}
                   required
                 />
-              </Field.Root>
+              </FieldFrame>
             )}
           </form.Field>
           <form.Field name="unitCode">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Unit</Field.Label>
+              <FieldFrame label="Unit">
                 <OptionField
                   onBlur={field.handleBlur}
                   value={field.state.value || null}
@@ -483,7 +482,7 @@ function InventoryWorkspace({
                   }))}
                   required
                 />
-              </Field.Root>
+              </FieldFrame>
             )}
           </form.Field>
           {dimensionChanged && (

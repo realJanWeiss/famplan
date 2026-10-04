@@ -1,6 +1,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { Select } from "@base-ui/react/select";
 import type { FocusEventHandler, ReactNode } from "react";
+import controlStyles from "./control.module.css";
 import styles from "./option-field.module.css";
 
 export type Option<Value extends string | number = string> = {
@@ -26,20 +27,6 @@ export type OptionFieldProps<Value extends string | number> = {
   "aria-label"?: string;
 };
 
-function optionValue<Value extends string | number>(
-  options: readonly Option<Value>[],
-  value: Value | null | undefined,
-) {
-  return options.find((option) => Object.is(option.value, value)) ?? null;
-}
-
-function handleValueChange<Value extends string | number>(
-  onValueChange: OptionFieldProps<Value>["onValueChange"],
-  option: Option<Value> | null,
-) {
-  onValueChange?.(option?.value ?? null);
-}
-
 export function OptionField<Value extends string | number>({
   options,
   value,
@@ -56,26 +43,26 @@ export function OptionField<Value extends string | number>({
   className,
   "aria-label": ariaLabel,
 }: OptionFieldProps<Value>) {
-  const selectedOption = optionValue(options, value);
+  const rootProps = {
+    items: options,
+    value: options.find((option) => Object.is(option.value, value)) ?? null,
+    onValueChange: (option: Option<Value> | null) => onValueChange?.(option?.value ?? null),
+    itemToStringLabel: (option: Option<Value>) => option.label,
+    itemToStringValue: (option: Option<Value>) => String(option.value),
+    name,
+    id,
+    required,
+    disabled,
+  };
   const rootClassName = [styles.root, className].filter(Boolean).join(" ");
 
   if (searchable) {
     return (
       <div className={rootClassName}>
-        <Combobox.Root<Option<Value>, false>
-          items={options}
-          value={selectedOption}
-          onValueChange={(option) => handleValueChange(onValueChange, option)}
-          itemToStringLabel={(option) => option.label}
-          itemToStringValue={(option) => String(option.value)}
-          name={name}
-          id={id}
-          required={required}
-          disabled={disabled}
-        >
-          <Combobox.InputGroup className={styles.inputGroup}>
+        <Combobox.Root<Option<Value>, false> {...rootProps}>
+          <Combobox.InputGroup className={controlStyles.group}>
             <Combobox.Input
-              className={styles.input}
+              className={controlStyles.input}
               placeholder={searchPlaceholder}
               onBlur={onBlur}
               aria-label={ariaLabel}
@@ -113,18 +100,12 @@ export function OptionField<Value extends string | number>({
 
   return (
     <div className={rootClassName}>
-      <Select.Root<Option<Value>, false>
-        items={options}
-        value={selectedOption}
-        onValueChange={(option) => handleValueChange(onValueChange, option)}
-        itemToStringLabel={(option) => option.label}
-        itemToStringValue={(option) => String(option.value)}
-        name={name}
-        id={id}
-        required={required}
-        disabled={disabled}
-      >
-        <Select.Trigger className={styles.selectTrigger} onBlur={onBlur} aria-label={ariaLabel}>
+      <Select.Root<Option<Value>, false> {...rootProps}>
+        <Select.Trigger
+          className={`${controlStyles.control} ${styles.selectTrigger}`}
+          onBlur={onBlur}
+          aria-label={ariaLabel}
+        >
           <Select.Value className={styles.value} placeholder={placeholder} />
           <Select.Icon className={styles.icon} aria-hidden="true">
             ⌄

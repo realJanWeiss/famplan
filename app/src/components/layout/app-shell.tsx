@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Button } from "../ui/button";
 import { BottomSheet } from "../ui/bottom-sheet";
-import { Field } from "../ui/field";
+import { FieldFrame } from "../ui/field-frame";
 import { OptionField } from "../ui/option-field";
 import { Icon } from "../ui/icon";
 import { Tabs } from "../ui/tabs";
@@ -116,8 +116,7 @@ export function AppShell({
         description={`${user.display_name} · ${role ?? "Member"}`}
       >
         <div className={styles.menuContent}>
-          <Field.Root>
-            <Field.Label>Switch household</Field.Label>
+          <FieldFrame label="Switch household">
             <OptionField
               id="household-select"
               aria-label="Switch household"
@@ -129,7 +128,7 @@ export function AppShell({
                 setMenuOpen(false);
               }}
             />
-          </Field.Root>
+          </FieldFrame>
           <nav className={styles.maintenanceNav} aria-label="Household maintenance">
             <Link to="/app/sharing" aria-label="Sharing" onClick={() => setMenuOpen(false)}>
               <strong>Sharing</strong>

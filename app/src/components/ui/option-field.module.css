@@ -3,54 +3,13 @@
   min-width: 0;
 }
 
-.inputGroup {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-height: 2.75rem;
-  border: 1px solid var(--color-border-control);
-  border-radius: 0.65rem;
-  color: var(--color-text);
-  background: var(--color-surface-input);
-}
-
-.inputGroup[data-invalid],
-.selectTrigger[data-invalid] {
-  border-color: var(--color-danger);
-}
-
-.input {
-  min-width: 0;
-  flex: 1;
-  padding: 0.62rem 0.75rem;
-  border: 0;
-  border-radius: inherit;
-  outline: 0;
-  color: inherit;
-  background: var(--color-transparent);
-  font: inherit;
-  font-weight: 400;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.input::placeholder {
-  color: var(--color-text-subtle);
-  opacity: 1;
-}
-
-.trigger,
-.selectTrigger {
-  border: 0;
-  color: inherit;
-  background: var(--color-transparent);
-  font: inherit;
-}
-
 .trigger {
   width: 2.75rem;
   flex: 0 0 2.75rem;
+  border: 0;
   color: var(--color-text-muted);
+  background: var(--color-transparent);
+  font: inherit;
   cursor: pointer;
 }
 
@@ -58,25 +17,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-  min-height: 2.75rem;
   gap: 0.75rem;
-  padding: 0.62rem 0.75rem;
-  border: 1px solid var(--color-border-control);
-  border-radius: 0.65rem;
-  color: var(--color-text);
-  background: var(--color-surface-input);
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.5;
   cursor: pointer;
   text-align: left;
-}
-
-.inputGroup:focus-within,
-.selectTrigger:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 .value {
@@ -91,9 +34,7 @@
   color: var(--color-text-subtle);
 }
 
-.trigger:disabled,
-.selectTrigger:disabled,
-.input:disabled {
+.trigger:disabled {
   cursor: not-allowed;
   opacity: 0.65;
 }

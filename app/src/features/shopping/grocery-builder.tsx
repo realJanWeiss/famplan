@@ -1,5 +1,6 @@
 import { useAppForm } from "../../components/ui/use-app-form";
 import { Field } from "../../components/ui/field";
+import { FieldFrame } from "../../components/ui/field-frame";
 import { OptionField } from "../../components/ui/option-field";
 import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
@@ -253,8 +254,7 @@ export function GroceryBuilder({
                           </label>
                           {choice?.action === "manual" && (
                             <div className={styles.manual}>
-                              <Field.Root>
-                                <Field.Label>Quantity to buy</Field.Label>
+                              <FieldFrame label="Quantity to buy">
                                 <Field.Control
                                   aria-label={`Quantity to buy ${row.product_name}`}
                                   type="number"
@@ -266,9 +266,8 @@ export function GroceryBuilder({
                                     decide({ ...choice, quantity: Number(event.target.value) })
                                   }
                                 />
-                              </Field.Root>
-                              <Field.Root>
-                                <Field.Label>Purchase unit</Field.Label>
+                              </FieldFrame>
+                              <FieldFrame label="Purchase unit">
                                 <OptionField
                                   aria-label={`Purchase unit ${row.product_name}`}
                                   value={choice.unit_code || null}
@@ -284,7 +283,7 @@ export function GroceryBuilder({
                                   placeholder="Choose unit"
                                   required
                                 />
-                              </Field.Root>
+                              </FieldFrame>
                             </div>
                           )}
                         </fieldset>

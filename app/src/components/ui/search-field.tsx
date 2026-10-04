@@ -1,3 +1,4 @@
+import controlStyles from "./control.module.css";
 import styles from "./search-field.module.css";
 
 export function SearchField({
@@ -12,9 +13,10 @@ export function SearchField({
   onValueChange: (value: string) => void;
 }) {
   return (
-    <label className={styles.search}>
+    <label className={`${controlStyles.group} ${styles.search}`}>
       <span aria-hidden="true">⌕</span>
       <input
+        className={`${controlStyles.input} ${styles.input}`}
         type="search"
         aria-label={label}
         placeholder={placeholder}

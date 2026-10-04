@@ -16,6 +16,7 @@ import { Button, getButtonClassName } from "../../components/ui/button";
 import createActionStyles from "../../components/ui/list-create-action.module.css";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Field } from "../../components/ui/field";
+import { FieldFrame } from "../../components/ui/field-frame";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
 import { Panel } from "../../components/ui/panel";
@@ -229,8 +230,7 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                         <div className={styles.ingredientRow} key={ingredient.key}>
                           <form.Field name={`ingredients[${index}].productID`}>
                             {(field) => (
-                              <Field.Root>
-                                <Field.Label>Ingredient {index + 1}</Field.Label>
+                              <FieldFrame label={`Ingredient ${index + 1}`}>
                                 <OptionField
                                   options={productOptions}
                                   searchable
@@ -248,7 +248,7 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                                   householdID={householdID}
                                   onSelect={(id) => field.handleChange(String(id))}
                                 />
-                              </Field.Root>
+                              </FieldFrame>
                             )}
                           </form.Field>
                           <QuantityUnitFields
@@ -526,8 +526,7 @@ function RecipeCard({ recipe, userID, canEdit, onEdit, onDelete }: RecipeCardPro
         <Form formApi={reviewForm} className={styles.reviewForm}>
           <reviewForm.Field name="rating">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Your rating</Field.Label>
+              <FieldFrame label="Your rating">
                 <OptionField
                   options={[5, 4, 3, 2, 1].map((value) => ({
                     value: String(value),
@@ -537,7 +536,7 @@ function RecipeCard({ recipe, userID, canEdit, onEdit, onDelete }: RecipeCardPro
                   onValueChange={(value) => field.handleChange(value ?? "5")}
                   onBlur={field.handleBlur}
                 />
-              </Field.Root>
+              </FieldFrame>
             )}
           </reviewForm.Field>
           <reviewForm.AppField name="comment">
@@ -1082,8 +1081,7 @@ function CreateIngredientProduct({
         <>
           <form.Field name="name">
             {(field) => (
-              <Field.Root>
-                <Field.Label>New product name</Field.Label>
+              <FieldFrame label="New product name">
                 <Field.Control
                   value={field.state.value}
                   onValueChange={field.handleChange}
@@ -1103,7 +1101,7 @@ function CreateIngredientProduct({
                 >
                   Create and select
                 </Button>
-              </Field.Root>
+              </FieldFrame>
             )}
           </form.Field>
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>

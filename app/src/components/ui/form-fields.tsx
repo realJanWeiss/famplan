@@ -1,20 +1,19 @@
-import type { ReactNode } from "react";
 import { useSelector } from "@tanstack/react-form";
 import { Field, type FieldControlProps } from "./field";
+import { FieldFrame, type FieldFrameProps } from "./field-frame";
 import { OptionField, type OptionFieldProps } from "./option-field";
 import { useFieldContext } from "./form-context";
 
-type LabeledField = { label: ReactNode; className?: string };
+type LabeledField = Pick<FieldFrameProps, "label" | "description" | "error" | "className">;
 
 type InputFieldProps = LabeledField &
   Omit<FieldControlProps, "name" | "value" | "onValueChange" | "onBlur" | "className">;
 
-export function InputField({ label, className, ...props }: InputFieldProps) {
+export function InputField({ label, description, error, className, ...props }: InputFieldProps) {
   const field = useFieldContext<string>();
   const value = useSelector(field.store, (state) => state.value);
   return (
-    <Field.Root className={className}>
-      <Field.Label>{label}</Field.Label>
+    <FieldFrame label={label} description={description} error={error} className={className}>
       <Field.Control
         {...props}
         name={field.name}
@@ -22,19 +21,18 @@ export function InputField({ label, className, ...props }: InputFieldProps) {
         onValueChange={field.handleChange}
         onBlur={field.handleBlur}
       />
-    </Field.Root>
+    </FieldFrame>
   );
 }
 
 type SelectFieldProps = LabeledField &
   Omit<OptionFieldProps<string>, "name" | "value" | "onValueChange" | "onBlur" | "className">;
 
-export function SelectField({ label, className, ...props }: SelectFieldProps) {
+export function SelectField({ label, description, error, className, ...props }: SelectFieldProps) {
   const field = useFieldContext<string>();
   const value = useSelector(field.store, (state) => state.value);
   return (
-    <Field.Root className={className}>
-      <Field.Label>{label}</Field.Label>
+    <FieldFrame label={label} description={description} error={error} className={className}>
       <OptionField
         {...props}
         name={field.name}
@@ -42,7 +40,7 @@ export function SelectField({ label, className, ...props }: SelectFieldProps) {
         onValueChange={(nextValue) => field.handleChange(nextValue ?? "")}
         onBlur={field.handleBlur}
       />
-    </Field.Root>
+    </FieldFrame>
   );
 }
 

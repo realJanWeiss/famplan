@@ -6,7 +6,7 @@ import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { Icon } from "../../components/ui/icon";
 import { Button } from "../../components/ui/button";
 import createActionStyles from "../../components/ui/list-create-action.module.css";
-import { Field } from "../../components/ui/field";
+import { FieldFrame } from "../../components/ui/field-frame";
 import { Form } from "../../components/ui/form";
 import { OptionField } from "../../components/ui/option-field";
 import { Panel } from "../../components/ui/panel";
@@ -412,8 +412,7 @@ function TodosWorkspace({
           </form.AppField>
           <form.Field name="mode">
             {(field) => (
-              <Field.Root>
-                <Field.Label>Schedule</Field.Label>
+              <FieldFrame label="Schedule">
                 <OptionField
                   options={[
                     { value: "once", label: "One time" },
@@ -434,7 +433,7 @@ function TodosWorkspace({
                   aria-label="Schedule"
                   disabled={isEditing}
                 />
-              </Field.Root>
+              </FieldFrame>
             )}
           </form.Field>
 
@@ -447,8 +446,7 @@ function TodosWorkspace({
                   </form.AppField>
                   <form.Field name="status">
                     {(field) => (
-                      <Field.Root>
-                        <Field.Label>Status</Field.Label>
+                      <FieldFrame label="Status">
                         <OptionField
                           options={[
                             { value: "open", label: "Open" },
@@ -462,7 +460,7 @@ function TodosWorkspace({
                           onBlur={field.handleBlur}
                           aria-label="Status"
                         />
-                      </Field.Root>
+                      </FieldFrame>
                     )}
                   </form.Field>
                 </>
@@ -473,8 +471,7 @@ function TodosWorkspace({
                   </form.AppField>
                   <form.Field name="frequency">
                     {(field) => (
-                      <Field.Root>
-                        <Field.Label>Repeats</Field.Label>
+                      <FieldFrame label="Repeats">
                         <OptionField
                           options={RECURRENCE_FREQUENCIES.map((frequency) => ({
                             value: frequency,
@@ -489,7 +486,7 @@ function TodosWorkspace({
                           onBlur={field.handleBlur}
                           aria-label="Frequency"
                         />
-                      </Field.Root>
+                      </FieldFrame>
                     )}
                   </form.Field>
                   <form.AppField name="interval">
@@ -656,8 +653,7 @@ function TodosWorkspace({
           aside={`${todos.length} ${todos.length === 1 ? "task" : "tasks"}`}
         />
         <div className={styles.filters}>
-          <Field.Root>
-            <Field.Label>Show</Field.Label>
+          <FieldFrame label="Show">
             <OptionField
               options={[
                 { value: "all", label: "Everyone’s tasks" },
@@ -668,9 +664,8 @@ function TodosWorkspace({
               onValueChange={(value) => setAssigneeFilter((value ?? "all") as AssigneeFilter)}
               aria-label="Filter by assignee"
             />
-          </Field.Root>
-          <Field.Root>
-            <Field.Label>Status</Field.Label>
+          </FieldFrame>
+          <FieldFrame label="Status">
             <OptionField
               options={[
                 { value: "all", label: "All statuses" },
@@ -682,7 +677,7 @@ function TodosWorkspace({
               onValueChange={(value) => setStatusFilter((value ?? "all") as StatusFilter)}
               aria-label="Filter by status"
             />
-          </Field.Root>
+          </FieldFrame>
         </div>
         {todosQuery.isError ? (
           <p className={styles.empty} role="alert">

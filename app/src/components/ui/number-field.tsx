@@ -1,6 +1,6 @@
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { forwardRef, type ComponentPropsWithoutRef, type ComponentPropsWithRef } from "react";
-import fieldStyles from "./field.module.css";
+import controlStyles from "./control.module.css";
 import styles from "./number-field.module.css";
 import { styledClassName } from "./styled-class-name";
 
@@ -35,7 +35,7 @@ export const NumberField = forwardRef<HTMLDivElement, NumberFieldProps>(function
         <BaseNumberField.Input
           {...inputProps}
           className={styledClassName(
-            `${fieldStyles.control} ${styles.input}`,
+            `${controlStyles.control} ${styles.input}`,
             inputProps?.className,
           )}
         />

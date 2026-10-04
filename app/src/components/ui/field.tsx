@@ -1,5 +1,6 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
+import controlStyles from "./control.module.css";
 import styles from "./field.module.css";
 import { styledClassName } from "./styled-class-name";
 
@@ -55,8 +56,8 @@ export const FieldControl = forwardRef<HTMLElement, FieldControlProps>(function 
   return (
     <BaseField.Control
       ref={ref}
-      className={styledClassName(styles.control, className)}
       {...props}
+      className={styledClassName(controlStyles.control, className)}
     />
   );
 });

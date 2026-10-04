@@ -2,6 +2,7 @@ import { QuantityUnitFields } from "../../components/ui/quantity-unit-fields";
 import { useAppForm } from "../../components/ui/use-app-form";
 import { SearchField } from "../../components/ui/search-field";
 import { Field } from "../../components/ui/field";
+import { FieldFrame } from "../../components/ui/field-frame";
 import { OptionField } from "../../components/ui/option-field";
 import { useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
@@ -553,8 +554,7 @@ export function ShoppingPanel() {
             </div>
             <itemForm.Field name="shopping_list_id">
               {(field) => (
-                <Field.Root>
-                  <Field.Label>Shopping list</Field.Label>
+                <FieldFrame label="Shopping list">
                   <OptionField
                     value={field.state.value}
                     onBlur={field.handleBlur}
@@ -564,7 +564,7 @@ export function ShoppingPanel() {
                     options={lists.map((l) => ({ value: l.id, label: l.name }))}
                     required
                   />
-                </Field.Root>
+                </FieldFrame>
               )}
             </itemForm.Field>
             <itemForm.AppField name="note">
@@ -633,8 +633,7 @@ export function ShoppingPanel() {
                       </legend>
                       <p>On list: {formatAmount(p.item.quantity_value, p.item.unit_symbol)}</p>
                       <div className={styles.twoColumns}>
-                        <Field.Root>
-                          <Field.Label>Actually bought</Field.Label>
+                        <FieldFrame label="Actually bought">
                           <Field.Control
                             onBlur={field.handleBlur}
                             required={p.selected}
@@ -645,9 +644,8 @@ export function ShoppingPanel() {
                             value={p.quantity}
                             onChange={(e) => change({ quantity: e.target.value })}
                           />
-                        </Field.Root>
-                        <Field.Root>
-                          <Field.Label>Bought unit</Field.Label>
+                        </FieldFrame>
+                        <FieldFrame label="Bought unit">
                           <OptionField
                             onBlur={field.handleBlur}
                             disabled={!p.selected}
@@ -659,10 +657,9 @@ export function ShoppingPanel() {
                             }))}
                             required={p.selected}
                           />
-                        </Field.Root>
+                        </FieldFrame>
                       </div>
-                      <Field.Root>
-                        <Field.Label>Expiry (optional)</Field.Label>
+                      <FieldFrame label="Expiry (optional)">
                         <Field.Control
                           onBlur={field.handleBlur}
                           disabled={!p.selected}
@@ -670,16 +667,15 @@ export function ShoppingPanel() {
                           value={p.expiry}
                           onChange={(e) => change({ expiry: e.target.value })}
                         />
-                      </Field.Root>
-                      <Field.Root>
-                        <Field.Label>Inventory note</Field.Label>
+                      </FieldFrame>
+                      <FieldFrame label="Inventory note">
                         <Field.Control
                           onBlur={field.handleBlur}
                           disabled={!p.selected}
                           value={p.note}
                           onChange={(e) => change({ note: e.target.value })}
                         />
-                      </Field.Root>
+                      </FieldFrame>
                     </fieldset>
                   );
                 }}
