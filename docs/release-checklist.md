@@ -1,37 +1,39 @@
 # Release checklist
 
-Run the automated local release gate from the repository root:
+Run the local release gate from the repository root:
 
 ```sh
 pnpm verify:release
 ```
 
-It runs the complete browser/MCP acceptance suite against a disposable D1
-database, builds the production Worker, reapplies the committed migrations to
-a second fresh database, checks the migrated schema, exercises an SSR deep link,
-writes data through MCP, restarts the Worker, verifies the session and data,
-checks structured MCP logs, and confirms that production-mode auth cookies are
-`Secure`, `HttpOnly`, and `SameSite=Lax`.
+The additional Worker checks are defined in
+[verify-release.mjs](../app/scripts/verify-release.mjs).
 
-Before the first production deployment:
+## First deployment setup
 
-- Replace the placeholder D1 `database_id` in `app/wrangler.jsonc` with the
-  production database ID. The deployment command refuses to continue while
-  the placeholder remains.
-- Set `BETTER_AUTH_URL` to the public HTTPS origin as a Worker variable.
-- Set a random `BETTER_AUTH_SECRET` of at least 32 characters with
-  `wrangler secret put BETTER_AUTH_SECRET`. Never commit it.
-- Add any additional HTTPS origins to `BETTER_AUTH_TRUSTED_ORIGINS` only when
-  the browser UI genuinely uses them.
-- Apply reviewed migrations with
-  `wrangler d1 migrations apply famplan --remote` before deploying.
-- On a fresh production database, create the first owner with
-  `pnpm --dir app bootstrap:owner` after applying migrations and before the
-  first sign-in.
-- Deploy with `pnpm --dir app deploy`, then check `/api/health` and sign in.
-- Complete one family workflow in the browser and through an OAuth-authenticated
-  MCP client. Check discovery, sign-in, consent, refresh, and disconnect using
-  the [MCP OAuth guide](mcp-oauth.md). Restart or redeploy the Worker and verify
-  the session and data.
-- Confirm `mcp_request` entries are present in Cloudflare logs and contain the
-  same request ID returned in the `x-request-id` response header.
+- Confirm the D1 database ID and public HTTPS `BETTER_AUTH_URL` in
+  [wrangler.jsonc](../app/wrangler.jsonc).
+- Set a random secret of at least 32 characters with
+  `pnpm --dir app exec wrangler secret put BETTER_AUTH_SECRET`. Keep it stable
+  across deployments and out of Git.
+- If the UI uses additional HTTPS origins, configure them in
+  `BETTER_AUTH_TRUSTED_ORIGINS` as a comma-separated list.
+
+## Deploy
+
+Apply reviewed migrations before deploying the Worker:
+
+```sh
+pnpm --dir app exec wrangler d1 migrations apply famplan --remote
+```
+
+On an empty production database, run `pnpm --dir app bootstrap:owner` once
+after migrations to create the first household and owner.
+
+```sh
+pnpm --dir app deploy
+```
+
+Check `/api/health`, sign in, and complete a browser workflow. Connect an MCP
+client and check consent, refresh, and disconnect. Confirm `mcp_request` logs
+contain the request ID from the `x-request-id` response header.
