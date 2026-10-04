@@ -1,4 +1,4 @@
-import { householdProductScope } from "../../server/catalog-context";
+import { validateHouseholdProduct, validateUnit } from "../products/service";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import {
@@ -10,7 +10,7 @@ import {
   units,
 } from "../../server/db/schema";
 import { cleanName, iso } from "../../server/format";
-import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
+import { normalizeOptionalIsoDate, normalizeQuantityInput } from "../../server/validation";
 import { formatAmount } from "../products/format-unit";
 import type {
   PutAwayInput,
@@ -24,27 +24,7 @@ import type {
 export const GROCERY_SYSTEM_KEY = "grocery" as const;
 export const GROCERY_LIST_NAME = "Grocery" as const;
 
-export type ShoppingListItem = {
-  id: number;
-  household_id: number;
-  shopping_list_id: number;
-  shopping_list_name: string;
-  product_id: number;
-  product_name: string;
-  quantity_value: number;
-  unit_code: string;
-  unit_name: string;
-  unit_symbol: string;
-  formatted_amount: string;
-  note: string | null;
-  revision: number;
-  transfer_inventory_item_id: number | null;
-  transferred: boolean;
-  checked_at: string | null;
-  checked_by_member_id: number | null;
-  created_at: string;
-  updated_at: string;
-};
+export type ShoppingListItem = ReturnType<typeof toPublicItem>;
 
 export type ShoppingList = {
   id: number;
@@ -75,32 +55,16 @@ function normalizeItemInput(input: ShoppingListItemInput) {
   if (!Number.isInteger(input.product_id) || input.product_id <= 0) {
     throw new AppError("BAD_REQUEST", "product not found");
   }
-  if (!Number.isFinite(input.quantity_value) || input.quantity_value < 0) {
-    throw new AppError("BAD_REQUEST", "shopping quantity must be zero or greater");
-  }
-  const unitCode = input.unit_code.trim().toLowerCase();
-  if (!unitCode) throw new AppError("BAD_REQUEST", "shopping unit is required");
-
   return {
     product_id: input.product_id,
-    quantity_value: input.quantity_value,
-    unit_code: unitCode,
-    note: normalizeOptionalText(input.note),
+    ...normalizeQuantityInput(input, "shopping"),
   };
 }
 
 function normalizeInventoryInput(input: ShoppingInventoryInput) {
-  if (!Number.isFinite(input.quantity_value) || input.quantity_value < 0) {
-    throw new AppError("BAD_REQUEST", "inventory quantity must be zero or greater");
-  }
-  const unitCode = input.unit_code.trim().toLowerCase();
-  if (!unitCode) throw new AppError("BAD_REQUEST", "inventory unit is required");
-
   return {
-    quantity_value: input.quantity_value,
-    unit_code: unitCode,
+    ...normalizeQuantityInput(input, "inventory"),
     expiration_date: normalizeOptionalIsoDate(input.expiration_date, "expiration date"),
-    note: normalizeOptionalText(input.note),
   };
 }
 
@@ -112,46 +76,10 @@ function isGroceryDeleteError(error: unknown) {
   return error instanceof Error && /grocery shopping list cannot be deleted/i.test(error.message);
 }
 
-async function validateProduct(ctx: AppContext, productID: number) {
-  const rows = await ctx.db
-    .select({ id: products.id })
-    .from(products)
-    .where(and(eq(products.id, productID), householdProductScope(ctx)))
-    .limit(1);
-  if (!rows[0]) throw new AppError("BAD_REQUEST", "product not found");
-}
+type ShoppingListRow = typeof shoppingLists.$inferSelect;
 
-async function validateUnit(ctx: AppContext, unitCode: string) {
-  const rows = await ctx.db
-    .select({ code: units.code })
-    .from(units)
-    .where(eq(units.code, unitCode))
-    .limit(1);
-  if (!rows[0]) throw new AppError("BAD_REQUEST", "unit not found");
-}
-
-function shoppingListSelect() {
-  return {
-    id: shoppingLists.id,
-    householdId: shoppingLists.householdId,
-    name: shoppingLists.name,
-    systemKey: shoppingLists.systemKey,
-    createdAt: shoppingLists.createdAt,
-    updatedAt: shoppingLists.updatedAt,
-  };
-}
-
-type ShoppingListRow = {
-  id: number;
-  householdId: number;
-  name: string;
-  systemKey: string | null;
-  createdAt: Date | number | string;
-  updatedAt: Date | number | string;
-};
-
-function shoppingListItemSelect() {
-  return {
+function shoppingItemQuery(ctx: AppContext) {
+  const selection = {
     id: shoppingListItems.id,
     householdId: shoppingLists.householdId,
     shoppingListId: shoppingListItems.shoppingListId,
@@ -173,30 +101,17 @@ function shoppingListItemSelect() {
     createdAt: shoppingListItems.createdAt,
     updatedAt: shoppingListItems.updatedAt,
   };
+  return ctx.db
+    .select(selection)
+    .from(shoppingListItems)
+    .innerJoin(shoppingLists, eq(shoppingLists.id, shoppingListItems.shoppingListId))
+    .innerJoin(products, eq(products.id, shoppingListItems.productId))
+    .innerJoin(units, eq(units.code, shoppingListItems.unitCode));
 }
 
-type ShoppingListItemRow = {
-  id: number;
-  householdId: number;
-  shoppingListId: number;
-  shoppingListName: string;
-  productId: number;
-  productName: string;
-  quantityValue: number;
-  unitCode: string;
-  unitName: string;
-  unitSymbol: string;
-  note: string | null;
-  revision: number;
-  transferInventoryItemId: number | null;
-  transferred: number;
-  checkedAt: Date | number | string | null;
-  checkedByMemberId: number | null;
-  createdAt: Date | number | string;
-  updatedAt: Date | number | string;
-};
+type ShoppingListItemRow = Awaited<ReturnType<typeof shoppingItemQuery>>[number];
 
-function toPublicItem(row: ShoppingListItemRow): ShoppingListItem {
+function toPublicItem(row: ShoppingListItemRow) {
   return {
     id: row.id,
     household_id: row.householdId,
@@ -234,7 +149,7 @@ function toPublicList(row: ShoppingListRow, items: ShoppingListItem[] = []): Sho
 
 export async function ensureGroceryList(ctx: AppContext) {
   const existing = await ctx.db
-    .select(shoppingListSelect())
+    .select()
     .from(shoppingLists)
     .where(
       and(
@@ -263,7 +178,7 @@ export async function ensureGroceryList(ctx: AppContext) {
   }
 
   const grocery = await ctx.db
-    .select(shoppingListSelect())
+    .select()
     .from(shoppingLists)
     .where(
       and(
@@ -278,7 +193,7 @@ export async function ensureGroceryList(ctx: AppContext) {
 
 async function loadShoppingListRow(ctx: AppContext, listID: number) {
   const rows = await ctx.db
-    .select(shoppingListSelect())
+    .select()
     .from(shoppingLists)
     .where(
       and(eq(shoppingLists.id, listID), eq(shoppingLists.householdId, ctx.identity.householdId)),
@@ -290,12 +205,7 @@ async function loadShoppingListRow(ctx: AppContext, listID: number) {
 }
 
 async function listItemsForList(ctx: AppContext, listID: number) {
-  const rows = await ctx.db
-    .select(shoppingListItemSelect())
-    .from(shoppingListItems)
-    .innerJoin(shoppingLists, eq(shoppingLists.id, shoppingListItems.shoppingListId))
-    .innerJoin(products, eq(products.id, shoppingListItems.productId))
-    .innerJoin(units, eq(units.code, shoppingListItems.unitCode))
+  const rows = await shoppingItemQuery(ctx)
     .where(
       and(
         eq(shoppingListItems.shoppingListId, listID),
@@ -312,12 +222,7 @@ async function loadShoppingList(ctx: AppContext, listID: number) {
 }
 
 async function loadShoppingListItem(ctx: AppContext, itemID: number) {
-  const rows = await ctx.db
-    .select(shoppingListItemSelect())
-    .from(shoppingListItems)
-    .innerJoin(shoppingLists, eq(shoppingLists.id, shoppingListItems.shoppingListId))
-    .innerJoin(products, eq(products.id, shoppingListItems.productId))
-    .innerJoin(units, eq(units.code, shoppingListItems.unitCode))
+  const rows = await shoppingItemQuery(ctx)
     .where(
       and(
         eq(shoppingListItems.id, itemID),
@@ -333,7 +238,7 @@ async function loadShoppingListItem(ctx: AppContext, itemID: number) {
 export async function listShoppingLists(ctx: AppContext) {
   await ensureGroceryList(ctx);
   const rows = await ctx.db
-    .select(shoppingListSelect())
+    .select()
     .from(shoppingLists)
     .where(eq(shoppingLists.householdId, ctx.identity.householdId))
     .orderBy(
@@ -366,7 +271,7 @@ export async function createShoppingList(ctx: AppContext, input: ShoppingListInp
         createdAt: new Date(),
         updatedAt: new Date(),
       })
-      .returning(shoppingListSelect());
+      .returning();
     const row = rows[0];
     if (!row) throw new Error("shopping list insert returned no row");
     return toPublicList(row);
@@ -395,7 +300,7 @@ export async function updateShoppingList(
       .where(
         and(eq(shoppingLists.id, listID), eq(shoppingLists.householdId, ctx.identity.householdId)),
       )
-      .returning(shoppingListSelect());
+      .returning();
     const row = rows[0];
     if (!row) throw new AppError("NOT_FOUND", "shopping list not found");
     return toPublicList(row, await listItemsForList(ctx, listID));
@@ -439,7 +344,7 @@ export async function createShoppingListItem(
 ) {
   await loadShoppingListRow(ctx, listID);
   const normalized = normalizeItemInput(input);
-  await validateProduct(ctx, normalized.product_id);
+  await validateHouseholdProduct(ctx, normalized.product_id);
   await validateUnit(ctx, normalized.unit_code);
   const now = new Date();
   const rows = await ctx.db
@@ -466,7 +371,7 @@ export async function updateShoppingListItem(
 ) {
   const existing = await loadShoppingListItem(ctx, itemID);
   const normalized = normalizeItemInput(input);
-  await validateProduct(ctx, normalized.product_id);
+  await validateHouseholdProduct(ctx, normalized.product_id);
   await validateUnit(ctx, normalized.unit_code);
   const shoppingListID = input.shopping_list_id ?? existing.shopping_list_id;
   await loadShoppingListRow(ctx, shoppingListID);

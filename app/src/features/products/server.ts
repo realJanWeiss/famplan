@@ -5,11 +5,7 @@ import {
 } from "../../server/catalog-context";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-  getSessionContext,
-  requireHouseholdContext,
-  selectHouseholdContext,
-} from "../../server/context";
+import { getHouseholdContext as context } from "../../server/context";
 
 import { productInputSchema } from "./schema";
 import {
@@ -22,13 +18,6 @@ import {
   unarchiveProduct,
   updateProduct,
 } from "./service";
-
-async function context(householdId?: number) {
-  const account = await getSessionContext();
-  return householdId === undefined
-    ? requireHouseholdContext(account)
-    : selectHouseholdContext(account, householdId);
-}
 
 const scope = { householdId: z.number().int().positive().optional() };
 const productID = z.object({ productID: z.number().int().positive(), ...scope });

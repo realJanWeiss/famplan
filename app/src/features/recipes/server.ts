@@ -5,11 +5,7 @@ import {
 } from "../../server/catalog-context";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-  getSessionContext,
-  requireHouseholdContext,
-  selectHouseholdContext,
-} from "../../server/context";
+import { getHouseholdContext as context } from "../../server/context";
 import { recipeInputSchema } from "./schema";
 import {
   createRecipe,
@@ -23,12 +19,6 @@ import {
 
 const scope = { householdId: z.number().int().positive().optional() };
 const recipeID = z.object({ recipeID: z.number().int().positive(), ...scope });
-async function context(householdId?: number) {
-  const account = await getSessionContext();
-  return householdId === undefined
-    ? requireHouseholdContext(account)
-    : selectHouseholdContext(account, householdId);
-}
 export const getRecipes = createServerFn({ method: "GET" })
   .validator(z.object(scope))
   .handler(async ({ data }) => listHouseholdRecipes(await context(data.householdId)));

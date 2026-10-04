@@ -23,22 +23,13 @@ export type Unit = {
   base_multiplier: number;
 };
 
-export type Product = {
-  id: number;
-  catalog_id: number;
-  name: string;
-  normalized_name: string;
-  default_unit_code: string | null;
-  archived_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
+export type Product = ReturnType<typeof toProduct>;
 
 export function normalizeName(value: string) {
   return cleanName(value).toLowerCase();
 }
 
-function toProduct(row: typeof products.$inferSelect): Product {
+function toProduct(row: typeof products.$inferSelect) {
   return {
     id: row.id,
     catalog_id: row.catalogId,
@@ -103,7 +94,19 @@ export async function getProduct(ctx: CatalogContext, productId: number) {
   return toProduct(row[0]);
 }
 
-async function validateUnit(ctx: CatalogContext, code: string | null | undefined) {
+export async function validateHouseholdProduct(ctx: AppContext, productID: number) {
+  const rows = await ctx.db
+    .select({ id: products.id })
+    .from(products)
+    .where(and(eq(products.id, productID), householdProductScope(ctx)))
+    .limit(1);
+  if (!rows[0]) throw new AppError("BAD_REQUEST", "product not found");
+}
+
+export async function validateUnit(
+  ctx: Pick<CatalogContext, "db">,
+  code: string | null | undefined,
+) {
   const normalized = code?.trim().toLowerCase() ?? "";
   if (!normalized) return null;
   const row = await ctx.db

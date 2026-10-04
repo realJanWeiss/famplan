@@ -35,21 +35,7 @@ export type TodoListInput = {
   status_filter?: string | null;
 };
 
-export type Todo = {
-  id: number;
-  household_id: number;
-  recurrence_id: number | null;
-  occurrence_date: string | null;
-  title: string;
-  assignee_member_id: number | null;
-  assignee_name: string | null;
-  due_date: string | null;
-  status: TodoStatus;
-  completed_at: string | null;
-  completed_by_member_id: number | null;
-  created_at: string;
-  updated_at: string;
-};
+export type Todo = ReturnType<typeof toPublicTodo>;
 
 export type TodoAssignee = {
   id: number;
@@ -75,23 +61,7 @@ export type TodoRecurrenceInput = {
   active?: boolean;
 };
 
-export type TodoRecurrence = {
-  id: number;
-  household_id: number;
-  title: string;
-  default_assignee_member_id: number | null;
-  start_date: string;
-  recurrence_rule: string;
-  frequency: RecurrenceFrequency;
-  interval: number;
-  weekdays: RecurrenceWeekday[];
-  end_date: string | null;
-  active: boolean;
-  next_todo_id: number | null;
-  next_occurrence_date: string | null;
-  created_at: string;
-  updated_at: string;
-};
+export type TodoRecurrence = ReturnType<typeof toPublicRecurrence>;
 
 function normalizeStatus(value: string): TodoStatus {
   const status = value.trim().toLowerCase();
@@ -210,8 +180,8 @@ async function validateAssignee(ctx: AppContext, memberID: number | null) {
   if (!rows[0]) throw new AppError("BAD_REQUEST", "assignee not found");
 }
 
-function todoSelect() {
-  return {
+function todoQuery(ctx: AppContext) {
+  const selection = {
     id: todos.id,
     householdId: todos.householdId,
     recurrenceId: todos.recurrenceId,
@@ -226,25 +196,16 @@ function todoSelect() {
     createdAt: todos.createdAt,
     updatedAt: todos.updatedAt,
   };
+  return ctx.db
+    .select(selection)
+    .from(todos)
+    .leftJoin(householdMembers, eq(householdMembers.id, todos.assigneeMemberId))
+    .leftJoin(user, eq(user.id, householdMembers.userId));
 }
 
-type TodoRow = {
-  id: number;
-  householdId: number;
-  recurrenceId: number | null;
-  occurrenceDate: string | null;
-  title: string;
-  assigneeMemberId: number | null;
-  assigneeName: string | null;
-  dueDate: string | null;
-  status: string;
-  completedAt: Date | number | string | null;
-  completedByMemberId: number | null;
-  createdAt: Date | number | string;
-  updatedAt: Date | number | string;
-};
+type TodoRow = Awaited<ReturnType<typeof todoQuery>>[number];
 
-function toPublicTodo(row: TodoRow): Todo {
+function toPublicTodo(row: TodoRow) {
   return {
     id: row.id,
     household_id: row.householdId,
@@ -263,14 +224,10 @@ function toPublicTodo(row: TodoRow): Todo {
 }
 
 async function loadTodoRow(ctx: AppContext, todoID: number) {
-  const rows = await ctx.db
-    .select(todoSelect())
-    .from(todos)
-    .leftJoin(householdMembers, eq(householdMembers.id, todos.assigneeMemberId))
-    .leftJoin(user, eq(user.id, householdMembers.userId))
+  const rows = await todoQuery(ctx)
     .where(and(eq(todos.id, todoID), eq(todos.householdId, ctx.identity.householdId)))
     .limit(1);
-  const row = rows[0] as TodoRow | undefined;
+  const row = rows[0];
   if (!row) throw new AppError("NOT_FOUND", "todo not found");
   return row;
 }
@@ -296,8 +253,8 @@ function completionAudit(
   return { completedAt: now, completedByMemberId: ctx.identity.memberId };
 }
 
-function recurrenceSelect() {
-  return {
+function recurrenceQuery(ctx: AppContext) {
+  const selection = {
     id: todoRecurrences.id,
     householdId: todoRecurrences.householdId,
     title: todoRecurrences.title,
@@ -311,24 +268,15 @@ function recurrenceSelect() {
     createdAt: todoRecurrences.createdAt,
     updatedAt: todoRecurrences.updatedAt,
   };
+  return ctx.db
+    .select(selection)
+    .from(todoRecurrences)
+    .leftJoin(todos, and(eq(todos.recurrenceId, todoRecurrences.id), eq(todos.status, "open")));
 }
 
-type TodoRecurrenceRow = {
-  id: number;
-  householdId: number;
-  title: string;
-  defaultAssigneeMemberId: number | null;
-  startDate: string;
-  recurrenceRule: string;
-  endDate: string | null;
-  active: boolean;
-  nextTodoId: number | null;
-  nextOccurrenceDate: string | null;
-  createdAt: Date | number | string;
-  updatedAt: Date | number | string;
-};
+type TodoRecurrenceRow = Awaited<ReturnType<typeof recurrenceQuery>>[number];
 
-function toPublicRecurrence(row: TodoRecurrenceRow): TodoRecurrence {
+function toPublicRecurrence(row: TodoRecurrenceRow) {
   let pattern: RecurrencePattern;
   try {
     pattern = parseRecurrenceRule(row.recurrenceRule);
@@ -355,10 +303,7 @@ function toPublicRecurrence(row: TodoRecurrenceRow): TodoRecurrence {
 }
 
 async function loadTodoRecurrenceRow(ctx: AppContext, recurrenceID: number) {
-  const rows = await ctx.db
-    .select(recurrenceSelect())
-    .from(todoRecurrences)
-    .leftJoin(todos, and(eq(todos.recurrenceId, todoRecurrences.id), eq(todos.status, "open")))
+  const rows = await recurrenceQuery(ctx)
     .where(
       and(
         eq(todoRecurrences.id, recurrenceID),
@@ -366,7 +311,7 @@ async function loadTodoRecurrenceRow(ctx: AppContext, recurrenceID: number) {
       ),
     )
     .limit(1);
-  const row = rows[0] as TodoRecurrenceRow | undefined;
+  const row = rows[0];
   if (!row) throw new AppError("NOT_FOUND", "todo recurrence not found");
   return row;
 }
@@ -492,15 +437,11 @@ export async function listTodos(ctx: AppContext, input: TodoListInput = {}) {
   }
   if (statusFilter) filters.push(eq(todos.status, statusFilter));
 
-  const rows = await ctx.db
-    .select(todoSelect())
-    .from(todos)
-    .leftJoin(householdMembers, eq(householdMembers.id, todos.assigneeMemberId))
-    .leftJoin(user, eq(user.id, householdMembers.userId))
+  const rows = await todoQuery(ctx)
     .where(and(...filters))
     .orderBy(sql`${todos.dueDate} IS NOT NULL`, asc(todos.dueDate), asc(todos.id));
 
-  return { todos: rows.map((row) => toPublicTodo(row as TodoRow)) };
+  return { todos: rows.map(toPublicTodo) };
 }
 
 export async function getTodo(ctx: AppContext, todoID: number) {
@@ -774,13 +715,10 @@ export async function deleteTodo(
 }
 
 export async function listTodoRecurrences(ctx: AppContext) {
-  const rows = await ctx.db
-    .select(recurrenceSelect())
-    .from(todoRecurrences)
-    .leftJoin(todos, and(eq(todos.recurrenceId, todoRecurrences.id), eq(todos.status, "open")))
+  const rows = await recurrenceQuery(ctx)
     .where(eq(todoRecurrences.householdId, ctx.identity.householdId))
     .orderBy(asc(todoRecurrences.startDate), asc(todoRecurrences.id));
-  return { recurrences: rows.map((row) => toPublicRecurrence(row as TodoRecurrenceRow)) };
+  return { recurrences: rows.map(toPublicRecurrence) };
 }
 
 export async function getTodoRecurrence(ctx: AppContext, recurrenceID: number) {

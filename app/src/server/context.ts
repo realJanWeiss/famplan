@@ -236,7 +236,17 @@ export function requireHouseholdContext(context: SessionContext): AppContext {
 }
 
 export async function getAppContext(request?: Request): Promise<AppContext> {
-  return requireHouseholdContext(await getSessionContext(request));
+  return getHouseholdContext(undefined, request);
+}
+
+export async function getHouseholdContext(
+  householdId?: number,
+  request?: Request,
+): Promise<AppContext> {
+  const account = await getSessionContext(request);
+  return householdId === undefined
+    ? requireHouseholdContext(account)
+    : selectHouseholdContext(account, householdId);
 }
 
 function publicHousehold(membership: HouseholdMembership) {

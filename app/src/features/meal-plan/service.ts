@@ -14,20 +14,7 @@ export type MealPlanListInput = {
   to_date?: string | null;
 };
 
-export type MealPlanItem = {
-  id: number;
-  household_id: number;
-  planned_date: string;
-  meal_slot: MealSlot;
-  recipe_id: number;
-  recipe_name: string;
-  catalog_id: number;
-  servings: number;
-  created_by_member_id: number | null;
-  note: string | null;
-  created_at: string;
-  updated_at: string;
-};
+export type MealPlanItem = ReturnType<typeof toPublicMealPlanItem>;
 
 function normalizeSlot(value: string): MealSlot {
   const slot = value.trim().toLowerCase();
@@ -64,8 +51,8 @@ async function validateRecipe(ctx: AppContext, recipeID: number) {
   if (!rows[0]) throw new AppError("BAD_REQUEST", "recipe not found");
 }
 
-function mealPlanSelect() {
-  return {
+function mealPlanQuery(ctx: AppContext) {
+  const selection = {
     id: mealPlanItems.id,
     householdId: mealPlanItems.householdId,
     plannedDate: mealPlanItems.plannedDate,
@@ -79,24 +66,15 @@ function mealPlanSelect() {
     createdAt: mealPlanItems.createdAt,
     updatedAt: mealPlanItems.updatedAt,
   };
+  return ctx.db
+    .select(selection)
+    .from(mealPlanItems)
+    .innerJoin(recipes, eq(recipes.id, mealPlanItems.recipeId));
 }
 
-type MealPlanRow = {
-  id: number;
-  householdId: number;
-  plannedDate: string;
-  mealSlot: string;
-  recipeId: number;
-  recipeName: string;
-  catalogId: number;
-  servings: number;
-  createdByMemberId: number | null;
-  note: string | null;
-  createdAt: Date | number | string;
-  updatedAt: Date | number | string;
-};
+type MealPlanRow = Awaited<ReturnType<typeof mealPlanQuery>>[number];
 
-function toPublicMealPlanItem(row: MealPlanRow): MealPlanItem {
+function toPublicMealPlanItem(row: MealPlanRow) {
   return {
     id: row.id,
     household_id: row.householdId,
@@ -118,10 +96,7 @@ function isUniqueConstraint(error: unknown) {
 }
 
 async function loadMealPlanItem(ctx: AppContext, itemID: number) {
-  const rows = await ctx.db
-    .select(mealPlanSelect())
-    .from(mealPlanItems)
-    .innerJoin(recipes, eq(recipes.id, mealPlanItems.recipeId))
+  const rows = await mealPlanQuery(ctx)
     .where(
       and(eq(mealPlanItems.id, itemID), eq(mealPlanItems.householdId, ctx.identity.householdId)),
     )
@@ -142,10 +117,7 @@ export async function listMealPlan(ctx: AppContext, input: MealPlanListInput = {
   if (fromDate) filters.push(gte(mealPlanItems.plannedDate, fromDate));
   if (toDate) filters.push(lte(mealPlanItems.plannedDate, toDate));
 
-  const rows = await ctx.db
-    .select(mealPlanSelect())
-    .from(mealPlanItems)
-    .innerJoin(recipes, eq(recipes.id, mealPlanItems.recipeId))
+  const rows = await mealPlanQuery(ctx)
     .where(and(...filters))
     .orderBy(
       asc(mealPlanItems.plannedDate),

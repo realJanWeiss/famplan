@@ -18,38 +18,7 @@ import {
   units,
 } from "../../server/db/schema";
 
-export type Recipe = {
-  id: number;
-  catalog_id: number;
-  name: string;
-  description: string | null;
-  servings: number;
-  created_by_user_id: string | null;
-  ingredients: Array<{
-    id: number;
-    recipe_id: number;
-    product_id: number;
-    product_name: string;
-    position: number;
-    quantity_value: number | null;
-    unit_code: string | null;
-    optional: boolean;
-    note: string | null;
-  }>;
-  steps: Array<{ id: number; recipe_id: number; position: number; instruction: string }>;
-  reviews: Array<{
-    id: number;
-    recipe_id: number;
-    user_id: string;
-    user_name: string;
-    rating: number;
-    comment: string | null;
-    created_at: string;
-    updated_at: string;
-  }>;
-  created_at: string;
-  updated_at: string;
-};
+export type Recipe = Awaited<ReturnType<typeof loadRecipes>>[number];
 
 function normalizeInput(input: RecipeInput): RecipeInput {
   const name = cleanName(input.name);
@@ -155,7 +124,7 @@ async function loadRecipes(
   ctx: AuthContext,
   recipeID: number | undefined,
   catalogScope: ReturnType<typeof householdRecipeScope>,
-): Promise<Recipe[]> {
+) {
   const scope = and(catalogScope, recipeID === undefined ? undefined : eq(recipes.id, recipeID));
   // A scoped subquery avoids one bind parameter per recipe (and D1's parameter limit).
   const visibleRecipeIDs = ctx.db.select({ id: recipes.id }).from(recipes).where(scope);

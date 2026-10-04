@@ -1,70 +1,27 @@
-import { householdProductScope } from "../../server/catalog-context";
+import { validateHouseholdProduct, validateUnit } from "../products/service";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import { inventoryItems, products, units } from "../../server/db/schema";
 import { iso } from "../../server/format";
-import { normalizeOptionalIsoDate, normalizeOptionalText } from "../../server/validation";
+import { normalizeOptionalIsoDate, normalizeQuantityInput } from "../../server/validation";
 import { formatAmount } from "../products/format-unit";
 import type { InventoryInput, InventoryUpdateInput } from "./schema";
 
-export type InventoryItem = {
-  id: number;
-  household_id: number;
-  product_id: number;
-  product_name: string;
-  quantity_value: number;
-  unit_code: string;
-  unit_name: string;
-  unit_symbol: string;
-  expiration_date: string | null;
-  note: string | null;
-  revision: number;
-  created_at: string;
-  updated_at: string;
-};
+export type InventoryItem = ReturnType<typeof toPublicInventoryItem>;
 
 function normalizeInput(input: InventoryInput) {
   if (!Number.isInteger(input.product_id) || input.product_id <= 0) {
     throw new AppError("BAD_REQUEST", "product not found");
   }
-  if (!Number.isFinite(input.quantity_value) || input.quantity_value < 0) {
-    throw new AppError("BAD_REQUEST", "inventory quantity must be zero or greater");
-  }
-
-  const unitCode = input.unit_code.trim().toLowerCase();
-  if (!unitCode) {
-    throw new AppError("BAD_REQUEST", "inventory unit is required");
-  }
-
   return {
     product_id: input.product_id,
-    quantity_value: input.quantity_value,
-    unit_code: unitCode,
+    ...normalizeQuantityInput(input, "inventory"),
     expiration_date: normalizeOptionalIsoDate(input.expiration_date, "expiration date"),
-    note: normalizeOptionalText(input.note),
   };
 }
 
-async function validateProduct(ctx: AppContext, productID: number) {
-  const rows = await ctx.db
-    .select({ id: products.id })
-    .from(products)
-    .where(and(eq(products.id, productID), householdProductScope(ctx)))
-    .limit(1);
-  if (!rows[0]) throw new AppError("BAD_REQUEST", "product not found");
-}
-
-async function validateUnit(ctx: AppContext, unitCode: string) {
-  const rows = await ctx.db
-    .select({ code: units.code })
-    .from(units)
-    .where(eq(units.code, unitCode))
-    .limit(1);
-  if (!rows[0]) throw new AppError("BAD_REQUEST", "unit not found");
-}
-
-function inventorySelect() {
-  return {
+function inventoryQuery(ctx: AppContext) {
+  const selection = {
     id: inventoryItems.id,
     householdId: inventoryItems.householdId,
     productId: inventoryItems.productId,
@@ -79,25 +36,16 @@ function inventorySelect() {
     createdAt: inventoryItems.createdAt,
     updatedAt: inventoryItems.updatedAt,
   };
+  return ctx.db
+    .select(selection)
+    .from(inventoryItems)
+    .innerJoin(products, eq(products.id, inventoryItems.productId))
+    .innerJoin(units, eq(units.code, inventoryItems.unitCode));
 }
 
-type InventoryRow = {
-  id: number;
-  householdId: number;
-  productId: number;
-  productName: string;
-  quantityValue: number;
-  unitCode: string;
-  unitName: string;
-  unitSymbol: string;
-  expirationDate: string | null;
-  note: string | null;
-  revision: number;
-  createdAt: Date | number | string;
-  updatedAt: Date | number | string;
-};
+type InventoryRow = Awaited<ReturnType<typeof inventoryQuery>>[number];
 
-function toPublicInventoryItem(row: InventoryRow): InventoryItem {
+function toPublicInventoryItem(row: InventoryRow) {
   return {
     id: row.id,
     household_id: row.householdId,
@@ -116,11 +64,7 @@ function toPublicInventoryItem(row: InventoryRow): InventoryItem {
 }
 
 async function loadInventoryItem(ctx: AppContext, itemID: number) {
-  const rows = await ctx.db
-    .select(inventorySelect())
-    .from(inventoryItems)
-    .innerJoin(products, eq(products.id, inventoryItems.productId))
-    .innerJoin(units, eq(units.code, inventoryItems.unitCode))
+  const rows = await inventoryQuery(ctx)
     .where(
       and(eq(inventoryItems.id, itemID), eq(inventoryItems.householdId, ctx.identity.householdId)),
     )
@@ -131,11 +75,7 @@ async function loadInventoryItem(ctx: AppContext, itemID: number) {
 }
 
 export async function listInventory(ctx: AppContext) {
-  const rows = await ctx.db
-    .select(inventorySelect())
-    .from(inventoryItems)
-    .innerJoin(products, eq(products.id, inventoryItems.productId))
-    .innerJoin(units, eq(units.code, inventoryItems.unitCode))
+  const rows = await inventoryQuery(ctx)
     .where(eq(inventoryItems.householdId, ctx.identity.householdId))
     .orderBy(
       sql`${inventoryItems.expirationDate} IS NULL`,
@@ -152,7 +92,7 @@ export async function getInventoryItem(ctx: AppContext, itemID: number) {
 
 export async function createInventoryItem(ctx: AppContext, input: InventoryInput) {
   const normalized = normalizeInput(input);
-  await validateProduct(ctx, normalized.product_id);
+  await validateHouseholdProduct(ctx, normalized.product_id);
   await validateUnit(ctx, normalized.unit_code);
 
   const now = new Date();
@@ -181,7 +121,7 @@ export async function updateInventoryItem(
 ) {
   await loadInventoryItem(ctx, itemID);
   const normalized = normalizeInput(input);
-  await validateProduct(ctx, normalized.product_id);
+  await validateHouseholdProduct(ctx, normalized.product_id);
   await validateUnit(ctx, normalized.unit_code);
 
   const rows = await ctx.db
