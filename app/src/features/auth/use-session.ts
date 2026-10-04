@@ -10,12 +10,12 @@ export type LoginFormValues = {
   password: string;
 };
 
-function setHouseholdCookie(householdId: number | null) {
+function setScopeCookie(name: "household" | "catalog", householdId: number | null) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   const cookie =
     householdId === null
-      ? "famplan_household=; Path=/; Max-Age=0; SameSite=Lax"
-      : `famplan_household=${encodeURIComponent(String(householdId))}; Path=/; SameSite=Lax`;
+      ? `famplan_${name}=; Path=/; Max-Age=0; SameSite=Lax`
+      : `famplan_${name}=${encodeURIComponent(String(householdId))}; Path=/; SameSite=Lax`;
   document.cookie = `${cookie}${secure}`;
 }
 
@@ -46,7 +46,8 @@ export function useSession() {
   async function signOut() {
     clearShoppingOfflineData();
     await authClient.signOut();
-    setHouseholdCookie(null);
+    setScopeCookie("household", null);
+    setScopeCookie("catalog", null);
     await queryClient.cancelQueries();
     queryClient.removeQueries({
       predicate: ({ queryKey }) => queryKey[0] !== "me" && queryKey[0] !== "health",
@@ -58,18 +59,20 @@ export function useSession() {
     if (!me.data?.households.some((household) => household.id === householdId)) {
       return;
     }
-    if (householdId === me.data.household.id) return;
+    if (householdId === me.data.household?.id) return;
     clearShoppingOfflineData();
     await queryClient.cancelQueries({ predicate: ({ queryKey }) => queryKey[0] !== "me" });
     queryClient.removeQueries({
       predicate: ({ queryKey }) => queryKey[0] !== "me" && queryKey[0] !== "health",
     });
-    setHouseholdCookie(householdId);
+    setScopeCookie("household", householdId);
     await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
     await router.invalidate();
   }
 
   return {
+    catalog: me.data?.catalog,
+    catalogs: me.data?.catalogs ?? [],
     user: me.data?.user,
     household: me.data?.household,
     membership: me.data?.membership,

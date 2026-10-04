@@ -1,5 +1,12 @@
+import { selectCatalogContext, type CatalogContext } from "../catalog-context";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { publicError } from "../context";
+import { z } from "zod";
+import {
+  selectHouseholdContext,
+  type SessionContext,
+  type AppContext,
+  publicError,
+} from "../context";
 
 export function toolResult(value: Record<string, unknown>) {
   return {
@@ -30,5 +37,54 @@ export function registerTool(
     } catch (error) {
       return toolError(error);
     }
+  });
+}
+
+export const householdIdInput = z
+  .number()
+  .int()
+  .positive()
+  .describe("Household ID from the households tool. The authenticated user must be a member.");
+
+export function registerHouseholdTool(
+  server: McpServer,
+  context: SessionContext,
+  name: string,
+  config: { description: string; inputSchema?: z.ZodObject | z.ZodRawShape },
+  handler: (context: AppContext, input: any) => Promise<any>,
+) {
+  const scope = { household_id: householdIdInput };
+  const inputSchema =
+    config.inputSchema instanceof z.ZodObject
+      ? config.inputSchema.extend(scope)
+      : z.object({ ...config.inputSchema, ...scope });
+  registerTool(server, name, { ...config, inputSchema }, async ({ household_id, ...input }) => {
+    const householdContext = selectHouseholdContext(context, household_id);
+    return handler(householdContext, input);
+  });
+}
+
+export const catalogIdInput = z
+  .number()
+  .int()
+  .positive()
+  .describe(
+    "Catalog ID from the catalogs tool. Read access is required; changes require owner or editor permission.",
+  );
+
+export function registerCatalogTool(
+  server: McpServer,
+  context: SessionContext,
+  name: string,
+  config: { description: string; inputSchema?: z.ZodObject | z.ZodRawShape },
+  handler: (context: CatalogContext, input: any) => Promise<any>,
+) {
+  const scope = { catalog_id: catalogIdInput };
+  const inputSchema =
+    config.inputSchema instanceof z.ZodObject
+      ? config.inputSchema.extend(scope)
+      : z.object({ ...config.inputSchema, ...scope });
+  registerTool(server, name, { ...config, inputSchema }, async ({ catalog_id, ...input }) => {
+    return handler(await selectCatalogContext(context, catalog_id), input);
   });
 }

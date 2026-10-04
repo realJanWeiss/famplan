@@ -9,10 +9,23 @@ export const unitsQueryOptions = queryOptions({
   gcTime: 24 * 60 * 60 * 1000,
 });
 
-export function productsQueryOptions(includeArchived: boolean, householdID: number | undefined) {
+export function productsQueryOptions(
+  includeArchived: boolean,
+  scopeID: number | undefined,
+  scope: "household" | "catalog" = "household",
+  householdID?: number,
+) {
   return queryOptions({
-    queryKey: ["products", householdID, includeArchived],
-    queryFn: () => getProducts({ data: { includeArchived } }),
-    enabled: householdID !== undefined,
+    queryKey: ["products", scope, scopeID, includeArchived, householdID],
+    queryFn: () =>
+      getProducts({
+        data: {
+          includeArchived,
+          ...(scope === "catalog"
+            ? { catalogId: scopeID, householdId: householdID }
+            : { householdId: scopeID }),
+        },
+      }),
+    enabled: scopeID !== undefined,
   });
 }

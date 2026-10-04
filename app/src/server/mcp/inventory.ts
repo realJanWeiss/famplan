@@ -8,40 +8,45 @@ import {
   listInventory,
   updateInventoryItem,
 } from "../../features/inventory/service";
-import type { AppContext } from "../context";
-import { registerTool, toolResult } from "./shared";
+import type { SessionContext } from "../context";
+import { registerHouseholdTool, toolResult } from "./shared";
 
 const inventoryItemID = z.object({ inventory_item_id: z.number().int().positive() });
-export function registerInventoryTools(server: McpServer, ctx: AppContext) {
-  registerTool(
+export function registerInventoryTools(server: McpServer, context: SessionContext) {
+  registerHouseholdTool(
     server,
+    context,
     "list_inventory",
-    { description: "List inventory items in the authenticated household." },
-    async () => toolResult(await listInventory(ctx)),
+    { description: "List inventory items in the specified household." },
+    async (ctx) => toolResult(await listInventory(ctx)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "get_inventory_item",
     {
-      description: "Get one inventory item from the authenticated household by ID.",
+      description: "Get one inventory item from the specified household by ID.",
       inputSchema: inventoryItemID,
     },
-    async ({ inventory_item_id }) => toolResult(await getInventoryItem(ctx, inventory_item_id)),
+    async (ctx, { inventory_item_id }) =>
+      toolResult(await getInventoryItem(ctx, inventory_item_id)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "create_inventory_item",
     {
-      description: "Add a product quantity to the authenticated household inventory.",
+      description: "Add a product quantity to the specified household inventory.",
       inputSchema: inventoryInputSchema,
     },
-    async (input) => toolResult(await createInventoryItem(ctx, input)),
+    async (ctx, input) => toolResult(await createInventoryItem(ctx, input)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "update_inventory_item",
     {
       description: "Update an inventory item's product, quantity, unit, expiry, or note.",
@@ -54,7 +59,7 @@ export function registerInventoryTools(server: McpServer, ctx: AppContext) {
         expected_revision: z.number().int().positive().optional(),
       }),
     },
-    async (input) => {
+    async (ctx, input) => {
       const current = await getInventoryItem(ctx, input.inventory_item_id);
       const updatedInput: InventoryUpdateInput = {
         product_id: input.product_id ?? current.product_id,
@@ -69,14 +74,15 @@ export function registerInventoryTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "delete_inventory_item",
     {
-      description: "Remove an inventory item from the authenticated household.",
+      description: "Remove an inventory item from the specified household.",
       inputSchema: inventoryItemID,
     },
-    async ({ inventory_item_id }) => {
+    async (ctx, { inventory_item_id }) => {
       await deleteInventoryItem(ctx, inventory_item_id);
       return toolResult({ deleted: true, inventory_item_id });
     },

@@ -1,3 +1,4 @@
+import { collectionLabel } from "../auth/collection-label";
 import { recipesQueryOptions } from "../recipes/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
@@ -34,7 +35,7 @@ import type { Recipe } from "./service";
 import styles from "./recipes.module.css";
 
 type RecipesPanelProps = {
-  memberID?: number;
+  userID?: string;
   view?: "new" | "edit" | "detail" | "cook";
   recipeID?: number;
 };
@@ -125,17 +126,21 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
   const queryClient = useQueryClient();
   const session = useSession();
   const householdID = session.household?.id;
+  const catalogID = initialRecipe?.catalog_id ?? session.catalog?.id;
   const [editingRecipeID, setEditingRecipeID] = useState<number | null>(initialRecipe?.id ?? null);
 
-  const productsQuery = useQuery(productsQueryOptions(true, householdID));
+  const productsQuery = useQuery(productsQueryOptions(true, catalogID, "catalog", householdID));
   const unitsQuery = useQuery(unitsQueryOptions);
   const saveMutation = useMutation({
     mutationFn: (values: RecipeFormValues) =>
       editingRecipeID === null
-        ? addRecipe({ data: recipeInput(values) })
+        ? addRecipe({
+            data: { ...recipeInput(values), householdId: householdID, catalogId: catalogID },
+          })
         : editRecipe({
             data: {
               recipeID: editingRecipeID,
+              householdId: householdID,
               ...recipeInput(values),
             },
           }),
@@ -268,6 +273,8 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
                                 />
                                 <CreateIngredientProduct
                                   products={products}
+                                  catalogID={catalogID}
+                                  householdID={householdID}
                                   onSelect={(id) => field.handleChange(String(id))}
                                 />
                               </Field.Root>
@@ -471,21 +478,24 @@ function RecipeEditor({ initialRecipe, onDone }: { initialRecipe?: Recipe; onDon
 }
 
 type RecipeCardProps = {
+  canEdit: boolean;
   recipe: Recipe;
-  memberID?: number;
+  userID?: string;
   products: Product[];
   onEdit: (recipe: Recipe) => void;
   onDelete: (recipeID: number) => void;
 };
 
-function RecipeCard({ recipe, memberID, onEdit, onDelete }: RecipeCardProps) {
+function RecipeCard({ recipe, userID, canEdit, onEdit, onDelete }: RecipeCardProps) {
   const queryClient = useQueryClient();
-  const existingReview = recipe.reviews.find((review) => review.member_id === memberID);
+  const householdID = useSession().household?.id;
+  const existingReview = recipe.reviews.find((review) => review.user_id === userID);
   const reviewMutation = useMutation({
     mutationFn: (values: ReviewFormValues) =>
       saveRecipeReview({
         data: {
           recipeID: recipe.id,
+          householdId: householdID,
           rating: Number(values.rating),
           comment: values.comment.trim() || null,
         },
@@ -500,7 +510,8 @@ function RecipeCard({ recipe, memberID, onEdit, onDelete }: RecipeCardProps) {
     onSubmit: ({ value }) => reviewMutation.mutateAsync(value),
   });
   const removeReviewMutation = useMutation({
-    mutationFn: () => removeRecipeReview({ data: { recipeID: recipe.id } }),
+    mutationFn: () =>
+      removeRecipeReview({ data: { recipeID: recipe.id, householdId: householdID } }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["recipes"] }),
   });
 
@@ -555,7 +566,7 @@ function RecipeCard({ recipe, memberID, onEdit, onDelete }: RecipeCardProps) {
           <ul className={styles.reviewList}>
             {recipe.reviews.map((review) => (
               <li key={review.id}>
-                <strong>{review.member_name}</strong>
+                <strong>{review.user_name}</strong>
                 <span aria-label={`${review.rating} out of 5 stars`}>
                   {" "}
                   {"★".repeat(review.rating)}
@@ -614,36 +625,40 @@ function RecipeCard({ recipe, memberID, onEdit, onDelete }: RecipeCardProps) {
           <FormError>{(reviewMutation.error ?? removeReviewMutation.error)?.message}</FormError>
         )}
       </div>
-      <details className={styles.recipeActions}>
-        <summary>Recipe actions</summary>
-        <div className={styles.cardActions}>
-          <Button
-            type="button"
-            variant="secondary"
-            aria-label={`Edit ${recipe.name}`}
-            onClick={() => onEdit(recipe)}
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            aria-label={`Delete ${recipe.name}`}
-            onClick={() => onDelete(recipe.id)}
-          >
-            Delete
-          </Button>
-        </div>{" "}
-      </details>
+      {canEdit && (
+        <details className={styles.recipeActions}>
+          <summary>Recipe actions</summary>
+          <div className={styles.cardActions}>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-label={`Edit ${recipe.name}`}
+              onClick={() => onEdit(recipe)}
+            >
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              aria-label={`Delete ${recipe.name}`}
+              onClick={() => onDelete(recipe.id)}
+            >
+              Delete
+            </Button>
+          </div>{" "}
+        </details>
+      )}
     </article>
   );
 }
 
-export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
+export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const session = useSession();
   const householdID = session.household?.id;
+  const canCreate = session.catalog !== null && session.catalog !== undefined;
+  const canPlan = householdID !== undefined;
   const recipesQuery = useQuery(recipesQueryOptions(householdID));
   const inventory = useQuery(inventoryQueryOptions(householdID));
   const units = useQuery(unitsQueryOptions);
@@ -659,8 +674,13 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
   const [step, setStep] = useState(0);
   const [cookingIngredients, setCookingIngredients] = useState(false);
   const recipe = recipesQuery.data?.recipes.find((item) => item.id === recipeID);
+  const canEdit = recipe
+    ? ["owner", "editor"].includes(
+        session.catalogs.find((item) => item.id === recipe.catalog_id)?.role ?? "",
+      )
+    : canCreate;
   const remove = useMutation({
-    mutationFn: (id: number) => removeRecipe({ data: { recipeID: id } }),
+    mutationFn: (id: number) => removeRecipe({ data: { recipeID: id, householdId: householdID } }),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["recipes"] }),
@@ -717,6 +737,7 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
     return rows;
   }
   function summary(item: Recipe) {
+    if (!canPlan) return "Select a household to check stock.";
     if (!ready)
       return inventory.isError || units.isError || products.isError
         ? "Availability unavailable"
@@ -735,7 +756,7 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
   if (recipesQuery.isPending) return <p>Loading recipes…</p>;
   if (recipesQuery.isError)
     return <FormError>Recipes could not be loaded. {recipesQuery.error.message}</FormError>;
-  if (view === "new" || (view === "edit" && recipe))
+  if ((view === "new" || (view === "edit" && recipe)) && canEdit)
     return (
       <RecipeEditor
         key={recipe?.id ?? "new"}
@@ -748,6 +769,8 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
         }
       />
     );
+  if ((view === "new" || view === "edit") && !canEdit)
+    return <p>You can view these recipes. Ask the owner for permission to edit.</p>;
   if (view && !recipe)
     return (
       <p>
@@ -841,8 +864,14 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
               {recipe.description && <p>{recipe.description}</p>}
             </header>
             <div className={styles.cardActions}>
-              <Button onClick={() => setPlanning(true)}>Plan this meal</Button>
-              <Button variant="secondary" onClick={() => setGroceries(!groceries)}>
+              <Button disabled={!canPlan} onClick={() => setPlanning(true)}>
+                Plan this meal
+              </Button>
+              <Button
+                disabled={!canPlan}
+                variant="secondary"
+                onClick={() => setGroceries(!groceries)}
+              >
                 Review what to buy
               </Button>
               <Link to="/app/recipes" search={{ view: "cook", recipe: recipe.id }}>
@@ -882,61 +911,63 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
               />{" "}
               Include optional ingredients in availability
             </label>
-            <section aria-label="Ingredient availability">
-              <h3>What’s at home</h3>
-              {!ready ? (
-                <>
-                  <p>{summary(recipe)}</p>
+            {canPlan && (
+              <section aria-label="Ingredient availability">
+                <h3>What’s at home</h3>
+                {!ready ? (
+                  <>
+                    <p>{summary(recipe)}</p>
+                    <ul className={styles.evidence}>
+                      {scaled.ingredients
+                        .filter((ingredient) => includeOptional || !ingredient.optional)
+                        .map((ingredient) => (
+                          <li key={ingredient.id}>
+                            <strong>{ingredient.product_name}</strong>
+                            <p>
+                              Need {formatAmount(ingredient.quantity_value, ingredient.unit_code)}
+                            </p>
+                            {ingredient.note && <p>{ingredient.note}</p>}
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                ) : (
                   <ul className={styles.evidence}>
-                    {scaled.ingredients
-                      .filter((ingredient) => includeOptional || !ingredient.optional)
-                      .map((ingredient) => (
-                        <li key={ingredient.id}>
-                          <strong>{ingredient.product_name}</strong>
-                          <p>
-                            Need {formatAmount(ingredient.quantity_value, ingredient.unit_code)}
-                          </p>
-                          {ingredient.note && <p>{ingredient.note}</p>}
-                        </li>
-                      ))}
-                  </ul>
-                </>
-              ) : (
-                <ul className={styles.evidence}>
-                  {rows.map((row) => (
-                    <li key={row.key}>
-                      <strong>{row.productName}</strong>
-                      <span>
-                        {row.state === "at_home"
-                          ? "At home"
-                          : row.state === "possibly_at_home"
-                            ? "Possibly at home"
-                            : "Need more"}
-                      </span>
-                      <p>
-                        Need {formatAmount(row.required, row.unitCode)} ·{" "}
-                        {row.stock.length
-                          ? `at home ${row.stock.map((item) => `${formatAmount(item.quantity, item.unitCode)} (${item.expirationDate ? `expires ${item.expirationDate}` : "undated"})`).join(" + ")}`
-                          : "Not recorded · amount to check"}
-                        {row.shortfall !== null && row.shortfall > 0
-                          ? ` · need ${formatAmount(row.shortfall, row.unitCode)} more`
-                          : ""}
-                      </p>
-                      {row.excluded.length > 0 && (
+                    {rows.map((row) => (
+                      <li key={row.key}>
+                        <strong>{row.productName}</strong>
+                        <span>
+                          {row.state === "at_home"
+                            ? "At home"
+                            : row.state === "possibly_at_home"
+                              ? "Possibly at home"
+                              : "Need more"}
+                        </span>
                         <p>
-                          Expired before this meal:{" "}
-                          {row.excluded
-                            .map((item) => formatAmount(item.quantity, item.unitCode))
-                            .join(" + ")}
-                          ; excluded.
+                          Need {formatAmount(row.required, row.unitCode)} ·{" "}
+                          {row.stock.length
+                            ? `at home ${row.stock.map((item) => `${formatAmount(item.quantity, item.unitCode)} (${item.expirationDate ? `expires ${item.expirationDate}` : "undated"})`).join(" + ")}`
+                            : "Not recorded · amount to check"}
+                          {row.shortfall !== null && row.shortfall > 0
+                            ? ` · need ${formatAmount(row.shortfall, row.unitCode)} more`
+                            : ""}
                         </p>
-                      )}
-                      {row.archived && <p>Archived product · review before buying.</p>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+                        {row.excluded.length > 0 && (
+                          <p>
+                            Expired before this meal:{" "}
+                            {row.excluded
+                              .map((item) => formatAmount(item.quantity, item.unitCode))
+                              .join(" + ")}
+                            ; excluded.
+                          </p>
+                        )}
+                        {row.archived && <p>Archived product · review before buying.</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
             {groceries && (
               <>
                 <p>
@@ -949,7 +980,8 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
             )}
             <RecipeCard
               recipe={scaled}
-              memberID={memberID}
+              userID={userID}
+              canEdit={canEdit}
               products={products.data?.products ?? []}
               onEdit={() =>
                 void navigate({ to: "/app/recipes", search: { view: "edit", recipe: recipe.id } })
@@ -993,18 +1025,20 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
   );
   return (
     <div className={`${styles.workspace} ${createActionStyles.withAction}`}>
-      <div className={createActionStyles.row}>
-        <Link
-          className={getButtonClassName(
-            "primary",
-            `${styles.newRecipeButton} ${createActionStyles.action}`,
-          )}
-          to="/app/recipes"
-          search={{ view: "new" }}
-        >
-          + New recipe
-        </Link>
-      </div>
+      {canCreate && (
+        <div className={createActionStyles.row}>
+          <Link
+            className={getButtonClassName(
+              "primary",
+              `${styles.newRecipeButton} ${createActionStyles.action}`,
+            )}
+            to="/app/recipes"
+            search={{ view: "new" }}
+          >
+            + New recipe
+          </Link>
+        </div>
+      )}
       <div className={styles.browseToolbar}>
         <label className={styles.browseSearch}>
           <span aria-hidden="true">⌕</span>
@@ -1042,6 +1076,16 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
                   {item.name}
                 </Link>
               </h2>
+              {session.catalogs.find((collection) => collection.id === item.catalog_id)?.role !==
+                "owner" && (
+                <p>
+                  Shared by{" "}
+                  {collectionLabel(
+                    session.catalogs.find((collection) => collection.id === item.catalog_id)
+                      ?.name ?? "another household",
+                  )}
+                </p>
+              )}
               {item.description && <p>{item.description}</p>}
               <p className={styles.availability}>{summary(item)}</p>
               <Link to="/app/recipes" search={{ view: "detail", recipe: item.id }}>
@@ -1057,9 +1101,13 @@ export function RecipesPanel({ memberID, view, recipeID }: RecipesPanelProps) {
 
 function CreateIngredientProduct({
   products,
+  catalogID,
+  householdID,
   onSelect,
 }: {
   products: Product[];
+  catalogID?: number;
+  householdID?: number;
   onSelect: (id: number) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -1070,9 +1118,13 @@ function CreateIngredientProduct({
       const existing = products.find((product) => product.normalized_name === normalized);
       if (existing) return existing;
       try {
-        return await addProduct({ data: { name, default_unit_code: null } });
+        return await addProduct({
+          data: { name, default_unit_code: null, catalogId: catalogID, householdId: householdID },
+        });
       } catch (error) {
-        const fresh = await getProducts({ data: { includeArchived: true } });
+        const fresh = await getProducts({
+          data: { includeArchived: true, catalogId: catalogID, householdId: householdID },
+        });
         const duplicate = fresh.products.find((product) => product.normalized_name === normalized);
         if (duplicate) return duplicate;
         throw error;

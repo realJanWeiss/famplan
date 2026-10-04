@@ -2,7 +2,7 @@
 
 ## Status
 
-Current architecture as of 2026-09-12. The runtime migration to TanStack Start
+Current architecture as of 2026-10-04. The runtime migration to TanStack Start
 is complete, and this document describes the application that owns Famplan.
 
 ## Context
@@ -16,7 +16,7 @@ The application has two public surfaces:
 - the browser application, rendered and served by TanStack Start;
 - the MCP endpoint for assistants and other external clients.
 
-Both surfaces must use the same feature behavior, household authorization, and
+Both surfaces must use the same feature behavior, catalog and household authorization, and
 database operations. The browser must not become a second implementation of
 business rules merely because it is rendered by React.
 
@@ -24,7 +24,7 @@ business rules merely because it is rendered by React.
 
 The Worker is stateless between requests. Durable domain state lives in D1;
 authentication sessions are also persisted through Better Auth's Drizzle
-adapter. Household-scoped API-key records are persisted in the same D1 schema,
+adapter. User-owned API-key records are persisted in the same D1 schema,
 with only one-way hashes stored. MCP protocol session behavior must use a
 Cloudflare-compatible implementation; it must not rely on process memory for
 domain or authentication state.
@@ -111,7 +111,7 @@ layers. The initial features are:
 
 Each feature may contain its domain types, validators, application services,
 server functions, and UI components. Database queries remain server-only. A
-feature service owns business validation, household scoping, and multi-step
+feature service owns business validation, catalog or household scoping, and multi-step
 operations; route files and MCP tools do not duplicate those rules.
 
 Cross-feature workflows call narrowly scoped services. Recipe availability
@@ -134,16 +134,24 @@ the Drizzle adapter and the username/password capability required by the
 product. Better Auth's generated tables are part of the same D1 database and
 are migrated with the application schema.
 
-The server request context contains the authenticated Better Auth user, the
-selected household membership, and the request-scoped database handle. A
-request may select only a household to which the user belongs. Services accept
-the resolved household scope explicitly and never infer it from client input
-alone.
+Authentication resolves the user independently of household membership. The
+browser uses one selected household; products and recipes aggregate all linked
+collections. Creating a household creates its collection automatically. New
+items use the household's default editable collection; existing items resolve
+their original collection under the explicit household scope. Sharing settings
+grant another household view or edit access. Direct account permissions and
+household link permissions combine using the strongest role. See
+[household sharing](shared-catalogs.md) for the ownership model.
 
+Only the household selection cookie affects the browser working context; legacy
+catalog cookies are ignored. MCP tools continue to require explicit `catalog_id`
+or `household_id` arguments, checked against the authenticated user's permissions
+on each call. Discovery tools require no scope. MCP ignores browser selections.
 Browser requests use secure cookies and same-origin protections. MCP requests
 accept the same Better Auth session cookie, a bearer session token, or a
-household-scoped bearer API key, and resolve it into the same principal and
-membership context as a browser request. API keys are stored only as SHA-256
+user-owned bearer API key, and resolve it into the same principal and
+membership context as a browser request. Household administrators cannot manage
+another user’s API keys. API keys are stored only as SHA-256
 hashes, expire, can be revoked, and are returned only once at creation.
 Passwords, cookies, session tokens, API-key hashes, and raw API keys never
 enter feature request objects or returned models.
@@ -269,7 +277,7 @@ sessions so browser and MCP credentials share one authority and can be revoked
 or expired without maintaining custom token code. MCP API keys use a small
 application-owned table because the installed Better Auth version does not
 provide the separate API-key plugin; they are random, hashed, expiring,
-revocable, and bound to a household and user.
+revocable, and owned by a user independently of households.
 
 ### Keep file-backed SQLite in the Worker
 

@@ -7,7 +7,7 @@ import { registerMealPlanTools } from "./mcp/meal-plan";
 import { registerInventoryTools } from "./mcp/inventory";
 import { registerShoppingTools } from "./mcp/shopping";
 import { registerTodoTools } from "./mcp/todos";
-import { getAppContext, publicError, type AppContext } from "./context";
+import { getUserContext, publicError, type SessionContext } from "./context";
 import { consumeMcpRateLimit, MCP_MAX_PAYLOAD_BYTES, type McpRateLimit } from "./mcp/limits";
 
 type ParsedMcpRequest = {
@@ -133,7 +133,7 @@ function logMcpRequest(input: {
   console.log(JSON.stringify({ event: "mcp_request", ...input }));
 }
 
-function createServer(ctx: AppContext) {
+function createServer(ctx: SessionContext) {
   const server = new McpServer({ name: "famplan", version: "0.1.0" });
   registerAuthTools(server, ctx);
   registerProductTools(server, ctx);
@@ -164,9 +164,9 @@ export async function handleMcp(request: Request) {
     return response;
   }
 
-  let ctx: AppContext;
+  let ctx: SessionContext;
   try {
-    ctx = await getAppContext(parsed.request);
+    ctx = await getUserContext(parsed.request);
   } catch (error) {
     const publicResponse = publicError(error);
     const headers = publicResponse.status === 401 ? { "www-authenticate": "Bearer" } : undefined;

@@ -9,11 +9,20 @@ const wrangler = join(appDirectory, "node_modules", ".bin", "wrangler");
 const householdName = "Famplan Family";
 const now = Date.now();
 
-const demoUsers = [
+const demoUsers: {
+  username: string;
+  displayName: string;
+  password: string;
+  role: string | null;
+}[] = [
   { username: "jan", displayName: "Jan", password: "jan-password", role: "owner" },
   { username: "lena", displayName: "Lena", password: "lena-password", role: "member" },
   { username: "mathilda", displayName: "Mathilda", password: "mathilda-password", role: "member" },
 ];
+
+if (process.env.FAMPLAN_SEED_UNASSIGNED_USER === "1") {
+  demoUsers.push({ username: "alex", displayName: "Alex", password: "alex-password", role: null });
+}
 
 function sqlValue(value: string | number) {
   return typeof value === "number" ? String(value) : `'${value.replaceAll("'", "''")}'`;
@@ -64,13 +73,31 @@ async function buildSeedSql() {
              SELECT 1 FROM account
              WHERE account.user_id = user.id AND account.provider_id = 'credential'
            );`,
-      `INSERT INTO household_members (household_id, user_id, role)
+    );
+    if (demoUser.role)
+      statements.push(
+        `INSERT INTO household_members (household_id, user_id, role)
          SELECT households.id, user.id, ${sqlValue(demoUser.role)}
          FROM households, user
          WHERE households.name = ${sqlValue(householdName)} AND user.username = ${sqlValue(demoUser.username)}
          ON CONFLICT(household_id, user_id) DO UPDATE SET role = excluded.role;`,
-    );
+      );
   }
+
+  statements.push(
+    `INSERT INTO catalogs (id,name,created_by_user_id,created_at)
+       SELECT h.id, 'Famplan Family recipes and products', u.id, ${now} FROM households h,user u
+       WHERE h.name=${sqlValue(householdName)} AND u.username='jan'
+       ON CONFLICT(id) DO NOTHING;`,
+    `INSERT INTO household_catalogs (household_id,catalog_id,access_role,is_default)
+       SELECT id,id,'editor',1 FROM households WHERE name=${sqlValue(householdName)}
+       ON CONFLICT(household_id,catalog_id) DO NOTHING;`,
+    `INSERT INTO catalog_members (catalog_id,user_id,role)
+       SELECT h.id,m.user_id,CASE m.role WHEN 'owner' THEN 'owner' ELSE 'editor' END
+       FROM households h JOIN household_members m ON m.household_id=h.id
+       WHERE h.name=${sqlValue(householdName)}
+       ON CONFLICT(catalog_id,user_id) DO NOTHING;`,
+  );
 
   return `${statements.join("\n\n")}\n`;
 }

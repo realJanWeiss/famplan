@@ -57,7 +57,6 @@ erDiagram
     AUTH_API_KEYS {
         text id PK
         text user_id FK
-        integer household_id FK
         text name
         text key_prefix UK
         text key_hash
@@ -81,6 +80,27 @@ erDiagram
         text role
     }
 
+    CATALOGS {
+        integer id PK
+        text name
+        text created_by_user_id FK "nullable"
+        timestamp created_at
+    }
+
+    CATALOG_MEMBERS {
+        integer id PK
+        integer catalog_id FK
+        text user_id FK
+        text role "owner, editor, viewer"
+    }
+
+    HOUSEHOLD_CATALOGS {
+        integer household_id FK
+        integer catalog_id FK
+        text access_role "viewer or editor"
+        boolean is_default
+    }
+
     UNITS {
         text code PK
         text name
@@ -91,7 +111,7 @@ erDiagram
 
     PRODUCTS {
         integer id PK
-        integer household_id FK
+        integer catalog_id FK
         text name
         text normalized_name
         text default_unit_code FK
@@ -102,11 +122,11 @@ erDiagram
 
     RECIPES {
         integer id PK
-        integer household_id FK
+        integer catalog_id FK
         text name
         text description "nullable"
         real servings
-        integer created_by_member_id FK
+        text created_by_user_id FK
         timestamp created_at
         timestamp updated_at
     }
@@ -132,7 +152,7 @@ erDiagram
     RECIPE_REVIEWS {
         integer id PK
         integer recipe_id FK
-        integer member_id FK
+        text user_id FK
         integer rating "1 through 5"
         text comment "nullable"
         timestamp created_at
@@ -248,9 +268,13 @@ erDiagram
     AUTH_USERS ||--o{ HOUSEHOLD_MEMBERS : joins
 
     HOUSEHOLDS ||--o{ HOUSEHOLD_MEMBERS : contains
-    HOUSEHOLDS ||--o{ AUTH_API_KEYS : scopes
-    HOUSEHOLDS ||--o{ PRODUCTS : owns
-    HOUSEHOLDS ||--o{ RECIPES : owns
+    HOUSEHOLDS ||--o{ HOUSEHOLD_CATALOGS : uses
+    CATALOGS ||--o{ HOUSEHOLD_CATALOGS : shared_with
+    CATALOGS ||--o{ CATALOG_MEMBERS : contains
+    AUTH_USERS ||--o{ CATALOG_MEMBERS : joins
+    AUTH_USERS o|--o{ CATALOGS : creates
+    CATALOGS ||--o{ PRODUCTS : owns
+    CATALOGS ||--o{ RECIPES : owns
     HOUSEHOLDS ||--o{ INVENTORY_ITEMS : owns
     HOUSEHOLDS ||--o{ SHOPPING_LISTS : owns
     HOUSEHOLDS ||--o{ TODO_RECURRENCES : owns
@@ -276,8 +300,8 @@ erDiagram
     SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
     TODO_RECURRENCES o|--o{ TODOS : generates
 
-    HOUSEHOLD_MEMBERS o|--o{ RECIPES : creates
-    HOUSEHOLD_MEMBERS ||--o{ RECIPE_REVIEWS : writes
+    AUTH_USERS o|--o{ RECIPES : creates
+    AUTH_USERS ||--o{ RECIPE_REVIEWS : writes
     HOUSEHOLD_MEMBERS o|--o{ SHOPPING_LIST_ITEMS : checks
     HOUSEHOLD_MEMBERS o|--o{ TODO_RECURRENCES : default_assignee
     HOUSEHOLD_MEMBERS o|--o{ TODOS : assigned_to
@@ -289,15 +313,19 @@ erDiagram
 
 - Better Auth is the source of truth for users, password credentials, and
   sessions. The current implementation authenticates MCP with a session cookie,
-  bearer session token, or household-bound API key. Famplan does not maintain a
+  bearer session token, or user-owned API key. Famplan does not maintain a
   second users table, password hash, JWT table, or browser token store; API-key
   secrets are stored only as hashes.
 - HOUSEHOLD_MEMBERS.user_id is a text foreign key to the Better Auth user
   identifier. Domain entity IDs remain integer SQLite IDs unless a later
   decision changes that convention.
-- Household-owned records are tenant-scoped by household_id. Because D1 does
-  not provide application-level row security, every feature service must
-  enforce membership and same-household relationships.
+- Products and recipes are scoped by catalog_id. Catalog members control editing;
+  linked households have read access and can reference those definitions without
+  copying them. A recipe's ingredients come from its own catalog. Stock, shopping,
+  plans and tasks remain household-owned. Services validate every catalog or
+  household scope because D1 has no application-level row security.
+- Recipe authors and reviews reference accounts rather than household memberships.
+  Each account has one review per recipe across all households.
 - Meal plans use a required date and required slot: breakfast, lunch, or
   dinner.
 - Todos are never implicitly deleted when completed or cancelled. Their status
@@ -334,10 +362,12 @@ erDiagram
 - AUTH_USERS.username is unique when the username plugin is enabled.
 - AUTH_SESSIONS.token is unique.
 - HOUSEHOLD_MEMBERS (household_id, user_id)
-- PRODUCTS (household_id, normalized_name)
+- CATALOG_MEMBERS (catalog_id, user_id)
+- HOUSEHOLD_CATALOGS (household_id, catalog_id)
+- PRODUCTS (catalog_id, normalized_name)
 - RECIPE_INGREDIENTS (recipe_id, position)
 - RECIPE_STEPS (recipe_id, position)
-- RECIPE_REVIEWS (recipe_id, member_id)
+- RECIPE_REVIEWS (recipe_id, user_id)
 - SHOPPING_LISTS (household_id, name)
 - SHOPPING_LISTS (household_id, system_key)
 - TODOS (recurrence_id, occurrence_date)
@@ -347,5 +377,5 @@ erDiagram
 
 The database must also enforce positive servings and quantities where required,
 valid units and status/slot values, and the paired-null rule for ingredient
-quantity and unit. Where a cross-household invariant cannot be expressed by a
+quantity and unit. Where a cross-catalog or household invariant cannot be expressed by a
 simple foreign key, the feature service must validate it before writing.

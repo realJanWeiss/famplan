@@ -1,8 +1,9 @@
 import { afterEach } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { drizzle } from "drizzle-orm/d1";
 import { schema } from "../server/db/schema";
+import type { CatalogContext } from "../server/catalog-context";
 import type { AppContext } from "../server/context";
 
 const databases: DatabaseSync[] = [];
@@ -12,12 +13,13 @@ afterEach(() => databases.splice(0).forEach((db) => db.close()));
 export function createTestDatabase(beforeBatch?: (firstStatement: string) => void) {
   const sqlite = new DatabaseSync(":memory:");
   databases.push(sqlite);
-  sqlite.exec(
-    readFileSync(
-      new URL("../../drizzle/migrations/0000_famplan_foundation.sql", import.meta.url),
-      "utf8",
-    ),
-  );
+  const migrations = new URL("../../drizzle/migrations/", import.meta.url);
+  const migrationFiles = readdirSync(migrations).filter((name) => name.endsWith(".sql"));
+  // oxlint-disable-next-line unicorn/no-array-sort -- This fresh list can be sorted in place on ES2022.
+  migrationFiles.sort();
+  for (const filename of migrationFiles) {
+    sqlite.exec(readFileSync(new URL(filename, migrations), "utf8"));
+  }
   const reads: { sql: string; parameters: number }[] = [];
   const batches: number[] = [];
   class Statement {
@@ -65,7 +67,7 @@ export function createTestDatabase(beforeBatch?: (firstStatement: string) => voi
   };
   const ctx = {
     db: drizzle(binding as unknown as D1Database, { schema }),
-    identity: { householdId: 1, userId: "u", memberId: 1 },
-  } as unknown as AppContext;
+    identity: { householdId: 1, catalogId: 1, catalogRole: "owner", userId: "u", memberId: 1 },
+  } as unknown as AppContext & CatalogContext;
   return { sqlite, ctx, reads, batches };
 }

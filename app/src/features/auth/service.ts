@@ -1,11 +1,15 @@
+import { selectCatalogContext } from "../../server/catalog-context";
 import { hashPassword } from "better-auth/crypto";
-import { and, asc, eq, isNull } from "drizzle-orm";
-import { AppError, type AppContext } from "../../server/context";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { AppError, type AppContext, type AuthContext } from "../../server/context";
 import { issueApiKey } from "../../server/api-keys";
 import {
   account,
   apiKeys,
   householdMembers,
+  catalogs,
+  catalogMembers,
+  householdCatalogs,
   households,
   shoppingLists,
   user,
@@ -192,8 +196,10 @@ export async function provisionUser(
   };
 }
 
-export async function createHousehold(ctx: AppContext, input: { name: string; timezone: string }) {
-  requireAdministrator(ctx);
+export async function createHousehold(
+  ctx: AuthContext,
+  input: { name: string; timezone: string; catalogId?: number },
+) {
   const name = input.name.trim();
   if (name.length < 1 || name.length > MAX_HOUSEHOLD_NAME_LENGTH) {
     throw new AppError("BAD_REQUEST", "invalid household name");
@@ -208,34 +214,68 @@ export async function createHousehold(ctx: AppContext, input: { name: string; ti
     throw new AppError("CONFLICT", "household name is already in use");
   }
 
-  const created = await ctx.db
-    .insert(households)
-    .values({ name, timezone, createdAt: new Date() })
-    .returning({ id: households.id });
-  const household = created[0];
-  if (!household) {
-    throw new AppError("CONFLICT", "household could not be created");
+  if (
+    input.catalogId !== undefined &&
+    (await selectCatalogContext(ctx, input.catalogId)).identity.catalogRole !== "owner"
+  ) {
+    throw new AppError("FORBIDDEN", "catalog owner permission required");
   }
+  const now = new Date();
+  const householdId = sql<number>`(select id from households where name = ${name})`;
   try {
-    await ctx.db.batch([
+    const [created] = await ctx.db.batch([
+      ctx.db
+        .insert(households)
+        .values({ name, timezone, createdAt: now })
+        .returning({ id: households.id }),
+      ...(input.catalogId === undefined
+        ? [
+            ctx.db
+              .insert(catalogs)
+              .values({
+                name: `${name} recipes and products`,
+                createdByUserId: ctx.identity.userId,
+                createdAt: now,
+              }),
+          ]
+        : []),
+      ctx.db
+        .insert(householdCatalogs)
+        .values({
+          householdId,
+          catalogId: input.catalogId ?? sql<number>`last_insert_rowid()`,
+          accessRole: "editor",
+          isDefault: true,
+        }),
+      ...(input.catalogId === undefined
+        ? [
+            ctx.db
+              .insert(catalogMembers)
+              .values({
+                catalogId: sql<number>`(select catalog_id from household_catalogs where household_id = ${householdId} and is_default = 1)`,
+                userId: ctx.identity.userId,
+                role: "owner",
+              }),
+          ]
+        : []),
       ctx.db.insert(householdMembers).values({
-        householdId: household.id,
+        householdId,
         userId: ctx.identity.userId,
         role: "owner",
       }),
       ctx.db.insert(shoppingLists).values({
-        householdId: household.id,
+        householdId,
         name: "Grocery",
         systemKey: "grocery",
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: now,
+        updatedAt: now,
       }),
     ]);
+    if (!created[0]) throw new AppError("CONFLICT", "household could not be created");
+    return { id: created[0].id, name, timezone, role: "owner" };
   } catch {
     throw new AppError("CONFLICT", "household could not be created");
   }
-
-  return { id: household.id, name, timezone, role: "owner" };
 }
 
 export async function addHouseholdMember(
@@ -284,83 +324,47 @@ export async function addHouseholdMember(
   return { id: member.id, household_id: ctx.identity.householdId, user_id: input.userId, role };
 }
 
-async function targetApiKeyUser(ctx: AppContext, userId: string) {
-  if (userId !== ctx.identity.userId) {
-    requireAdministrator(ctx);
-  }
-  const targetUser = await ctx.db
-    .select({ id: user.id })
-    .from(user)
-    .where(and(eq(user.id, userId), isNull(user.disabledAt)))
-    .limit(1);
-  if (!targetUser[0]) {
-    throw new AppError("NOT_FOUND", "user not found");
-  }
-  const member = await ctx.db
-    .select({ id: householdMembers.id })
-    .from(householdMembers)
-    .where(
-      and(
-        eq(householdMembers.householdId, ctx.identity.householdId),
-        eq(householdMembers.userId, userId),
-      ),
-    )
-    .limit(1);
-  if (!member[0]) {
-    throw new AppError("FORBIDDEN", "user is not a member of the selected household");
-  }
-  return userId;
-}
-
 export async function createApiKey(
-  ctx: AppContext,
+  ctx: AuthContext,
   input: { name: string; userId?: string; expiresAt?: Date },
 ) {
-  const userId = await targetApiKeyUser(ctx, input.userId ?? ctx.identity.userId);
+  const userId = input.userId ?? ctx.identity.userId;
+  if (userId !== ctx.identity.userId) {
+    throw new AppError("FORBIDDEN", "API keys belong to the authenticated user");
+  }
   const issued = await issueApiKey(ctx.db, {
     userId,
-    householdId: ctx.identity.householdId,
     name: validateApiKeyName(input.name),
     expiresAt: validateExpiry(input.expiresAt),
   });
   return {
     id: issued.id,
     name: issued.name,
-    household_id: issued.householdId,
     expires_at: issued.expiresAt.toISOString(),
     secret: issued.secret,
     warning: "Store this secret now. It cannot be shown again.",
   };
 }
 
-export async function listApiKeys(ctx: AppContext) {
+export async function listApiKeys(ctx: AuthContext) {
   const keys = await ctx.db
     .select({
       id: apiKeys.id,
       userId: apiKeys.userId,
       name: apiKeys.name,
-      householdId: apiKeys.householdId,
       expiresAt: apiKeys.expiresAt,
       lastUsedAt: apiKeys.lastUsedAt,
       revokedAt: apiKeys.revokedAt,
       createdAt: apiKeys.createdAt,
     })
     .from(apiKeys)
-    .where(
-      isAdministrator(ctx)
-        ? eq(apiKeys.householdId, ctx.identity.householdId)
-        : and(
-            eq(apiKeys.householdId, ctx.identity.householdId),
-            eq(apiKeys.userId, ctx.identity.userId),
-          ),
-    )
+    .where(eq(apiKeys.userId, ctx.identity.userId))
     .orderBy(asc(apiKeys.createdAt));
   return {
     api_keys: keys.map((key) => ({
       id: key.id,
       user_id: key.userId,
       name: key.name,
-      household_id: key.householdId,
       expires_at: key.expiresAt.toISOString(),
       last_used_at: key.lastUsedAt?.toISOString() ?? null,
       revoked_at: key.revokedAt?.toISOString() ?? null,
@@ -369,18 +373,15 @@ export async function listApiKeys(ctx: AppContext) {
   };
 }
 
-export async function revokeApiKey(ctx: AppContext, apiKeyId: string) {
+export async function revokeApiKey(ctx: AuthContext, apiKeyId: string) {
   const key = await ctx.db
-    .select({ id: apiKeys.id, userId: apiKeys.userId, householdId: apiKeys.householdId })
+    .select({ id: apiKeys.id, userId: apiKeys.userId })
     .from(apiKeys)
-    .where(eq(apiKeys.id, apiKeyId))
+    .where(and(eq(apiKeys.id, apiKeyId), eq(apiKeys.userId, ctx.identity.userId)))
     .limit(1);
   const existing = key[0];
-  if (!existing || existing.householdId !== ctx.identity.householdId) {
+  if (!existing) {
     throw new AppError("NOT_FOUND", "API key not found");
-  }
-  if (existing.userId !== ctx.identity.userId) {
-    requireAdministrator(ctx);
   }
   await ctx.db
     .update(apiKeys)

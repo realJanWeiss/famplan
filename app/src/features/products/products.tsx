@@ -1,3 +1,4 @@
+import { collectionLabel } from "../auth/collection-label";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +27,13 @@ const emptyDraft = (): ProductDraft => ({ name: "", defaultUnitCode: "" });
 
 export function ProductsPanel() {
   const queryClient = useQueryClient();
-  const householdID = useSession().household?.id;
+  const session = useSession();
+  const householdID = session.household?.id;
+  const canCreate = session.catalog !== null && session.catalog !== undefined;
+  const canEdit = (product: Product) =>
+    ["owner", "editor"].includes(
+      session.catalogs.find((item) => item.id === product.catalog_id)?.role ?? "",
+    );
   const [view, setView] = useState<"active" | "archived">("active");
   const [search, setSearch] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -42,12 +49,17 @@ export function ProductsPanel() {
         ? editProduct({
             data: {
               productID: selected.id,
+              householdId: householdID,
               name: draft.name,
               default_unit_code: draft.defaultUnitCode || null,
             },
           })
         : addProduct({
-            data: { name: draft.name, default_unit_code: draft.defaultUnitCode || null },
+            data: {
+              householdId: householdID,
+              name: draft.name,
+              default_unit_code: draft.defaultUnitCode || null,
+            },
           }),
     onSuccess: async (product) => {
       await invalidate();
@@ -65,8 +77,8 @@ export function ProductsPanel() {
   const archiveMutation = useMutation({
     mutationFn: (product: Product) =>
       product.archived_at
-        ? unarchiveProductByID({ data: { productID: product.id } })
-        : archiveProductByID({ data: { productID: product.id } }),
+        ? unarchiveProductByID({ data: { productID: product.id, householdId: householdID } })
+        : archiveProductByID({ data: { productID: product.id, householdId: householdID } }),
     onSuccess: async (product) => {
       await invalidate();
       setStatus(product.archived_at ? `${product.name} archived.` : `${product.name} restored.`);
@@ -74,7 +86,8 @@ export function ProductsPanel() {
     },
   });
   const deleteMutation = useMutation({
-    mutationFn: (product: Product) => deleteProductByID({ data: { productID: product.id } }),
+    mutationFn: (product: Product) =>
+      deleteProductByID({ data: { productID: product.id, householdId: householdID } }),
     onSuccess: async () => {
       await invalidate();
       setStatus("Product deleted.");
@@ -134,7 +147,12 @@ export function ProductsPanel() {
         Products
       </h2>
       <div className={createActionStyles.row}>
-        <Button className={createActionStyles.action} type="button" onClick={openCreate}>
+        <Button
+          className={createActionStyles.action}
+          type="button"
+          disabled={!canCreate}
+          onClick={openCreate}
+        >
           + Add product
         </Button>
       </div>
@@ -189,11 +207,22 @@ export function ProductsPanel() {
                     <button
                       type="button"
                       className={styles.productRow}
+                      disabled={!canEdit(product)}
                       onClick={() => openEdit(product)}
                       aria-label={`Edit ${product.name}`}
                     >
                       <span>
                         <strong>{product.name}</strong>
+                        {session.catalogs.find((item) => item.id === product.catalog_id)?.role !==
+                          "owner" && (
+                          <small>
+                            Shared by{" "}
+                            {collectionLabel(
+                              session.catalogs.find((item) => item.id === product.catalog_id)
+                                ?.name ?? "another household",
+                            )}
+                          </small>
+                        )}
                         <small>
                           {product.default_unit_code
                             ? `Default · ${units.find((unit) => unit.code === product.default_unit_code)?.name ?? product.default_unit_code}`
@@ -201,7 +230,11 @@ export function ProductsPanel() {
                         </small>
                       </span>
                       <span className={styles.rowAction}>
-                        {product.archived_at ? "Restore or edit" : "Edit"}{" "}
+                        {canEdit(product)
+                          ? product.archived_at
+                            ? "Restore or edit"
+                            : "Edit"
+                          : "Can view"}{" "}
                         <span aria-hidden="true">›</span>
                       </span>
                     </button>

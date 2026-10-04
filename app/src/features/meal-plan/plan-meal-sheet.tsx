@@ -10,7 +10,7 @@ import { OptionField } from "../../components/ui/option-field";
 import { FormError } from "../../components/ui/text";
 import { useSession } from "../auth/use-session";
 import { householdToday } from "../../lib/dates";
-import { getRecipes } from "../recipes/server";
+import { recipesQueryOptions } from "../recipes/queries";
 import type { Recipe } from "../recipes/service";
 import type { MealPlanItem } from "./service";
 import { mealPlanQueryOptions } from "./queries";
@@ -48,11 +48,7 @@ function PlanMealForm({
   const session = useSession();
   const householdID = session.household?.id;
   const cache = useQueryClient();
-  const recipes = useQuery({
-    queryKey: ["recipes", householdID],
-    queryFn: () => getRecipes(),
-    enabled: householdID !== undefined,
-  });
+  const recipes = useQuery(recipesQueryOptions(householdID));
   const recipeOptions = useMemo(
     () =>
       recipes.data?.recipes.map((candidate) => ({

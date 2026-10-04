@@ -12,9 +12,11 @@ function setup() {
   const database = createTestDatabase();
   const { sqlite } = database;
   sqlite.exec(`INSERT INTO households VALUES(1,'Home','UTC',0),(2,'Other','UTC',0);
+    INSERT INTO catalogs(id,name,created_at) SELECT id,name || ' catalog',0 FROM households;
+    INSERT INTO household_catalogs(household_id,catalog_id) SELECT id,id FROM households;
     INSERT INTO user(id,name,email,username,created_at,updated_at) VALUES('u','User','u@local','u',0,0);
     INSERT INTO household_members(id,household_id,user_id,role) VALUES(1,1,'u','owner');
-    INSERT INTO products(id,household_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0);
+    INSERT INTO products(id,catalog_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0);
     INSERT INTO shopping_lists(id,household_id,name,created_at,updated_at) VALUES(1,1,'Weekend',0,0);
     INSERT INTO shopping_list_items(id,shopping_list_id,product_id,quantity_value,unit_code,checked_at,created_at,updated_at) VALUES(1,1,1,300,'g',1,0,0),(2,1,1,200,'g',NULL,0,0);`);
   return database;

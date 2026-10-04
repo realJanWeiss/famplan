@@ -9,13 +9,11 @@ const API_KEY_PREFIX_LENGTH = API_KEY_PREFIX.length + 12;
 export type ApiKeyPrincipal = {
   apiKeyId: string;
   userId: string;
-  householdId: number;
 };
 
 export type IssuedApiKey = {
   id: string;
   name: string;
-  householdId: number;
   expiresAt: Date;
   secret: string;
 };
@@ -56,7 +54,7 @@ function isApiKeySecret(value: string) {
 
 /**
  * Resolve a bearer API key without ever placing the secret in the request
- * context. API keys are household-bound, revocable, expiring credentials.
+ * context. API keys are user-owned, revocable, expiring credentials.
  */
 export async function authenticateApiKey(
   db: AppDatabase,
@@ -71,7 +69,6 @@ export async function authenticateApiKey(
     .select({
       id: apiKeys.id,
       userId: apiKeys.userId,
-      householdId: apiKeys.householdId,
       keyHash: apiKeys.keyHash,
     })
     .from(apiKeys)
@@ -95,13 +92,12 @@ export async function authenticateApiKey(
   return {
     apiKeyId: candidate.id,
     userId: candidate.userId,
-    householdId: candidate.householdId,
   };
 }
 
 export async function issueApiKey(
   db: AppDatabase,
-  input: { userId: string; householdId: number; name: string; expiresAt: Date },
+  input: { userId: string; name: string; expiresAt: Date },
 ): Promise<IssuedApiKey> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const secret = newApiKeySecret();
@@ -111,7 +107,6 @@ export async function issueApiKey(
       await db.insert(apiKeys).values({
         id,
         userId: input.userId,
-        householdId: input.householdId,
         name: input.name,
         keyPrefix: secret.slice(0, API_KEY_PREFIX_LENGTH),
         keyHash: await hashApiKey(secret),
@@ -121,7 +116,6 @@ export async function issueApiKey(
       return {
         id,
         name: input.name,
-        householdId: input.householdId,
         expiresAt: input.expiresAt,
         secret,
       };

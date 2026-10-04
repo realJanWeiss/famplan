@@ -227,7 +227,7 @@ try {
     await callMcp(
       localSession.cookie,
       "tools/call",
-      { name: "create_product", arguments: { name: "Restart persistence product" } },
+      { name: "create_product", arguments: { catalog_id: 1, name: "Restart persistence product" } },
       "release-create-product",
     ),
   );
@@ -261,7 +261,7 @@ try {
     await callMcp(
       productionSession.cookie,
       "tools/call",
-      { name: "get_product", arguments: { product_id: created.id } },
+      { name: "get_product", arguments: { catalog_id: 1, product_id: created.id } },
       "release-read-after-restart",
     ),
   );

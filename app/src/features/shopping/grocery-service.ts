@@ -1,3 +1,4 @@
+import { householdProductScope, householdRecipeScope } from "../../server/catalog-context";
 import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import {
@@ -87,8 +88,8 @@ async function buildGroceryPreview(ctx: AppContext, input: GroceryPreviewInput) 
       .innerJoin(products, eq(products.id, recipeIngredients.productId))
       .where(
         and(
-          eq(recipes.householdId, householdID),
-          eq(products.householdId, householdID),
+          householdRecipeScope(ctx),
+          householdProductScope(ctx),
           inArray(
             recipes.id,
             ctx.db
@@ -360,7 +361,7 @@ export async function applyGroceries(ctx: AppContext, rawInput: GroceryApplyInpu
           .where(
             and(
               eq(products.id, row.product_id),
-              eq(products.householdId, ctx.identity.householdId),
+              householdProductScope(ctx),
               isNull(products.archivedAt),
               sql`exists (select 1 from grocery_operations where id = ${operationId})`,
             ),

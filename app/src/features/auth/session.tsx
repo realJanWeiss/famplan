@@ -30,7 +30,7 @@ function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
       <div>
         <Kicker>Welcome back</Kicker>
         <h2 className={styles.loginTitle} id="login-heading">
-          Sign in to your household.
+          Sign in to Famplan.
         </h2>
       </div>
       <Form formApi={form} className={styles.loginForm}>
@@ -93,7 +93,7 @@ function SessionLoading() {
   return (
     <section className={styles.sessionLoading} aria-live="polite">
       <span className={styles.sessionLoadingDot} aria-hidden="true" />
-      <span>Checking your household session…</span>
+      <span>Checking your session…</span>
     </section>
   );
 }

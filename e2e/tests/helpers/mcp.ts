@@ -13,6 +13,17 @@ type ToolMessage = {
   };
 };
 
+const scopes = new WeakMap<
+  APIRequestContext,
+  Map<
+    string,
+    Record<
+      string,
+      Array<{ id: number; household_ids?: number[]; default_household_ids?: number[] }>
+    >
+  >
+>();
+
 export async function initializeMCP(
   request: APIRequestContext,
   extraHeaders: Record<string, string> = {},
@@ -39,6 +50,53 @@ export async function callTool(
   args: Record<string, unknown>,
   extraHeaders: Record<string, string> = {},
 ): Promise<ToolMessage> {
+  const cookies = (await request.storageState()).cookies;
+  const credential =
+    extraHeaders.Authorization ??
+    extraHeaders.authorization ??
+    cookies.find((cookie) => cookie.name.endsWith(".session_token"))?.value ??
+    "anonymous";
+  let cache = scopes.get(request);
+  if (!cache) {
+    cache = new Map();
+    scopes.set(request, cache);
+  }
+  const cached = cache.get(credential) ?? {};
+  cache.set(credential, cached);
+  const accountTools = new Set([
+    "me",
+    "households",
+    "create_household",
+    "list_units",
+    "catalogs",
+    "create_catalog",
+  ]);
+  const catalogTool =
+    /^(?:list_products|get_product|create_product|update_product|archive_product|unarchive_product|delete_product|list_recipes|get_recipe|create_recipe|update_recipe|delete_recipe|review_recipe|delete_recipe_review|catalog_members|add_catalog_member|remove_catalog_member)$/.test(
+      name,
+    );
+  const scope = catalogTool ? "catalog" : "household";
+  const parameter = `${scope}_id`;
+  if (!accountTools.has(name) && args[parameter] === undefined) {
+    const available =
+      cached[scope] ??
+      toolData<
+        Record<
+          string,
+          Array<{ id: number; household_ids?: number[]; default_household_ids?: number[] }>
+        >
+      >(await callTool(request, `${scope}s`, {}, extraHeaders))[`${scope}s`];
+    cached[scope] = available;
+    const householdCookie = cookies.find((cookie) => cookie.name === "famplan_household");
+    const householdId = Number(householdCookie?.value);
+    const selected =
+      scope === "catalog"
+        ? (available.find((item) => item.default_household_ids?.includes(householdId)) ??
+          available.find((item) => item.household_ids?.includes(householdId)) ??
+          available[0])
+        : (available.find((item) => item.id === householdId) ?? available[0]);
+    if (selected) args = { ...args, [parameter]: selected.id };
+  }
   const response = await request.post("/mcp", {
     data: {
       jsonrpc: "2.0",
@@ -51,6 +109,17 @@ export async function callTool(
   expect(response.status()).toBe(200);
   const message = (await response.json()) as ToolMessage;
   expect(message.error).toBeUndefined();
+  if (
+    [
+      "create_catalog",
+      "create_household",
+      "add_household_member",
+      "add_catalog_member",
+      "remove_catalog_member",
+      "attach_catalog",
+    ].includes(name)
+  )
+    cache.delete(credential);
   return message;
 }
 

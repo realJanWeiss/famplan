@@ -15,6 +15,13 @@
       "when": 1790035200000,
       "tag": "0001_simplify_units",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791058722257,
+      "tag": "0002_shared_catalogs",
+      "breakpoints": true
     }
   ]
 }

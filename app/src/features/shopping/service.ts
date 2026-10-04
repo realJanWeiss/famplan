@@ -1,3 +1,4 @@
+import { householdProductScope } from "../../server/catalog-context";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import {
@@ -115,7 +116,7 @@ async function validateProduct(ctx: AppContext, productID: number) {
   const rows = await ctx.db
     .select({ id: products.id })
     .from(products)
-    .where(and(eq(products.id, productID), eq(products.householdId, ctx.identity.householdId)))
+    .where(and(eq(products.id, productID), householdProductScope(ctx)))
     .limit(1);
   if (!rows[0]) throw new AppError("BAD_REQUEST", "product not found");
 }

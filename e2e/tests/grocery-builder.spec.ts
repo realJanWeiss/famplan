@@ -93,19 +93,16 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
         : { row_key: row.row_key, action: "buy_required" },
     );
   const primary = toolData<GroceryPreview>(
-    await callTool(page.request, "preview_grocery_list", options, {
-      "x-famplan-household-id": "1",
-    }),
+    await callTool(page.request, "preview_grocery_list", { ...options, household_id: 1 }),
   );
   expect(primary).toMatchObject({ meal_count: 0, rows: [] });
   expect(
     (
-      await callTool(
-        page.request,
-        "apply_grocery_list",
-        { ...options, preview_token: preview.preview_token },
-        { "x-famplan-household-id": "1" },
-      )
+      await callTool(page.request, "apply_grocery_list", {
+        ...options,
+        preview_token: preview.preview_token,
+        household_id: 1,
+      })
     ).result?.isError,
   ).toBe(true);
   expect(preview.warnings.join(" ")).toContain("optional ingredient excluded");

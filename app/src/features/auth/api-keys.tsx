@@ -2,6 +2,7 @@ import { useForm, useSelector } from "@tanstack/react-form";
 import { Form } from "../../components/ui/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useHydrated } from "../../lib/use-hydrated";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";
 import { Panel } from "../../components/ui/panel";
@@ -16,6 +17,7 @@ type IssuedKey = {
 };
 
 export function ApiKeysPanel() {
+  const hydrated = useHydrated();
   const queryClient = useQueryClient();
   const [issuedKey, setIssuedKey] = useState<IssuedKey | null>(null);
   const [copied, setCopied] = useState(false);
@@ -60,7 +62,8 @@ export function ApiKeysPanel() {
             <h2 className={styles.title}>Create an MCP key</h2>
             <p className={styles.description}>
               Use this key as the MCP client&apos;s <code>Bearer</code> token. The secret is shown
-              only once.
+              only once. The key belongs to your account and uses your catalog and household
+              permissions.
             </p>
           </div>
         </div>
@@ -76,12 +79,12 @@ export function ApiKeysPanel() {
                   onValueChange={field.handleChange}
                   onBlur={field.handleBlur}
                   required
-                  disabled={createMutation.isPending}
+                  disabled={!hydrated || createMutation.isPending}
                 />
               </Field.Root>
             )}
           </form.Field>
-          <Button type="submit" disabled={!name.trim() || createMutation.isPending}>
+          <Button type="submit" disabled={!hydrated || !name.trim() || createMutation.isPending}>
             {createMutation.isPending ? "Creating…" : "Create key"}
           </Button>
         </Form>
@@ -135,7 +138,7 @@ export function ApiKeysPanel() {
                 <Button
                   type="button"
                   variant="danger"
-                  disabled={revokeMutation.isPending}
+                  disabled={!hydrated || revokeMutation.isPending}
                   onClick={() => revokeMutation.mutate(key.id)}
                 >
                   Revoke

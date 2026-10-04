@@ -8,13 +8,15 @@ function setup() {
     if (sql.includes('insert into "grocery_operations"')) beforeClaim?.();
   });
   sqlite.exec(`INSERT INTO households VALUES(1,'Home','UTC',0),(2,'Other','UTC',0);
+    INSERT INTO catalogs(id,name,created_at) SELECT id,name || ' catalog',0 FROM households;
+    INSERT INTO household_catalogs(household_id,catalog_id) SELECT id,id FROM households;
     INSERT INTO user(id,name,email,username,created_at,updated_at) VALUES('u','User','u@local','u',0,0);
     INSERT INTO household_members(id,household_id,user_id,role) VALUES(1,1,'u','owner');
-    INSERT INTO products(id,household_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0);
+    INSERT INTO products(id,catalog_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0);
     INSERT INTO shopping_lists(id,household_id,name,created_at,updated_at) VALUES(1,1,'Weekend',0,0);
     INSERT INTO shopping_list_items(id,shopping_list_id,product_id,quantity_value,unit_code,checked_at,created_at,updated_at) VALUES(1,1,1,300,'g',1,0,0),(2,1,1,200,'g',NULL,0,0);`);
   sqlite.exec(`DELETE FROM shopping_list_items; DELETE FROM shopping_lists;
-    INSERT INTO recipes(id,household_id,name,servings,created_at,updated_at) VALUES(1,1,'Banana bread',4,0,0);
+    INSERT INTO recipes(id,catalog_id,name,servings,created_at,updated_at) VALUES(1,1,'Banana bread',4,0,0);
     INSERT INTO recipe_ingredients(id,recipe_id,product_id,position,quantity_value,unit_code,optional) VALUES(1,1,1,1,300,'g',0);
     INSERT INTO meal_plan_items(id,household_id,planned_date,meal_slot,recipe_id,servings,created_at,updated_at) VALUES(1,1,'2026-09-20','lunch',1,4,0,0);
     INSERT INTO inventory_items(id,household_id,product_id,quantity_value,unit_code,created_at,updated_at) VALUES(1,1,1,3,'pcs',0,0);`);

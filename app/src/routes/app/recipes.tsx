@@ -16,11 +16,11 @@ export const Route = createFileRoute("/app/recipes")({
     const search = Route.useSearch();
     return (
       <>
-        <PageHeader title="Meals" />
+        <PageHeader title="Meals" eyebrow={session.household?.name} />
         <MealsNavigation value="recipes">
           <RecipesPanel
             key={`${session.household?.id}:${search.recipe ?? "browse"}`}
-            memberID={session.membership?.id}
+            userID={session.user?.id}
             view={search.view}
             recipeID={search.recipe}
           />

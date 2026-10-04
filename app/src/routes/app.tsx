@@ -3,6 +3,7 @@ import { clearShoppingOfflineData } from "../features/shopping/offline";
 import { createFileRoute, Navigate, Outlet, redirect } from "@tanstack/react-router";
 import { AppLoading, AppShell } from "../components/layout/app-shell";
 import { meQueryOptions } from "../features/auth/queries";
+import { HouseholdSetup } from "../features/auth/household-setup";
 import { useSession } from "../features/auth/use-session";
 
 export const Route = createFileRoute("/app")({
@@ -28,14 +29,18 @@ export const Route = createFileRoute("/app")({
       return <Navigate to="/" replace />;
     }
 
-    if (session.loading || !session.user || !session.household) {
+    if (session.loading || !session.user) {
       return <AppLoading />;
+    }
+
+    if (!session.household) {
+      return <HouseholdSetup user={session.user} onSignOut={session.signOut} />;
     }
 
     return (
       <AppShell
-        key={`${session.user.id}:${session.household.id}`}
-        household={session.household}
+        key={`${session.user.id}:${session.household?.id ?? "account"}`}
+        household={session.household ?? null}
         households={session.households}
         role={session.membership?.role}
         user={session.user}

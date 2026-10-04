@@ -1,10 +1,14 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { AppError, type AppContext } from "../../server/context";
+import {
+  type CatalogContext,
+  requireCatalogEditor,
+  householdRecipeScope,
+} from "../../server/catalog-context";
+import { AppError, type AppContext, type AuthContext } from "../../server/context";
 import { cleanName, iso } from "../../server/format";
 import { normalizeOptionalText } from "../../server/validation";
 import type { RecipeInput } from "./schema";
 import {
-  householdMembers,
   products,
   recipeIngredients,
   recipeReviews,
@@ -16,11 +20,11 @@ import {
 
 export type Recipe = {
   id: number;
-  household_id: number;
+  catalog_id: number;
   name: string;
   description: string | null;
   servings: number;
-  created_by_member_id: number | null;
+  created_by_user_id: string | null;
   ingredients: Array<{
     id: number;
     recipe_id: number;
@@ -36,8 +40,8 @@ export type Recipe = {
   reviews: Array<{
     id: number;
     recipe_id: number;
-    member_id: number;
-    member_name: string;
+    user_id: string;
+    user_name: string;
     rating: number;
     comment: string | null;
     created_at: string;
@@ -90,15 +94,13 @@ function normalizeInput(input: RecipeInput): RecipeInput {
   };
 }
 
-async function validateReferences(ctx: AppContext, input: RecipeInput) {
+async function validateReferences(ctx: CatalogContext, input: RecipeInput) {
   const productIDs = [...new Set(input.ingredients.map((item) => item.product_id))];
   if (productIDs.length) {
     const productRows = await ctx.db
       .select({ id: products.id })
       .from(products)
-      .where(
-        and(eq(products.householdId, ctx.identity.householdId), inArray(products.id, productIDs)),
-      );
+      .where(and(eq(products.catalogId, ctx.identity.catalogId), inArray(products.id, productIDs)));
     if (productRows.length !== productIDs.length) {
       throw new AppError("BAD_REQUEST", "ingredient product not found");
     }
@@ -118,7 +120,7 @@ async function validateReferences(ctx: AppContext, input: RecipeInput) {
   }
 }
 
-function childStatements(ctx: AppContext, recipeID: number, input: RecipeInput) {
+function childStatements(ctx: CatalogContext, recipeID: number, input: RecipeInput) {
   return [
     ...input.ingredients.map((ingredient, position) =>
       ctx.db.insert(recipeIngredients).values({
@@ -149,11 +151,12 @@ function groupByRecipe<T extends { recipe_id: number }>(rows: T[]) {
   return grouped;
 }
 
-async function loadRecipes(ctx: AppContext, recipeID?: number): Promise<Recipe[]> {
-  const scope = and(
-    eq(recipes.householdId, ctx.identity.householdId),
-    recipeID === undefined ? undefined : eq(recipes.id, recipeID),
-  );
+async function loadRecipes(
+  ctx: AuthContext,
+  recipeID: number | undefined,
+  catalogScope: ReturnType<typeof householdRecipeScope>,
+): Promise<Recipe[]> {
+  const scope = and(catalogScope, recipeID === undefined ? undefined : eq(recipes.id, recipeID));
   // A scoped subquery avoids one bind parameter per recipe (and D1's parameter limit).
   const visibleRecipeIDs = ctx.db.select({ id: recipes.id }).from(recipes).where(scope);
   // Read all four collections in one consistent snapshot, independent of recipe count.
@@ -188,16 +191,15 @@ async function loadRecipes(ctx: AppContext, recipeID?: number): Promise<Recipe[]
       .select({
         id: recipeReviews.id,
         recipeId: recipeReviews.recipeId,
-        memberId: recipeReviews.memberId,
-        memberName: user.name,
+        userId: recipeReviews.userId,
+        userName: user.name,
         rating: recipeReviews.rating,
         comment: recipeReviews.comment,
         createdAt: recipeReviews.createdAt,
         updatedAt: recipeReviews.updatedAt,
       })
       .from(recipeReviews)
-      .innerJoin(householdMembers, eq(householdMembers.id, recipeReviews.memberId))
-      .innerJoin(user, eq(user.id, householdMembers.userId))
+      .innerJoin(user, eq(user.id, recipeReviews.userId))
       .where(inArray(recipeReviews.recipeId, visibleRecipeIDs))
       .orderBy(asc(recipeReviews.id)),
   ]);
@@ -227,8 +229,8 @@ async function loadRecipes(ctx: AppContext, recipeID?: number): Promise<Recipe[]
     reviews.map((review) => ({
       id: review.id,
       recipe_id: review.recipeId,
-      member_id: review.memberId,
-      member_name: review.memberName,
+      user_id: review.userId,
+      user_name: review.userName,
       rating: review.rating,
       comment: review.comment,
       created_at: iso(review.createdAt)!,
@@ -237,11 +239,11 @@ async function loadRecipes(ctx: AppContext, recipeID?: number): Promise<Recipe[]
   );
   return base.map((recipe) => ({
     id: recipe.id,
-    household_id: recipe.householdId,
+    catalog_id: recipe.catalogId,
     name: recipe.name,
     description: recipe.description,
     servings: recipe.servings,
-    created_by_member_id: recipe.createdByMemberId,
+    created_by_user_id: recipe.createdByUserId,
     ingredients: ingredientsByRecipe.get(recipe.id) ?? [],
     steps: stepsByRecipe.get(recipe.id) ?? [],
     reviews: reviewsByRecipe.get(recipe.id) ?? [],
@@ -250,32 +252,35 @@ async function loadRecipes(ctx: AppContext, recipeID?: number): Promise<Recipe[]
   }));
 }
 
-async function loadRecipe(ctx: AppContext, recipeID: number): Promise<Recipe> {
-  const [recipe] = await loadRecipes(ctx, recipeID);
+async function loadRecipe(ctx: CatalogContext, recipeID: number): Promise<Recipe> {
+  const [recipe] = await loadRecipes(ctx, recipeID, eq(recipes.catalogId, ctx.identity.catalogId));
   if (!recipe) throw new AppError("NOT_FOUND", "recipe not found");
   return recipe;
 }
 
-export async function listRecipes(ctx: AppContext) {
-  return { recipes: await loadRecipes(ctx) };
+export async function listRecipes(ctx: CatalogContext) {
+  return {
+    recipes: await loadRecipes(ctx, undefined, eq(recipes.catalogId, ctx.identity.catalogId)),
+  };
 }
 
-export async function getRecipe(ctx: AppContext, recipeID: number) {
+export async function getRecipe(ctx: CatalogContext, recipeID: number) {
   return loadRecipe(ctx, recipeID);
 }
 
-export async function createRecipe(ctx: AppContext, input: RecipeInput) {
+export async function createRecipe(ctx: CatalogContext, input: RecipeInput) {
+  requireCatalogEditor(ctx);
   const normalized = normalizeInput(input);
   await validateReferences(ctx, normalized);
   const now = new Date();
   const inserted = await ctx.db
     .insert(recipes)
     .values({
-      householdId: ctx.identity.householdId,
+      catalogId: ctx.identity.catalogId,
       name: normalized.name,
       description: normalized.description,
       servings: normalized.servings,
-      createdByMemberId: ctx.identity.memberId,
+      createdByUserId: ctx.identity.userId,
       createdAt: now,
       updatedAt: now,
     })
@@ -292,7 +297,8 @@ export async function createRecipe(ctx: AppContext, input: RecipeInput) {
   return loadRecipe(ctx, recipeID);
 }
 
-export async function updateRecipe(ctx: AppContext, recipeID: number, input: RecipeInput) {
+export async function updateRecipe(ctx: CatalogContext, recipeID: number, input: RecipeInput) {
+  requireCatalogEditor(ctx);
   await loadRecipe(ctx, recipeID);
   const normalized = normalizeInput(input);
   await validateReferences(ctx, normalized);
@@ -306,7 +312,7 @@ export async function updateRecipe(ctx: AppContext, recipeID: number, input: Rec
         servings: normalized.servings,
         updatedAt: now,
       })
-      .where(and(eq(recipes.id, recipeID), eq(recipes.householdId, ctx.identity.householdId))),
+      .where(and(eq(recipes.id, recipeID), eq(recipes.catalogId, ctx.identity.catalogId))),
     ctx.db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, recipeID)),
     ctx.db.delete(recipeSteps).where(eq(recipeSteps.recipeId, recipeID)),
     ...childStatements(ctx, recipeID, normalized),
@@ -315,16 +321,17 @@ export async function updateRecipe(ctx: AppContext, recipeID: number, input: Rec
   return loadRecipe(ctx, recipeID);
 }
 
-export async function deleteRecipe(ctx: AppContext, recipeID: number) {
+export async function deleteRecipe(ctx: CatalogContext, recipeID: number) {
+  requireCatalogEditor(ctx);
   const rows = await ctx.db
     .delete(recipes)
-    .where(and(eq(recipes.id, recipeID), eq(recipes.householdId, ctx.identity.householdId)))
+    .where(and(eq(recipes.id, recipeID), eq(recipes.catalogId, ctx.identity.catalogId)))
     .returning({ id: recipes.id });
   if (!rows[0]) throw new AppError("NOT_FOUND", "recipe not found");
 }
 
 export async function reviewRecipe(
-  ctx: AppContext,
+  ctx: CatalogContext,
   recipeID: number,
   input: { rating: number; comment: string | null },
 ) {
@@ -337,14 +344,14 @@ export async function reviewRecipe(
     .insert(recipeReviews)
     .values({
       recipeId: recipeID,
-      memberId: ctx.identity.memberId,
+      userId: ctx.identity.userId,
       rating: input.rating,
       comment: normalizeOptionalText(input.comment),
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
-      target: [recipeReviews.recipeId, recipeReviews.memberId],
+      target: [recipeReviews.recipeId, recipeReviews.userId],
       set: { rating: input.rating, comment: normalizeOptionalText(input.comment), updatedAt: now },
     })
     .returning({ id: recipeReviews.id });
@@ -356,13 +363,21 @@ export async function reviewRecipe(
   return review;
 }
 
-export async function deleteRecipeReview(ctx: AppContext, recipeID: number) {
+export async function deleteRecipeReview(ctx: CatalogContext, recipeID: number) {
   await loadRecipe(ctx, recipeID);
   const rows = await ctx.db
     .delete(recipeReviews)
-    .where(
-      and(eq(recipeReviews.recipeId, recipeID), eq(recipeReviews.memberId, ctx.identity.memberId)),
-    )
+    .where(and(eq(recipeReviews.recipeId, recipeID), eq(recipeReviews.userId, ctx.identity.userId)))
     .returning({ id: recipeReviews.id });
   if (!rows[0]) throw new AppError("NOT_FOUND", "recipe review not found");
+}
+
+export async function listHouseholdRecipes(ctx: AppContext) {
+  return { recipes: await loadRecipes(ctx, undefined, householdRecipeScope(ctx)) };
+}
+
+export async function getHouseholdRecipe(ctx: AppContext, recipeId: number) {
+  const [recipe] = await loadRecipes(ctx, recipeId, householdRecipeScope(ctx));
+  if (!recipe) throw new AppError("NOT_FOUND", "recipe not found");
+  return recipe;
 }

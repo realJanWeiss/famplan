@@ -87,7 +87,10 @@ function TodayRoute() {
                       <Link
                         className={styles.mealLink}
                         to="/app/recipes"
-                        search={{ view: "detail", recipe: meal.recipe_id }}
+                        search={{
+                          view: "detail",
+                          recipe: meal.recipe_id,
+                        }}
                       >
                         <strong>{meal.recipe_name}</strong>
                         <span>

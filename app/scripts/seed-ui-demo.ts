@@ -94,8 +94,20 @@ const signIn = await fetch(`${options.baseURL}/api/auth/sign-in/username`, {
 if (!signIn.ok) throw new Error(`Sign-in failed with HTTP ${signIn.status}`);
 const cookie = cookieHeader(signIn.headers);
 let requestID = 0;
+let householdId: number | undefined;
+let catalogId: number | undefined;
 
 async function callTool<Result>(name: string, args: Record<string, unknown>): Promise<Result> {
+  if (name !== "me") {
+    const catalogTool =
+      /^(?:list_products|create_product|update_product|list_recipes|create_recipe|update_recipe)$/.test(
+        name,
+      );
+    args = {
+      ...args,
+      ...(catalogTool ? { catalog_id: catalogId } : { household_id: householdId }),
+    };
+  }
   const response = await fetch(`${options.baseURL}/mcp`, {
     method: "POST",
     headers: {
@@ -119,6 +131,17 @@ async function callTool<Result>(name: string, args: Record<string, unknown>): Pr
   }
   return JSON.parse(text) as Result;
 }
+
+const identity = await callTool<{
+  households: Array<{ id: number }>;
+  catalogs: Array<{ id: number; household_ids: number[]; role: string }>;
+}>("me", {});
+householdId = identity.households[0]?.id;
+catalogId = identity.catalogs.find(
+  (item) => item.household_ids.includes(householdId!) && ["owner", "editor"].includes(item.role),
+)?.id;
+if (!householdId || !catalogId)
+  throw new Error("Demo seeding requires a household linked to an editable catalog");
 
 const normalizedName = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 const productList = await callTool<{ products: Product[] }>("list_products", {

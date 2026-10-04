@@ -9,7 +9,7 @@ export const Route = createFileRoute("/app/mcp")({
         <PageHeader
           eyebrow="Connections"
           title="MCP access"
-          description="Create a secure token for connecting an MCP client to your Famplan household."
+          description="Create a secure token for connecting an MCP client to your Famplan account."
         />
         <ApiKeysPanel />
       </>

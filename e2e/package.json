@@ -14,10 +14,10 @@
     "fmt": "oxfmt"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
-    "@types/node": "^26.4.0",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.3",
     "oxfmt": "catalog:",
     "oxlint": "catalog:"
   },
-  "packageManager": "pnpm@11.25.0"
+  "packageManager": "pnpm@12.6.0"
 }

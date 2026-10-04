@@ -11,59 +11,63 @@ import {
   unarchiveProduct,
   updateProduct,
 } from "../../features/products/service";
-import type { AppContext } from "../context";
-import { registerTool, toolResult } from "./shared";
+import type { SessionContext } from "../context";
+import { registerCatalogTool, registerTool, toolResult } from "./shared";
 
 const productID = z.object({ product_id: z.number().int().positive() });
 
 const productUpdateInput = productID.extend(productInputSchema.partial().shape);
 
-export function registerProductTools(server: McpServer, ctx: AppContext) {
+export function registerProductTools(server: McpServer, context: SessionContext) {
   registerTool(
     server,
     "list_units",
     { description: "List the units available for products and recipes." },
-    async () => toolResult(await listUnits(ctx)),
+    async () => toolResult(await listUnits(context)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "list_products",
     {
-      description: "List products in the authenticated household.",
+      description: "List products in the specified catalog.",
       inputSchema: { include_archived: z.boolean().default(false) },
     },
-    async ({ include_archived }) => toolResult(await listProducts(ctx, include_archived)),
+    async (ctx, { include_archived }) => toolResult(await listProducts(ctx, include_archived)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "get_product",
     {
-      description: "Get one product from the authenticated household by ID.",
+      description: "Get one product from the specified catalog by ID.",
       inputSchema: productID,
     },
-    async ({ product_id }) => toolResult(await getProduct(ctx, product_id)),
+    async (ctx, { product_id }) => toolResult(await getProduct(ctx, product_id)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "create_product",
     {
-      description: "Create a household product with an optional default unit.",
+      description: "Create a catalog product with an optional default unit.",
       inputSchema: productInputSchema,
     },
-    async (input) => toolResult(await createProduct(ctx, input)),
+    async (ctx, input) => toolResult(await createProduct(ctx, input)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "update_product",
     {
-      description: "Update a household product's name or default unit.",
+      description: "Update a catalog product's name or default unit.",
       inputSchema: productUpdateInput,
     },
-    async (input) => {
+    async (ctx, input) => {
       const current = await getProduct(ctx, input.product_id);
       return toolResult(
         await updateProduct(ctx, current.id, {
@@ -77,34 +81,37 @@ export function registerProductTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "archive_product",
     {
-      description: "Archive a household product.",
+      description: "Archive a catalog product.",
       inputSchema: productID,
     },
-    async ({ product_id }) => toolResult(await archiveProduct(ctx, product_id)),
+    async (ctx, { product_id }) => toolResult(await archiveProduct(ctx, product_id)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "unarchive_product",
     {
-      description: "Restore an archived household product.",
+      description: "Restore an archived catalog product.",
       inputSchema: productID,
     },
-    async ({ product_id }) => toolResult(await unarchiveProduct(ctx, product_id)),
+    async (ctx, { product_id }) => toolResult(await unarchiveProduct(ctx, product_id)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "delete_product",
     {
-      description: "Permanently delete an unreferenced household product.",
+      description: "Permanently delete an unreferenced catalog product.",
       inputSchema: productID,
     },
-    async ({ product_id }) => {
+    async (ctx, { product_id }) => {
       await deleteProduct(ctx, product_id);
       return toolResult({ deleted: true, product_id });
     },

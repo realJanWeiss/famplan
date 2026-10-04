@@ -62,19 +62,21 @@ test("inventory shares MCP and browser behavior", async ({ page }) => {
   await expect(page.getByText("Your shelves are ready.")).toBeVisible();
   toolData(await callTool(page.request, "archive_product", { product_id: product.id }));
 
-  const secondary = toolData<{ id: number }>(
+  const catalog = toolData<{ id: number }>(
+    await callTool(page.request, "create_catalog", { name: "Inventory private catalog" }),
+  );
+  toolData<{ id: number }>(
     await callTool(page.request, "create_household", {
       name: "Inventory acceptance other household",
+      catalog_id: catalog.id,
       timezone: "Europe/Vienna",
     }),
   );
   const otherProduct = toolData<{ id: number }>(
-    await callTool(
-      page.request,
-      "create_product",
-      { name: "Inventory acceptance other product" },
-      { "X-Famplan-Household-ID": String(secondary.id) },
-    ),
+    await callTool(page.request, "create_product", {
+      name: "Inventory acceptance other product",
+      catalog_id: catalog.id,
+    }),
   );
   const crossHousehold = await callTool(page.request, "create_inventory_item", {
     product_id: otherProduct.id,

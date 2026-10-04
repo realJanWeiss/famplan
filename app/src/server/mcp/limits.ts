@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { AppContext } from "../context";
+import type { AuthContext } from "../context";
 import { getEnv } from "../db/client";
 import { rateLimit } from "../db/schema";
 
@@ -22,7 +22,7 @@ export type McpRateLimit = {
 };
 
 export async function consumeMcpRateLimit(
-  ctx: AppContext,
+  ctx: AuthContext,
   now = Date.now(),
 ): Promise<McpRateLimit> {
   const appEnv = getEnv();

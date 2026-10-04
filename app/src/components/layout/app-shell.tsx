@@ -55,7 +55,7 @@ function Brand({ className }: { className: string }) {
 
 type AppShellProps = {
   user: User;
-  household: Household;
+  household: Household | null;
   households: Household[];
   role?: string;
   onSignOut: () => void;
@@ -84,7 +84,7 @@ export function AppShell({
         <p className={styles.sidebarCaption}>A little less to think about.</p>
         <Navigation />
         <p className={styles.sidebarNote}>
-          {household.name}
+          {household?.name ?? "Your account"}
           <br />
           <span>Your shared everyday.</span>
         </p>
@@ -122,7 +122,7 @@ export function AppShell({
               id="household-select"
               aria-label="Switch household"
               options={households.map((item) => ({ value: item.id, label: item.name }))}
-              value={household.id}
+              value={household?.id ?? null}
               onValueChange={(value) => {
                 if (value === null) return;
                 onHouseholdChange(value);
@@ -131,6 +131,11 @@ export function AppShell({
             />
           </Field.Root>
           <nav className={styles.maintenanceNav} aria-label="Household maintenance">
+            <Link to="/app/sharing" aria-label="Sharing" onClick={() => setMenuOpen(false)}>
+              <strong>Sharing</strong>
+              <span>Share recipes and products with other households</span>
+              <Icon name="arrow" />
+            </Link>
             <Link to="/app/products" onClick={() => setMenuOpen(false)}>
               <strong>Products</strong>
               <span>Names, units and archived products</span>
@@ -171,10 +176,18 @@ export function MealsNavigation({
   return (
     <Tabs.Root value={value}>
       <Tabs.List className={styles.viewNav} aria-label="Meals views">
-        <Tabs.Tab value="recipes" nativeButton={false} render={<Link to="/app/recipes" search={{}} />}>
+        <Tabs.Tab
+          value="recipes"
+          nativeButton={false}
+          render={<Link to="/app/recipes" search={{}} />}
+        >
           Recipes
         </Tabs.Tab>
-        <Tabs.Tab value="week" nativeButton={false} render={<Link to="/app/meal-plan" search={{}} />}>
+        <Tabs.Tab
+          value="week"
+          nativeButton={false}
+          render={<Link to="/app/meal-plan" search={{}} />}
+        >
           This week
         </Tabs.Tab>
       </Tabs.List>
@@ -212,7 +225,7 @@ export function AppLoading() {
       <span className={styles.brandMark} aria-hidden="true">
         f
       </span>
-      <p>Opening your household…</p>
+      <p>Opening Famplan…</p>
     </main>
   );
 }

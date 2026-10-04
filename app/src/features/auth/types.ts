@@ -17,9 +17,19 @@ export type Membership = {
   role: string;
 };
 
+export type Catalog = {
+  id: number;
+  name: string;
+  role: string;
+  household_ids: number[];
+  default_household_ids?: number[];
+};
+
 export type MeResponse = {
   user: User;
-  household: Household;
-  membership: Membership;
+  household: Household | null;
+  membership: Membership | null;
   households: Household[];
+  catalog: Catalog | null;
+  catalogs: Catalog[];
 };

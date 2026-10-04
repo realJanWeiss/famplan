@@ -208,7 +208,11 @@ export function ShoppingPanel() {
     if (!product) {
       try {
         product = await addProduct({
-          data: { name: productSearch, default_unit_code: draft.unit_code ?? "pcs" },
+          data: {
+            name: productSearch,
+            default_unit_code: draft.unit_code ?? "pcs",
+            householdId: householdID,
+          },
         });
       } catch (e) {
         const fresh = await productQuery.refetch();

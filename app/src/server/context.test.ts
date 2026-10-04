@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bearerToken, selectedMembership, type HouseholdMembership } from "./context";
+import {
+  bearerToken,
+  selectedMembership,
+  publicMe,
+  requireHouseholdContext,
+  type SessionContext,
+  type HouseholdMembership,
+} from "./context";
 
 const memberships: HouseholdMembership[] = [
   {
@@ -64,17 +71,38 @@ describe("selectedMembership", () => {
     );
   });
 
-  it("prevents a household-bound API key from selecting another household", () => {
+  it("selects another membership for the same authenticated user", () => {
     const request = new Request("https://famplan.example.com/mcp", {
       headers: { "x-famplan-household-id": "2" },
     });
-    expect(() => selectedMembership(memberships, request, 1)).toThrowError(
-      expect.objectContaining({ code: "FORBIDDEN", message: "household access denied" }),
-    );
+    expect(selectedMembership(memberships, request)).toBe(memberships[1]);
+  });
+});
+
+describe("account without a household", () => {
+  const context = {
+    identity: {
+      userId: "user-1",
+      username: "jan",
+      displayName: "Jan",
+      credential: { kind: "session", id: "session-1" },
+      memberships: [],
+      membership: null,
+    },
+  } as unknown as SessionContext;
+
+  it("exposes the signed-in account independently of membership", () => {
+    expect(publicMe(context.identity)).toEqual({
+      user: { id: "user-1", username: "jan", display_name: "Jan" },
+      household: null,
+      membership: null,
+      households: [],
+    });
   });
 
-  it("allows an API key to use only its bound household", () => {
-    const request = new Request("https://famplan.example.com/mcp");
-    expect(selectedMembership(memberships, request, 2)).toBe(memberships[1]);
+  it("requires a membership before allowing household data access", () => {
+    expect(() => requireHouseholdContext(context)).toThrowError(
+      expect.objectContaining({ code: "FORBIDDEN" }),
+    );
   });
 });

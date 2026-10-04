@@ -16,8 +16,8 @@ import {
   type TodoInput,
   type TodoRecurrenceInput,
 } from "../../features/todos/service";
-import type { AppContext } from "../context";
-import { registerTool, toolResult } from "./shared";
+import type { SessionContext } from "../context";
+import { registerHouseholdTool, toolResult } from "./shared";
 
 const todoID = z.object({ todo_id: z.number().int().positive() });
 const todoStatus = z.enum(["open", "completed", "cancelled"]);
@@ -40,16 +40,18 @@ const recurrenceCreateInput = z.object({
   active: z.boolean().default(true),
 });
 
-export function registerTodoTools(server: McpServer, ctx: AppContext) {
-  registerTool(
+export function registerTodoTools(server: McpServer, context: SessionContext) {
+  registerHouseholdTool(
     server,
+    context,
     "list_todo_assignees",
-    { description: "List members who can be assigned todos in the authenticated household." },
-    async () => toolResult(await listTodoAssignees(ctx)),
+    { description: "List members who can be assigned todos in the specified household." },
+    async (ctx) => toolResult(await listTodoAssignees(ctx)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "list_todos",
     {
       description: "List household todos, optionally filtered by assignee and status.",
@@ -58,7 +60,7 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
         status_filter: z.enum(["all", "open", "completed", "cancelled"]).default("all"),
       },
     },
-    async ({ assignee_filter, status_filter }) =>
+    async (ctx, { assignee_filter, status_filter }) =>
       toolResult(
         await listTodos(ctx, {
           assignee_filter,
@@ -67,34 +69,37 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
       ),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "list_todo_recurrences",
     {
-      description: "List recurring todo definitions in the authenticated household.",
+      description: "List recurring todo definitions in the specified household.",
     },
-    async () => toolResult(await listTodoRecurrences(ctx)),
+    async (ctx) => toolResult(await listTodoRecurrences(ctx)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "get_todo_recurrence",
     {
       description: "Get one recurring todo definition by ID.",
       inputSchema: todoID,
     },
-    async ({ todo_id }) => toolResult(await getTodoRecurrence(ctx, todo_id)),
+    async (ctx, { todo_id }) => toolResult(await getTodoRecurrence(ctx, todo_id)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "create_todo_recurrence",
     {
       description:
         "Create a recurring todo. It materializes only the next daily or weekly occurrence.",
       inputSchema: recurrenceCreateInput,
     },
-    async (input) => {
+    async (ctx, input) => {
       const recurrence: TodoRecurrenceInput = {
         title: input.title,
         default_assignee_member_id: input.default_assignee_member_id,
@@ -109,8 +114,9 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "update_todo_recurrence",
     {
       description: "Update a recurring todo definition and its open occurrence.",
@@ -125,7 +131,7 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
         active: z.boolean().optional(),
       }),
     },
-    async (input) => {
+    async (ctx, input) => {
       const current = await getTodoRecurrence(ctx, input.todo_id);
       return toolResult(
         await updateTodoRecurrence(ctx, input.todo_id, {
@@ -145,37 +151,40 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "delete_todo_recurrence",
     {
       description: "Delete a recurring todo definition and its materialized occurrence.",
       inputSchema: todoID,
     },
-    async ({ todo_id }) => {
+    async (ctx, { todo_id }) => {
       await deleteTodoRecurrence(ctx, todo_id);
       return toolResult({ deleted: true, todo_id });
     },
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "get_todo",
     {
-      description: "Get one todo from the authenticated household by ID.",
+      description: "Get one todo from the specified household by ID.",
       inputSchema: todoID,
     },
-    async ({ todo_id }) => toolResult(await getTodo(ctx, todo_id)),
+    async (ctx, { todo_id }) => toolResult(await getTodo(ctx, todo_id)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "create_todo",
     {
       description: "Create a household todo with an optional assignee and due date.",
       inputSchema: todoCreateInput,
     },
-    async (input) =>
+    async (ctx, input) =>
       toolResult(
         await createTodo(ctx, {
           title: input.title,
@@ -186,8 +195,9 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
       ),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "update_todo",
     {
       description: "Update supplied fields of a household todo.",
@@ -198,7 +208,7 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
         status: todoStatus.optional(),
       }),
     },
-    async (input) => {
+    async (ctx, input) => {
       const current = await getTodo(ctx, input.todo_id);
       const fullInput: TodoInput = {
         title: input.title ?? current.title,
@@ -213,34 +223,37 @@ export function registerTodoTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "complete_todo",
     {
       description: "Mark a household todo completed and record the completing member.",
       inputSchema: todoID,
     },
-    async ({ todo_id }) => toolResult(await updateTodoStatus(ctx, todo_id, "completed")),
+    async (ctx, { todo_id }) => toolResult(await updateTodoStatus(ctx, todo_id, "completed")),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "cancel_todo",
     {
       description: "Cancel a household todo while keeping its record.",
       inputSchema: todoID,
     },
-    async ({ todo_id }) => toolResult(await updateTodoStatus(ctx, todo_id, "cancelled")),
+    async (ctx, { todo_id }) => toolResult(await updateTodoStatus(ctx, todo_id, "cancelled")),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "delete_todo",
     {
       description: "Delete a household todo.",
       inputSchema: todoID,
     },
-    async ({ todo_id }) => {
+    async (ctx, { todo_id }) => {
       await deleteTodo(ctx, todo_id);
       return toolResult({ deleted: true, todo_id });
     },

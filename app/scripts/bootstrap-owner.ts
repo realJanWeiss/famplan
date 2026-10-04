@@ -147,6 +147,14 @@ SELECT id, ${sqlValue(userId)}, 'owner'
 FROM households
 WHERE name = ${sqlValue(input.householdName)};
 
+INSERT INTO catalogs (name,created_by_user_id,created_at)
+VALUES (${sqlValue(input.householdName + " recipes and products")}, ${sqlValue(userId)}, ${now});
+INSERT INTO catalog_members (catalog_id,user_id,role)
+VALUES (last_insert_rowid(), ${sqlValue(userId)}, 'owner');
+INSERT INTO household_catalogs (household_id,catalog_id,access_role,is_default)
+SELECT h.id,c.id,'editor',1 FROM households h,catalogs c
+WHERE h.name=${sqlValue(input.householdName)} AND c.created_by_user_id=${sqlValue(userId)};
+
 INSERT INTO shopping_lists (household_id, name, system_key, created_at, updated_at)
 SELECT id, 'Grocery', 'grocery', ${now}, ${now}
 FROM households

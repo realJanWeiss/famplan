@@ -19,19 +19,28 @@ export type HouseholdMembership = {
   householdTimezone: string;
 };
 
-export type AppIdentity = HouseholdMembership & {
-  memberships: HouseholdMembership[];
-  credential: {
-    kind: "api_key" | "session";
-    id: string;
+export type AuthIdentity = {
+  userId: string;
+  username: string;
+  displayName: string;
+  credential: { kind: "api_key" | "session"; id: string };
+};
+
+export type AuthContext = {
+  db: AppDatabase;
+  auth: AppAuth;
+  identity: AuthIdentity;
+};
+
+export type SessionContext = Omit<AuthContext, "identity"> & {
+  identity: AuthIdentity & {
+    memberships: HouseholdMembership[];
+    membership: HouseholdMembership | null;
   };
 };
 
-export type AppContext = {
-  db: AppDatabase;
-  auth: AppAuth;
-  identity: AppIdentity;
-};
+export type AppIdentity = SessionContext["identity"] & HouseholdMembership;
+export type AppContext = Omit<AuthContext, "identity"> & { identity: AppIdentity };
 
 export class AppError extends Error {
   constructor(
@@ -102,8 +111,7 @@ async function authenticatedUser(
   request: Request,
 ): Promise<{
   userId: string;
-  fixedHouseholdId?: number;
-  credential: AppIdentity["credential"];
+  credential: AuthIdentity["credential"];
 }> {
   const token = bearerToken(request);
   if (token !== undefined) {
@@ -114,7 +122,6 @@ async function authenticatedUser(
       }
       return {
         userId: apiKey.userId,
-        fixedHouseholdId: apiKey.householdId,
         credential: { kind: "api_key" as const, id: apiKey.apiKeyId },
       };
     }
@@ -167,25 +174,7 @@ async function membershipsForUser(db: AppDatabase, userId: string) {
     .orderBy(asc(householdMembers.householdId), asc(householdMembers.id));
 }
 
-export function selectedMembership(
-  memberships: HouseholdMembership[],
-  request: Request,
-  fixedHouseholdId?: number,
-) {
-  if (fixedHouseholdId !== undefined) {
-    const membership = memberships.find((item) => item.householdId === fixedHouseholdId);
-    if (!membership) {
-      throw new AppError("FORBIDDEN", "household access denied");
-    }
-
-    const requestedHeader = request.headers.get(HOUSEHOLD_SELECTION_HEADER);
-    const requestedHeaderId = householdIdFromValue(requestedHeader ?? undefined);
-    if (requestedHeader !== null && requestedHeaderId !== fixedHouseholdId) {
-      throw new AppError("FORBIDDEN", "household access denied");
-    }
-    return membership;
-  }
-
+export function selectedMembership(memberships: HouseholdMembership[], request: Request) {
   const requestedHeader = request.headers.get(HOUSEHOLD_SELECTION_HEADER);
   if (requestedHeader !== null) {
     const requestedId = householdIdFromValue(requestedHeader);
@@ -207,58 +196,67 @@ export function selectedMembership(
   );
 }
 
-export async function getAppContext(request?: Request): Promise<AppContext> {
+export async function getAuthContext(request?: Request): Promise<AuthContext> {
   const db = getDb();
   const auth = createAuth(db);
+  const principal = await authenticatedUser(db, auth, request ?? getRequest());
+  const [authenticated] = await db
+    .select({ username: user.username, displayName: user.name })
+    .from(user)
+    .where(and(eq(user.id, principal.userId), isNull(user.disabledAt)))
+    .limit(1);
+  if (!authenticated) throw new AppError("UNAUTHORIZED", "unauthorized");
+  return { db, auth, identity: { ...principal, ...authenticated } };
+}
+
+export async function getUserContext(request?: Request): Promise<SessionContext> {
+  const context = await getAuthContext(request);
+  const memberships = await membershipsForUser(context.db, context.identity.userId);
+  return { ...context, identity: { ...context.identity, memberships, membership: null } };
+}
+
+export async function getSessionContext(request?: Request): Promise<SessionContext> {
   const currentRequest = request ?? getRequest();
-  const principal = await authenticatedUser(db, auth, currentRequest);
-  const memberships = await membershipsForUser(db, principal.userId);
+  const context = await getUserContext(currentRequest);
+  const membership = selectedMembership(context.identity.memberships, currentRequest) ?? null;
+  return { ...context, identity: { ...context.identity, membership } };
+}
 
-  if (memberships.length === 0) {
+export function selectHouseholdContext(context: SessionContext, householdId: number): AppContext {
+  const membership = context.identity.memberships.find((item) => item.householdId === householdId);
+  if (!membership) throw new AppError("FORBIDDEN", "household access denied");
+  return requireHouseholdContext({ ...context, identity: { ...context.identity, membership } });
+}
+
+export function requireHouseholdContext(context: SessionContext): AppContext {
+  if (!context.identity.membership) {
     throw new AppError("FORBIDDEN", "user has no household membership");
   }
+  return { ...context, identity: { ...context.identity, ...context.identity.membership } };
+}
 
-  const membership = selectedMembership(memberships, currentRequest, principal.fixedHouseholdId);
-  if (!membership) {
-    throw new AppError("FORBIDDEN", "user has no household membership");
-  }
+export async function getAppContext(request?: Request): Promise<AppContext> {
+  return requireHouseholdContext(await getSessionContext(request));
+}
 
+function publicHousehold(membership: HouseholdMembership) {
   return {
-    db,
-    auth,
-    identity: {
-      ...membership,
-      memberships,
-      credential: principal.credential,
-    },
+    id: membership.householdId,
+    name: membership.householdName,
+    timezone: membership.householdTimezone,
+    member_id: membership.memberId,
+    role: membership.role,
   };
 }
 
-export function publicMe(identity: AppIdentity) {
+export function publicMe(identity: SessionContext["identity"]) {
   return {
-    user: {
-      id: identity.userId,
-      username: identity.username,
-      display_name: identity.displayName,
-    },
-    household: {
-      id: identity.householdId,
-      name: identity.householdName,
-      timezone: identity.householdTimezone,
-      member_id: identity.memberId,
-      role: identity.role,
-    },
-    membership: {
-      id: identity.memberId,
-      role: identity.role,
-    },
-    households: identity.memberships.map((membership) => ({
-      id: membership.householdId,
-      name: membership.householdName,
-      timezone: membership.householdTimezone,
-      member_id: membership.memberId,
-      role: membership.role,
-    })),
+    user: { id: identity.userId, username: identity.username, display_name: identity.displayName },
+    household: identity.membership ? publicHousehold(identity.membership) : null,
+    membership: identity.membership
+      ? { id: identity.membership.memberId, role: identity.membership.role }
+      : null,
+    households: identity.memberships.map(publicHousehold),
   };
 }
 

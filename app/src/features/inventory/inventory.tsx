@@ -183,7 +183,9 @@ function InventoryWorkspace({
   });
   const createProductMutation = useMutation({
     mutationFn: (name: string) =>
-      addProduct({ data: { name, default_unit_code: draft.unitCode || null } }),
+      addProduct({
+        data: { name, default_unit_code: draft.unitCode || null, householdId: householdID },
+      }),
     onSuccess: async (product) => {
       await queryClient.invalidateQueries({ queryKey: ["products"] });
       form.setFieldValue("productID", String(product.id));

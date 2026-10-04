@@ -8,49 +8,53 @@ import {
   listMealPlan,
   updateMealPlanItem,
 } from "../../features/meal-plan/service";
-import type { AppContext } from "../context";
-import { registerTool, toolResult } from "./shared";
+import type { SessionContext } from "../context";
+import { registerHouseholdTool, toolResult } from "./shared";
 
 const mealPlanItemID = z.object({ meal_plan_item_id: z.number().int().positive() });
-export function registerMealPlanTools(server: McpServer, ctx: AppContext) {
-  registerTool(
+export function registerMealPlanTools(server: McpServer, context: SessionContext) {
+  registerHouseholdTool(
     server,
+    context,
     "list_meal_plan",
     {
-      description: "List planned meals in the authenticated household.",
+      description: "List planned meals in the specified household.",
       inputSchema: {
         from_date: z.string().nullable().optional(),
         to_date: z.string().nullable().optional(),
       },
     },
-    async ({ from_date, to_date }) =>
+    async (ctx, { from_date, to_date }) =>
       toolResult(
         await listMealPlan(ctx, { from_date: from_date ?? null, to_date: to_date ?? null }),
       ),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "get_meal_plan_item",
     {
-      description: "Get one planned meal from the authenticated household by ID.",
+      description: "Get one planned meal from the specified household by ID.",
       inputSchema: mealPlanItemID,
     },
-    async ({ meal_plan_item_id }) => toolResult(await getMealPlanItem(ctx, meal_plan_item_id)),
+    async (ctx, { meal_plan_item_id }) => toolResult(await getMealPlanItem(ctx, meal_plan_item_id)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "create_meal_plan_item",
     {
       description: "Assign a household recipe to a date and breakfast, lunch, or dinner slot.",
       inputSchema: mealPlanInputSchema,
     },
-    async (input) => toolResult(await createMealPlanItem(ctx, input)),
+    async (ctx, input) => toolResult(await createMealPlanItem(ctx, input)),
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "update_meal_plan_item",
     {
       description:
@@ -65,7 +69,7 @@ export function registerMealPlanTools(server: McpServer, ctx: AppContext) {
         replace_updated_at: mealPlanInputSchema.shape.replace_updated_at,
       }),
     },
-    async (input) => {
+    async (ctx, input) => {
       const current = await getMealPlanItem(ctx, input.meal_plan_item_id);
       const updatedInput: MealPlanInput = {
         replace_item_id: input.replace_item_id,
@@ -80,14 +84,15 @@ export function registerMealPlanTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerHouseholdTool(
     server,
+    context,
     "delete_meal_plan_item",
     {
-      description: "Remove a planned meal from the authenticated household.",
+      description: "Remove a planned meal from the specified household.",
       inputSchema: mealPlanItemID,
     },
-    async ({ meal_plan_item_id }) => {
+    async (ctx, { meal_plan_item_id }) => {
       await deleteMealPlanItem(ctx, meal_plan_item_id);
       return toolResult({ deleted: true, meal_plan_item_id });
     },

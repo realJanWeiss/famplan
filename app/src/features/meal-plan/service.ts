@@ -1,3 +1,4 @@
+import { householdRecipeScope } from "../../server/catalog-context";
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import { iso } from "../../server/format";
@@ -20,6 +21,7 @@ export type MealPlanItem = {
   meal_slot: MealSlot;
   recipe_id: number;
   recipe_name: string;
+  catalog_id: number;
   servings: number;
   created_by_member_id: number | null;
   note: string | null;
@@ -57,7 +59,7 @@ async function validateRecipe(ctx: AppContext, recipeID: number) {
   const rows = await ctx.db
     .select({ id: recipes.id })
     .from(recipes)
-    .where(and(eq(recipes.id, recipeID), eq(recipes.householdId, ctx.identity.householdId)))
+    .where(and(eq(recipes.id, recipeID), householdRecipeScope(ctx)))
     .limit(1);
   if (!rows[0]) throw new AppError("BAD_REQUEST", "recipe not found");
 }
@@ -70,6 +72,7 @@ function mealPlanSelect() {
     mealSlot: mealPlanItems.mealSlot,
     recipeId: mealPlanItems.recipeId,
     recipeName: recipes.name,
+    catalogId: recipes.catalogId,
     servings: mealPlanItems.servings,
     createdByMemberId: mealPlanItems.createdByMemberId,
     note: mealPlanItems.note,
@@ -85,6 +88,7 @@ type MealPlanRow = {
   mealSlot: string;
   recipeId: number;
   recipeName: string;
+  catalogId: number;
   servings: number;
   createdByMemberId: number | null;
   note: string | null;
@@ -100,6 +104,7 @@ function toPublicMealPlanItem(row: MealPlanRow): MealPlanItem {
     meal_slot: row.mealSlot as MealSlot,
     recipe_id: row.recipeId,
     recipe_name: row.recipeName,
+    catalog_id: row.catalogId,
     servings: row.servings,
     created_by_member_id: row.createdByMemberId,
     note: row.note,

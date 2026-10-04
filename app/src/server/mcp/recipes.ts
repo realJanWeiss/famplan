@@ -19,8 +19,8 @@ import {
   getRecipeAvailability,
   recipeAvailabilityInputSchema,
 } from "../../features/recipes/availability-service";
-import type { AppContext } from "../context";
-import { registerTool, toolResult } from "./shared";
+import type { SessionContext } from "../context";
+import { registerHouseholdTool, registerCatalogTool, toolResult } from "./shared";
 
 const recipeID = z.object({ recipe_id: z.number().int().positive() });
 
@@ -37,52 +37,57 @@ const reviewInput = recipeID.extend({
   comment: z.string().nullable().optional(),
 });
 
-export function registerRecipeTools(server: McpServer, ctx: AppContext) {
-  registerTool(
+export function registerRecipeTools(server: McpServer, context: SessionContext) {
+  registerHouseholdTool(
     server,
+    context,
     "get_recipe_availability",
     {
       description:
         "Check scaled ingredient availability for a date. Returns independent missing and uncertain counts, compatible coverage, recorded units and excluded expired stock. Never converts pieces to grams. Shopping quantities do not count as physical stock.",
       inputSchema: recipeAvailabilityInputSchema,
     },
-    async (input) => toolResult(await getRecipeAvailability(ctx, input)),
+    async (ctx, input) => toolResult(await getRecipeAvailability(ctx, input)),
   );
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "list_recipes",
-    { description: "List recipes in the authenticated household." },
-    async () => toolResult(await listRecipes(ctx)),
+    { description: "List recipes in the specified catalog." },
+    async (ctx) => toolResult(await listRecipes(ctx)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "get_recipe",
     {
       description: "Get a recipe, its ingredients, steps, and reviews.",
       inputSchema: recipeID,
     },
-    async ({ recipe_id }) => toolResult(await getRecipe(ctx, recipe_id)),
+    async (ctx, { recipe_id }) => toolResult(await getRecipe(ctx, recipe_id)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "create_recipe",
     {
-      description: "Create a household recipe with ordered ingredients and steps.",
+      description: "Create a catalog recipe with ordered ingredients and steps.",
       inputSchema: recipeInputSchema,
     },
-    async (input) => toolResult(await createRecipe(ctx, input)),
+    async (ctx, input) => toolResult(await createRecipe(ctx, input)),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "update_recipe",
     {
-      description: "Update supplied fields of a household recipe.",
+      description: "Update supplied fields of a catalog recipe.",
       inputSchema: recipeUpdateInput,
     },
-    async (input) => {
+    async (ctx, input) => {
       const current = await getRecipe(ctx, input.recipe_id);
       const fullInput: RecipeInput = {
         name: input.name ?? current.name,
@@ -109,39 +114,42 @@ export function registerRecipeTools(server: McpServer, ctx: AppContext) {
     },
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "delete_recipe",
     {
-      description: "Permanently delete a household recipe and its children.",
+      description: "Permanently delete a catalog recipe and its children.",
       inputSchema: recipeID,
     },
-    async (input) => {
+    async (ctx, input) => {
       const id = input.recipe_id;
       await deleteRecipe(ctx, id);
       return toolResult({ deleted: true, recipe_id: id });
     },
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "review_recipe",
     {
-      description: "Add or update the authenticated member's 1-to-5 star review.",
+      description: "Add or update the authenticated user's 1-to-5 star review.",
       inputSchema: reviewInput,
     },
-    async ({ recipe_id, rating, comment }) =>
+    async (ctx, { recipe_id, rating, comment }) =>
       toolResult(await reviewRecipe(ctx, recipe_id, { rating, comment: comment ?? null })),
   );
 
-  registerTool(
+  registerCatalogTool(
     server,
+    context,
     "delete_recipe_review",
     {
-      description: "Delete the authenticated member's review for a recipe.",
+      description: "Delete the authenticated user's review for a recipe.",
       inputSchema: recipeID,
     },
-    async (input) => {
+    async (ctx, input) => {
       const id = input.recipe_id;
       await deleteRecipeReview(ctx, id);
       return toolResult({ deleted: true, recipe_id: id });

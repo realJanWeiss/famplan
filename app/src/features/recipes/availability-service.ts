@@ -2,9 +2,9 @@ import { z } from "zod";
 import type { AppContext } from "../../server/context";
 import { normalizeIsoDate } from "../../server/validation";
 import { householdToday } from "../../lib/dates";
-import { getRecipe } from "./service";
+import { getHouseholdRecipe } from "./service";
 import { listInventory } from "../inventory/service";
-import { listProducts, listUnits } from "../products/service";
+import { listHouseholdProducts, listUnits } from "../products/service";
 import { ingredientAvailability } from "../products/quantity";
 export const recipeAvailabilityInputSchema = z.object({
   recipe_id: z.number().int().positive(),
@@ -21,10 +21,10 @@ export async function getRecipeAvailability(
     ? normalizeIsoDate(input.date, "meal date")
     : householdToday(ctx.identity.householdTimezone);
   const [recipe, inventory, catalogue, products] = await Promise.all([
-    getRecipe(ctx, input.recipe_id),
+    getHouseholdRecipe(ctx, input.recipe_id),
     listInventory(ctx),
     listUnits(ctx),
-    listProducts(ctx, true),
+    listHouseholdProducts(ctx, true),
   ]);
   const servings = input.servings ?? recipe.servings;
   const archivedProductIDs = new Set(

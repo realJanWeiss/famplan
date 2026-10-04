@@ -19,12 +19,13 @@ fi
 mkdir -p -- "$state_dir"
 cd "$app_dir"
 export BETTER_AUTH_SECRET="famplan-e2e-secret-0123456789-abcdefghi"
-export AUTH_SIGN_IN_RATE_LIMIT_MAX=20
+# The suite signs in repeatedly from one address against its disposable database.
+export AUTH_SIGN_IN_RATE_LIMIT_MAX=50
 export CLOUDFLARE_VITE_PERSIST_STATE_PATH="$state_dir"
 export WRANGLER_LOG_PATH="$wrangler_log_dir"
 # Keep optimized dependencies under node_modules so React/Babel exclude them.
 export FAMPLAN_VITE_CACHE_DIR="$runtime_dir/node_modules/.vite"
 
 "$app_dir/node_modules/.bin/wrangler" d1 migrations apply famplan --local --persist-to "$state_dir"
-node "$app_dir/scripts/seed-demo.ts"
+FAMPLAN_SEED_UNASSIGNED_USER=1 node "$app_dir/scripts/seed-demo.ts"
 exec "$app_dir/node_modules/.bin/vite" dev --host 127.0.0.1 --port "${FAMPLAN_PORT:-5173}"

@@ -1,7 +1,8 @@
 # Famplan
 
 Famplan is a household planning application for recipes, meals, shopping,
-inventory, and tasks. The browser application and MCP endpoint run from the
+inventory, and tasks. Households can share recipes and products through simple
+Sharing settings. The browser application and MCP endpoint run from the
 TanStack Start app in `app/` as a single Cloudflare Worker.
 
 ## Quick start
@@ -56,3 +57,5 @@ Run the full local release gate with `pnpm verify:release`.
 - [Database ERD](docs/database-erd.md)
 - [Release checklist](docs/release-checklist.md)
 - [Current UI](docs/ui/README.md)
+
+See [household sharing and the MCP ownership model](docs/shared-catalogs.md).

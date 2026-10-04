@@ -32,6 +32,8 @@ function context(id = 1) {
     household: { id, name: "Family", timezone: "Pacific/Auckland", member_id: 10, role: "owner" },
     membership: { id: 10, role: "owner" },
     households: [],
+    catalog: { id, name: "Catalog", role: "owner", household_ids: [id] },
+    catalogs: [],
   } satisfies MeResponse;
   queryClient.setQueryData(meQueryOptions.queryKey, me);
   return { queryClient, me: queryClient.getQueryData(meQueryOptions.queryKey)! };
@@ -101,7 +103,7 @@ describe("page data loading", () => {
 
   it("skips obsolete household context and loads under the newly resolved household key", async () => {
     const ctx = context();
-    const nextMe = { ...ctx.me, household: { ...ctx.me.household, id: 2 } };
+    const nextMe = { ...ctx.me, household: { ...ctx.me.household!, id: 2 } };
     ctx.queryClient.setQueryData(meQueryOptions.queryKey, nextMe);
     await productsLoader(ctx);
     expect(getProducts).not.toHaveBeenCalled();
@@ -111,6 +113,38 @@ describe("page data loading", () => {
     expect(ctx.queryClient.getQueryData(productsQueryOptions(true, 2).queryKey)).toEqual({
       products: [],
     });
+    ctx.queryClient.clear();
+  });
+
+  it("does not request household data for an authenticated account without membership", async () => {
+    const ctx = context();
+    const me = {
+      ...ctx.me,
+      household: null,
+      membership: null,
+      households: [],
+      catalog: null,
+      catalogs: [],
+    };
+    ctx.queryClient.setQueryData(meQueryOptions.queryKey, me);
+    await productsLoader({ ...ctx, me });
+    await mealPlanLoader({ ...ctx, me });
+    expect(getProducts).not.toHaveBeenCalled();
+    expect(getMealPlan).not.toHaveBeenCalled();
+    ctx.queryClient.clear();
+  });
+
+  it("keeps queries idle until a household is available", async () => {
+    const ctx = context();
+    const me = { ...ctx.me, household: null, membership: null, households: [] };
+    ctx.queryClient.setQueryData(meQueryOptions.queryKey, me);
+    vi.mocked(getProducts).mockResolvedValue({ products: [] });
+    vi.mocked(getUnits).mockResolvedValue({ units: [] });
+    const current = ctx.queryClient.getQueryData(meQueryOptions.queryKey)!;
+    await productsLoader({ ...ctx, me: current });
+    await mealPlanLoader({ ...ctx, me: current });
+    expect(getProducts).not.toHaveBeenCalled();
+    expect(getMealPlan).not.toHaveBeenCalled();
     ctx.queryClient.clear();
   });
 

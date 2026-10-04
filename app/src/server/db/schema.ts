@@ -147,9 +147,6 @@ export const apiKeys = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    householdId: integer("household_id")
-      .notNull()
-      .references(() => households.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     keyPrefix: text("key_prefix").notNull(),
     keyHash: text("key_hash").notNull(),
@@ -161,8 +158,59 @@ export const apiKeys = sqliteTable(
   (table) => ({
     keyPrefixUnique: uniqueIndex("api_keys_key_prefix_unique").on(table.keyPrefix),
     keyHashUnique: uniqueIndex("api_keys_key_hash_unique").on(table.keyHash),
-    userHouseholdIndex: index("api_keys_user_household_idx").on(table.userId, table.householdId),
-    householdIndex: index("api_keys_household_idx").on(table.householdId),
+    userIndex: index("api_keys_user_idx").on(table.userId),
+  }),
+);
+
+export const catalogs = sqliteTable("catalogs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull(),
+});
+
+export const catalogMembers = sqliteTable(
+  "catalog_members",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    catalogId: integer("catalog_id")
+      .notNull()
+      .references(() => catalogs.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+  },
+  (table) => ({
+    memberUnique: unique("catalog_members_catalog_user_unique").on(table.catalogId, table.userId),
+    roleCheck: check(
+      "catalog_members_role_valid",
+      sql`${table.role} IN ('owner', 'editor', 'viewer')`,
+    ),
+  }),
+);
+
+export const householdCatalogs = sqliteTable(
+  "household_catalogs",
+  {
+    householdId: integer("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    catalogId: integer("catalog_id")
+      .notNull()
+      .references(() => catalogs.id, { onDelete: "cascade" }),
+    accessRole: text("access_role").notNull().default("viewer"),
+    isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => ({
+    accessRoleCheck: check(
+      "household_catalogs_access_role_valid",
+      sql`${table.accessRole} IN ('viewer', 'editor')`,
+    ),
+    linkUnique: unique("household_catalogs_household_catalog_unique").on(
+      table.householdId,
+      table.catalogId,
+    ),
   }),
 );
 
@@ -188,9 +236,9 @@ export const products = sqliteTable(
   "products",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    householdId: integer("household_id")
+    catalogId: integer("catalog_id")
       .notNull()
-      .references(() => households.id, { onDelete: "cascade" }),
+      .references(() => catalogs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     normalizedName: text("normalized_name").notNull(),
     defaultUnitCode: text("default_unit_code").references(() => units.code, {
@@ -201,11 +249,11 @@ export const products = sqliteTable(
     updatedAt: timestamp("updated_at").notNull(),
   },
   (table) => ({
-    householdNameUnique: unique("products_household_normalized_name_unique").on(
-      table.householdId,
+    catalogNameUnique: unique("products_catalog_normalized_name_unique").on(
+      table.catalogId,
       table.normalizedName,
     ),
-    householdIndex: index("products_household_idx").on(table.householdId),
+    catalogIndex: index("products_catalog_idx").on(table.catalogId),
   }),
 );
 
@@ -213,20 +261,20 @@ export const recipes = sqliteTable(
   "recipes",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    householdId: integer("household_id")
+    catalogId: integer("catalog_id")
       .notNull()
-      .references(() => households.id, { onDelete: "cascade" }),
+      .references(() => catalogs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description"),
     servings: real("servings").notNull(),
-    createdByMemberId: integer("created_by_member_id").references(() => householdMembers.id, {
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
   },
   (table) => ({
-    householdIndex: index("recipes_household_idx").on(table.householdId),
+    catalogIndex: index("recipes_catalog_idx").on(table.catalogId),
     servingsCheck: check("recipes_servings_positive", sql`${table.servings} > 0`),
   }),
 );
@@ -291,18 +339,18 @@ export const recipeReviews = sqliteTable(
     recipeId: integer("recipe_id")
       .notNull()
       .references(() => recipes.id, { onDelete: "cascade" }),
-    memberId: integer("member_id")
+    userId: text("user_id")
       .notNull()
-      .references(() => householdMembers.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }),
     rating: integer("rating").notNull(),
     comment: text("comment"),
     createdAt: timestamp("created_at").notNull(),
     updatedAt: timestamp("updated_at").notNull(),
   },
   (table) => ({
-    recipeMemberUnique: unique("recipe_reviews_recipe_member_unique").on(
+    recipeMemberUnique: unique("recipe_reviews_recipe_user_unique").on(
       table.recipeId,
-      table.memberId,
+      table.userId,
     ),
     ratingCheck: check("recipe_reviews_rating_range", sql`${table.rating} BETWEEN 1 AND 5`),
   }),
@@ -546,6 +594,9 @@ export const schema = {
   rateLimit,
   households,
   householdMembers,
+  catalogs,
+  catalogMembers,
+  householdCatalogs,
   apiKeys,
   units,
   products,

@@ -3,6 +3,12 @@ import { callTool, initializeMCP, mcpHeaders } from "./helpers/mcp";
 
 const expectedTools = [
   "add_household_member",
+  "catalogs",
+  "create_catalog",
+  "catalog_members",
+  "add_catalog_member",
+  "remove_catalog_member",
+  "attach_catalog",
   "archive_product",
   "apply_grocery_list",
   "preview_grocery_list",
@@ -104,6 +110,36 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
   expect(Number(listed.headers()["x-ratelimit-remaining"])).toBeGreaterThan(0);
   const listedBody = (await listed.json()) as { result: { tools: Array<{ name: string }> } };
   expect(listedBody.result.tools.map((tool) => tool.name).sort()).toEqual(expectedTools);
+
+  const tools = listedBody.result.tools as Array<{
+    name: string;
+    inputSchema: { properties?: Record<string, unknown>; required?: string[] };
+  }>;
+  const accountTools = new Set([
+    "me",
+    "households",
+    "create_household",
+    "list_units",
+    "catalogs",
+    "create_catalog",
+  ]);
+  for (const tool of tools.filter((tool) => !accountTools.has(tool.name))) {
+    const catalogTool =
+      /product|recipe|catalog_member/.test(tool.name) && tool.name !== "get_recipe_availability";
+    const parameter = catalogTool ? "catalog_id" : "household_id";
+    expect(tool.inputSchema.properties).toHaveProperty(parameter);
+    expect(tool.inputSchema.required).toContain(parameter);
+  }
+  const noScope = await page.request.post("/mcp", {
+    data: {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "list_products", arguments: {} },
+    },
+    headers: mcpHeaders,
+  });
+  expect((await noScope.json()).result.isError).toBe(true);
 
   const missing = await callTool(page.request, "get_product", { product_id: 2_147_483_647 });
   expect(missing.result?.isError).toBe(true);

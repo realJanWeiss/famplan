@@ -9,9 +9,11 @@ function setup() {
   const { sqlite } = database;
   sqlite.exec(`
     INSERT INTO households VALUES(1,'Home','UTC',0),(2,'Other','UTC',0),(3,'Empty','UTC',0);
+    INSERT INTO catalogs(id,name,created_at) SELECT id,name || ' catalog',0 FROM households;
+    INSERT INTO household_catalogs(household_id,catalog_id) SELECT id,id FROM households;
     INSERT INTO user(id,name,email,username,created_at,updated_at) VALUES('u','User','u@local','u',0,0),('v','Reviewer','v@local','v',0,0);
     INSERT INTO household_members(id,household_id,user_id,role) VALUES(1,1,'u','owner'),(2,1,'v','member'),(3,2,'u','owner');
-    INSERT INTO products(id,household_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0),(2,2,'Private','private',0,0);
+    INSERT INTO products(id,catalog_id,name,normalized_name,created_at,updated_at) VALUES(1,1,'Bananas','bananas',0,0),(2,2,'Private','private',0,0);
   `);
   return database;
 }
@@ -75,7 +77,7 @@ describe("bounded Today queries", () => {
 
   it("loads only inclusive meal dates in the household and rejects unbounded browser ranges", async () => {
     const { sqlite, ctx } = setup();
-    sqlite.exec(`INSERT INTO recipes(id,household_id,name,servings,created_at,updated_at) VALUES(1,1,'Meal',4,0,0),(2,2,'Private',4,0,0);
+    sqlite.exec(`INSERT INTO recipes(id,catalog_id,name,servings,created_at,updated_at) VALUES(1,1,'Meal',4,0,0),(2,2,'Private',4,0,0);
       INSERT INTO meal_plan_items(id,household_id,recipe_id,planned_date,meal_slot,servings,created_at,updated_at) VALUES
       (1,1,1,'2026-09-26','dinner',4,0,0),(2,1,1,'2026-09-27','dinner',4,0,0),(3,1,1,'2026-10-03','dinner',4,0,0),(4,1,1,'2026-10-04','dinner',4,0,0),(5,2,2,'2026-09-27','dinner',4,0,0);`);
     expect(
