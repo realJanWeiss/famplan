@@ -48,7 +48,7 @@
   box-shadow: 0 0 0 0.25rem var(--color-shadow-warning);
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .loginCard {
     flex-direction: column;
     gap: 1.25rem;

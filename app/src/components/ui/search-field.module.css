@@ -9,10 +9,12 @@
   color: var(--color-text-muted);
   background: var(--color-surface-raised);
 }
+
 .search:focus-within {
   outline: 2px solid var(--color-success);
   outline-offset: 2px;
 }
+
 .search input {
   width: 100%;
   min-width: 0;

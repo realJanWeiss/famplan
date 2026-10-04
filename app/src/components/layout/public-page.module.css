@@ -37,7 +37,13 @@
   overflow: hidden;
   border: 1px solid var(--color-border-panel);
   border-radius: 2rem;
-  background: linear-gradient(135deg, var(--color-surface-translucent-strong), var(--color-surface-translucent-green)), var(--color-white);
+  background:
+    linear-gradient(
+      135deg,
+      var(--color-surface-translucent-strong),
+      var(--color-surface-translucent-green)
+    ),
+    var(--color-white);
   box-shadow: 0 1.5rem 4rem var(--color-shadow-card);
 }
 
@@ -110,7 +116,7 @@
   font-size: 0.78rem;
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .shell {
     width: min(100% - 1.25rem, 68rem);
     padding-top: 1.25rem;

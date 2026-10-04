@@ -1,12 +1,15 @@
 .workspace {
   composes: workspace from "../../components/ui/workspace.module.css";
 }
+
 .statusTabs > button {
   flex: 0 1 9rem;
 }
+
 .status {
   composes: status from "../../components/ui/workspace.module.css";
 }
+
 .list {
   overflow: hidden;
   margin: 0;
@@ -16,12 +19,15 @@
   background: var(--color-surface-raised);
   list-style: none;
 }
+
 .list li {
   border-bottom: 1px solid var(--color-border-subtle-strong);
 }
+
 .list li:last-child {
   border-bottom: 0;
 }
+
 .productRow {
   display: flex;
   width: 100%;
@@ -37,30 +43,36 @@
   font: inherit;
   text-align: left;
 }
+
 .productRow > span:first-child {
   display: grid;
   min-width: 0;
   gap: 0.2rem;
 }
+
 .productRow strong {
   overflow: hidden;
   color: var(--color-text-heading-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .productRow small {
   color: var(--color-text-muted-strong);
   font-size: 0.8rem;
 }
+
 .rowAction {
   flex: 0 0 auto;
   color: var(--color-text-success-muted);
   font-size: 0.82rem;
   font-weight: 700;
 }
+
 .form {
   composes: form from "../../components/ui/workspace.module.css";
 }
+
 .maintenance {
   display: grid;
   justify-items: start;
@@ -69,6 +81,7 @@
   padding-top: 1rem;
   border-top: 1px solid var(--color-border-subtle-strong);
 }
+
 .dangerLink,
 .textButton {
   min-height: 2.75rem;
@@ -80,32 +93,39 @@
   font: inherit;
   font-weight: 700;
 }
+
 .textButton {
   color: var(--color-success-text);
 }
+
 .productRow:focus-visible,
 .textButton:focus-visible,
 .dangerLink:focus-visible {
   outline: 2px solid var(--color-success);
   outline-offset: 2px;
 }
+
 .error {
   composes: error from "../../components/ui/workspace.module.css";
 }
+
 .empty {
   composes: empty from "../../components/ui/workspace.module.css";
 }
+
 .visuallyHidden {
   composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
 
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .statusTabs > button {
     flex: 1;
   }
+
   .rowAction {
     font-size: 0;
   }
+
   .rowAction span {
     font-size: 1.3rem;
   }

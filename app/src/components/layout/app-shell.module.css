@@ -214,7 +214,7 @@
   text-decoration: none;
 }
 
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .viewNav [role="tab"] {
     flex: 1;
   }
@@ -243,7 +243,7 @@
   top: 1rem;
 }
 
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .frame {
     display: block;
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));

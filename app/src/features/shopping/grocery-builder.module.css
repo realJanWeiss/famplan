@@ -1,37 +1,44 @@
 .builder {
   padding: 1rem 0;
 }
+
 .builder p {
   color: var(--color-text-muted-body);
   line-height: 1.5;
 }
+
 .form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 1rem;
 }
+
 .form label,
 .manual label {
   display: grid;
   gap: 0.4rem;
 }
+
 .manual input,
 .manual select {
   width: 100%;
   min-width: 0;
 }
+
 .reviewRow fieldset > label {
   min-height: 44px;
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
+
 .form label:has(input[type="checkbox"]) {
   display: flex;
   align-items: center;
   min-height: 44px;
 }
+
 .manual input,
 .manual select,
 .form input:not([type="checkbox"]) {
@@ -42,34 +49,42 @@
   background: var(--color-surface-input);
   font: inherit;
 }
+
 .preview {
   margin-top: 1.5rem;
 }
+
 .reviewRow {
   border-top: 1px solid var(--color-border-list-soft);
   padding: 1.2rem 0;
 }
+
 .reviewRow h4 {
   font-size: 1.15rem;
   margin: 0.25rem 0 0.8rem;
 }
+
 .reviewRow h4 span {
   color: var(--color-warning-text-strong);
   font-size: 0.85rem;
   font-weight: 400;
 }
+
 .reviewRow dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem;
 }
+
 .reviewRow dt {
   color: var(--color-text-muted-body);
   font-size: 0.85rem;
 }
+
 .reviewRow dd {
   margin: 0.2rem 0;
 }
+
 .reviewRow fieldset {
   display: grid;
   gap: 0.3rem;
@@ -78,21 +93,25 @@
   border-radius: 0.75rem;
   background: var(--color-surface-warm);
 }
+
 .manual {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
 }
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
 }
+
 .warnings {
   color: var(--color-warning-text-soft);
   line-height: 1.5;
 }
-@media (max-width: 400px) {
+
+@media (width <= 400px) {
   .reviewRow dl,
   .manual {
     grid-template-columns: 1fr;

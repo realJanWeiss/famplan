@@ -3,35 +3,42 @@
   gap: 1rem;
   min-width: 0;
 }
+
 .toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
 }
+
 .toolbar h2 {
   margin: 0.2rem 0;
   font-size: 1.65rem;
 }
+
 .headerActions {
   display: flex;
   gap: 0.75rem;
 }
+
 .eyebrow {
   color: var(--color-text-muted-body);
   font-size: 0.85rem;
 }
+
 .form select,
 .sync {
   color: var(--color-text-secondary-strong);
   font-size: 0.875rem;
   margin: 0;
 }
+
 .itemList {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+
 .row {
   display: flex;
   align-items: center;
@@ -40,6 +47,7 @@
   border-bottom: 1px solid var(--color-border-list);
   min-width: 0;
 }
+
 .rowCopy {
   display: flex;
   flex-direction: column;
@@ -48,18 +56,22 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .rowCopy > span,
 .rowCopy small {
   color: var(--color-text-muted-body);
   font-size: 0.9rem;
 }
+
 .rowCopy strong {
   font-size: 1.05rem;
   font-weight: 620;
 }
+
 .checked .rowCopy strong {
   color: var(--color-text-muted-checked);
 }
+
 .checkTarget {
   position: relative;
   display: grid;
@@ -68,6 +80,7 @@
   height: 44px;
   flex-shrink: 0;
 }
+
 .checkTarget input {
   opacity: 0;
   position: absolute;
@@ -77,6 +90,7 @@
   margin: 0;
   cursor: pointer;
 }
+
 .checkTarget span {
   width: 28px;
   height: 28px;
@@ -85,18 +99,22 @@
   display: grid;
   place-items: center;
 }
+
 .checkTarget input:checked + span {
   background: var(--color-accent-strong);
   color: var(--color-white);
   border-color: var(--color-accent-strong);
 }
+
 .checkTarget input:focus-visible + span {
   outline: 3px solid var(--color-focus);
   outline-offset: 4px;
 }
+
 .detailButton {
   padding-inline: 0.75rem;
 }
+
 .putAway {
   display: flex;
   justify-content: space-between;
@@ -106,55 +124,65 @@
   border-radius: 18px;
   background: var(--color-border-subtle-strong);
 }
+
 .putAway p {
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
   color: var(--color-text-success-soft);
 }
+
 .disclosure {
   border-top: 1px solid var(--color-border-list);
   padding-top: 0.5rem;
 }
+
 .disclosure summary {
   min-height: 48px;
   cursor: pointer;
   padding: 0.8rem 0;
   font-weight: 600;
 }
+
 .receipts {
   list-style: none;
   padding: 0;
   display: grid;
   gap: 1rem;
 }
+
 .receipts small {
   display: block;
   margin-top: 0.4rem;
   color: var(--color-text-muted-body);
 }
+
 .form,
 .sheetContent {
   display: grid;
   gap: 1rem;
   min-width: 0;
 }
+
 .form label {
   display: grid;
   gap: 0.4rem;
   min-width: 0;
   font-weight: 500;
 }
+
 .twoColumns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.8rem;
 }
+
 .actions,
 .listChoice {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
 }
+
 .purchase {
   display: grid;
   gap: 0.8rem;
@@ -163,39 +191,48 @@
   padding: 1rem;
   min-width: 0;
 }
+
 .purchase p {
   margin: 0;
   font-size: 0.9rem;
   color: var(--color-text-muted-body-strong);
 }
+
 .form .purchaseLabel {
   display: flex;
   align-items: center;
   gap: 0.6rem;
 }
+
 .purchaseLabel input {
   width: 28px;
   height: 44px;
 }
+
 .empty {
   padding: 2rem 0;
   color: var(--color-text-muted-body-strong);
   line-height: 1.5;
 }
+
 .error {
   color: var(--color-danger-text);
   line-height: 1.5;
 }
+
 .srOnly {
   composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
-@media (max-width: 360px) {
+
+@media (width <= 360px) {
   .row {
     gap: 0.35rem;
   }
+
   .detailButton {
     padding-inline: 0.5rem;
   }
+
   .putAway {
     padding: 0.8rem;
     gap: 0.5rem;

@@ -12,7 +12,7 @@
   box-shadow: 0 0.9rem 2.5rem var(--color-shadow-panel);
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .panel {
     padding: 1.25rem;
   }

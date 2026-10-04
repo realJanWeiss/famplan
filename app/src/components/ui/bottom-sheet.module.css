@@ -19,8 +19,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+
   /* Base UI reconciles keyboard focus/scroll before measuring this inset. */
-  padding: max(0.5rem, env(safe-area-inset-top)) 0 var(--drawer-keyboard-inset, 0px);
+  padding: max(0.5rem, env(safe-area-inset-top)) 0 var(--drawer-keyboard-inset, 0);
 }
 
 .popup {
@@ -36,7 +37,7 @@
   color: var(--color-text-body);
   background: var(--color-surface-raised);
   box-shadow: 0 -1rem 3rem var(--color-shadow-modal);
-  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transform: translateY(var(--drawer-swipe-movement-y, 0));
   transition:
     transform 200ms ease,
     opacity 180ms ease;
@@ -124,7 +125,7 @@
   background: var(--color-surface-translucent-raised);
 }
 
-@media (min-width: 700px) {
+@media (width >= 700px) {
   .viewport {
     align-items: center;
     padding: 1.5rem 1.5rem calc(1.5rem + var(--drawer-keyboard-inset, 0px));

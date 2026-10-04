@@ -3,7 +3,7 @@
   justify-content: flex-end;
 }
 
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .row {
     display: contents;
   }

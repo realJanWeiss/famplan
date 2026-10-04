@@ -6,11 +6,11 @@
   --color-surface-muted: #f8faf6;
   --color-surface-warm: #fffdf4;
   --color-surface-meal-muted: #eef2e5;
-  --color-surface-translucent: rgba(255, 255, 255, 0.78);
-  --color-surface-translucent-green: rgba(245, 250, 241, 0.76);
-  --color-surface-translucent-raised: rgba(255, 253, 248, 0.98);
-  --color-surface-translucent-raised-soft: rgba(255, 255, 255, 0.86);
-  --color-surface-translucent-strong: rgba(255, 255, 255, 0.9);
+  --color-surface-translucent: rgb(255 255 255 / 78%);
+  --color-surface-translucent-green: rgb(245 250 241 / 76%);
+  --color-surface-translucent-raised: rgb(255 253 248 / 98%);
+  --color-surface-translucent-raised-soft: rgb(255 255 255 / 86%);
+  --color-surface-translucent-strong: rgb(255 255 255 / 90%);
   --color-text: #243e38;
   --color-text-body: #27322d;
   --color-text-heading: #26382d;
@@ -99,20 +99,22 @@
   --color-white: #fff;
   --color-on-accent-muted: #e1efe8;
   --color-on-accent-soft: #ffffff18;
-  --color-overlay: rgba(28, 39, 32, 0.5);
+  --color-overlay: rgb(28 39 32 / 50%);
   --color-shadow-nav: #263c3710;
-  --color-shadow-soft: rgba(72, 91, 70, 0.06);
-  --color-shadow-card: rgba(72, 91, 70, 0.09);
-  --color-shadow-modal: rgba(35, 54, 41, 0.18);
+  --color-shadow-soft: rgb(72 91 70 / 6%);
+  --color-shadow-card: rgb(72 91 70 / 9%);
+  --color-shadow-modal: rgb(35 54 41 / 18%);
   --color-shadow-panel: rgb(62 84 67 / 5%);
-  --color-shadow-popover: rgba(72, 91, 70, 0.16);
-  --color-shadow-tab: rgba(55, 74, 61, 0.1);
-  --color-shadow-warning: rgba(209, 155, 74, 0.12);
+  --color-shadow-popover: rgb(72 91 70 / 16%);
+  --color-shadow-tab: rgb(55 74 61 / 10%);
+  --color-shadow-warning: rgb(209 155 74 / 12%);
   --color-transparent: transparent;
+
   /* Defaults overridden by Base UI when the option popup is positioned. */
   --anchor-width: auto;
   --available-height: 100%;
   --radius: 1.1rem;
+
   font-family:
     Inter,
     ui-sans-serif,
@@ -124,11 +126,13 @@
   color: var(--color-text);
   background: var(--color-background);
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  text-rendering: optimizelegibility;
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
+
     --color-background: #151c18;
     --color-surface: #1b251f;
     --color-surface-raised: #202b24;
@@ -136,11 +140,11 @@
     --color-surface-muted: #202b25;
     --color-surface-warm: #29271e;
     --color-surface-meal-muted: #26392c;
-    --color-surface-translucent: rgba(31, 43, 36, 0.84);
-    --color-surface-translucent-green: rgba(37, 56, 43, 0.8);
-    --color-surface-translucent-raised: rgba(32, 43, 36, 0.98);
-    --color-surface-translucent-raised-soft: rgba(32, 43, 36, 0.9);
-    --color-surface-translucent-strong: rgba(33, 45, 38, 0.95);
+    --color-surface-translucent: rgb(31 43 36 / 84%);
+    --color-surface-translucent-green: rgb(37 56 43 / 80%);
+    --color-surface-translucent-raised: rgb(32 43 36 / 98%);
+    --color-surface-translucent-raised-soft: rgb(32 43 36 / 90%);
+    --color-surface-translucent-strong: rgb(33 45 38 / 95%);
     --color-text: #e2eee7;
     --color-text-body: #d5e1d9;
     --color-text-heading: #e6f1ea;
@@ -228,31 +232,35 @@
     --color-focus: #83a9da;
     --color-white: #18221d;
     --color-on-accent-muted: #183226;
-    --color-on-accent-soft: rgba(24, 50, 38, 0.14);
-    --color-overlay: rgba(4, 10, 7, 0.7);
-    --color-shadow-nav: rgba(0, 0, 0, 0.3);
-    --color-shadow-soft: rgba(0, 0, 0, 0.18);
-    --color-shadow-card: rgba(0, 0, 0, 0.28);
-    --color-shadow-modal: rgba(0, 0, 0, 0.46);
-    --color-shadow-panel: rgba(0, 0, 0, 0.24);
-    --color-shadow-popover: rgba(0, 0, 0, 0.38);
-    --color-shadow-tab: rgba(0, 0, 0, 0.24);
-    --color-shadow-warning: rgba(209, 155, 74, 0.18);
+    --color-on-accent-soft: rgb(24 50 38 / 14%);
+    --color-overlay: rgb(4 10 7 / 70%);
+    --color-shadow-nav: rgb(0 0 0 / 30%);
+    --color-shadow-soft: rgb(0 0 0 / 18%);
+    --color-shadow-card: rgb(0 0 0 / 28%);
+    --color-shadow-modal: rgb(0 0 0 / 46%);
+    --color-shadow-panel: rgb(0 0 0 / 24%);
+    --color-shadow-popover: rgb(0 0 0 / 38%);
+    --color-shadow-tab: rgb(0 0 0 / 24%);
+    --color-shadow-warning: rgb(209 155 74 / 18%);
   }
 }
+
 * {
   box-sizing: border-box;
 }
+
 input[type="date"] {
   min-width: 0;
   max-width: 100%;
 }
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
   background: var(--color-background);
 }
+
 button,
 input,
 select,
@@ -260,17 +268,21 @@ textarea,
 a {
   font: inherit;
 }
+
 input,
 select,
 textarea {
   font-size: 1rem;
 }
+
 button {
   touch-action: manipulation;
 }
+
 a {
   color: inherit;
 }
+
 button,
 a,
 input,
@@ -279,26 +291,32 @@ textarea,
 summary {
   -webkit-tap-highlight-color: var(--color-transparent);
 }
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
+
 h1,
 h2,
 h3,
 p {
   margin-top: 0;
 }
+
 button:disabled {
   cursor: not-allowed;
 }
+
 img,
 svg {
   flex-shrink: 0;
 }
+
 #root {
   isolation: isolate;
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

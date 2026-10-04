@@ -195,7 +195,7 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .editorForm {
     grid-template-columns: 1fr;
   }
@@ -227,12 +227,15 @@
   flex-wrap: wrap;
   gap: 0.7rem;
 }
+
 .toolbar button {
   gap: 0.5rem;
 }
+
 .formActions > button {
   flex: 1;
 }
+
 button.rowCopy {
   flex: 1;
   width: 100%;
@@ -243,6 +246,7 @@ button.rowCopy {
   text-align: left;
   cursor: pointer;
 }
+
 .completeButton {
   width: 2.75rem;
   min-width: 2.75rem;
@@ -250,6 +254,7 @@ button.rowCopy {
   padding: 0.5rem;
   border: 0;
 }
+
 .emptyCheck {
   display: block;
   width: 1.4rem;
@@ -257,23 +262,28 @@ button.rowCopy {
   border: 2px solid var(--color-border-check-strong);
   border-radius: 50%;
 }
-@media (max-width: 640px) {
+
+@media (width <= 640px) {
   .row {
     flex-direction: row;
     align-items: center;
     gap: 0.6rem;
   }
+
   .filters {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+
   .filters > * {
     min-width: 0;
   }
+
   .weekday,
   .activeField {
     min-height: 2.75rem;
   }
+
   .rowActions {
     flex-direction: column;
   }

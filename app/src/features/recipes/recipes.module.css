@@ -147,14 +147,17 @@
   display: grid;
   gap: 0.6rem;
 }
+
 .evidence li {
   padding: 1rem 0;
   border-bottom: 1px solid var(--color-border-list-stronger);
 }
+
 .evidence li > span {
   float: right;
   color: var(--color-success-text-strong);
 }
+
 .evidence p {
   margin: 0.4rem 0;
   line-height: 1.5;
@@ -180,7 +183,7 @@
   gap: 0.55rem;
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .coreFields,
   .details,
   .reviewForm {
@@ -200,19 +203,23 @@
     grid-template-columns: 1fr;
   }
 }
+
 .browseToolbar {
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) minmax(11rem, 14rem);
   align-items: center;
   gap: 0.75rem;
 }
+
 .coreFields label {
   display: grid;
   gap: 0.4rem;
 }
+
 .browseFilter {
   display: grid;
 }
+
 .browseFilter select,
 .coreFields input {
   width: 100%;
@@ -223,47 +230,57 @@
   background: var(--color-surface-input);
   font: inherit;
 }
+
 .newRecipeButton {
   text-decoration: none;
 }
+
 .visuallyHidden {
   composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
-@media (max-width: 700px) {
+
+@media (width <= 700px) {
   .browseToolbar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
 .recipeGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
 }
+
 .browseCard {
   border-radius: 1.3rem;
   padding: 1.5rem;
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border-card);
 }
+
 .browseCard h2 {
   margin: 0.7rem 0;
   font-family: Georgia, serif;
   font-weight: 500;
   font-size: 1.8rem;
 }
+
 .browseCard h2 a {
   text-decoration: none;
   color: var(--color-accent-heading);
 }
+
 .browseCard p {
   color: var(--color-text-secondary-body);
   line-height: 1.5;
 }
+
 .browseCard .availability {
   border-top: 1px solid var(--color-border-list-soft);
   padding-top: 1rem;
   color: var(--color-accent-text-strong);
 }
+
 .cooking {
   max-width: 48rem;
   margin: auto;
@@ -272,12 +289,14 @@
   background: var(--color-surface-raised);
   border-radius: 1.5rem;
 }
+
 .instruction {
   font-family: Georgia, serif;
   font-size: clamp(1.6rem, 4vw, 2.6rem);
   line-height: 1.6;
 }
-@media (min-width: 641px) {
+
+@media (width >= 641px) {
   .ingredientRow {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -291,21 +310,25 @@
   letter-spacing: -0.04em;
   margin: 0.4rem 0 0.7rem;
 }
+
 .recipeIntro p {
   color: var(--color-text-muted-body);
   line-height: 1.6;
   margin: 0.3rem 0;
 }
+
 .recipeActions {
   margin-top: 1.5rem;
   padding-top: 1rem;
   border-top: 1px solid var(--color-border-section-strong);
 }
+
 .recipeActions summary {
   cursor: pointer;
   min-height: 44px;
   color: var(--color-text-secondary-heading);
 }
+
 .steps {
   font-size: 1rem;
   line-height: 1.75;
