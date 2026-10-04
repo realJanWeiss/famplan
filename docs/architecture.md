@@ -24,8 +24,8 @@ business rules merely because it is rendered by React.
 
 The Worker is stateless between requests. Durable domain state lives in D1;
 authentication sessions are also persisted through Better Auth's Drizzle
-adapter. User-owned API-key records are persisted in the same D1 schema,
-with only one-way hashes stored. MCP protocol session behavior must use a
+adapter. OAuth signing keys, client registrations, consent, and refresh tokens
+are persisted in the same D1 schema. MCP protocol session behavior must use a
 Cloudflare-compatible implementation; it must not rely on process memory for
 domain or authentication state.
 
@@ -147,14 +147,15 @@ Only the household selection cookie affects the browser working context; legacy
 catalog cookies are ignored. MCP tools continue to require explicit `catalog_id`
 or `household_id` arguments, checked against the authenticated user's permissions
 on each call. Discovery tools require no scope. MCP ignores browser selections.
-Browser requests use secure cookies and same-origin protections. MCP requests
-accept the same Better Auth session cookie, a bearer session token, or a
-user-owned bearer API key, and resolve it into the same principal and
-membership context as a browser request. Household administrators cannot manage
-another user’s API keys. API keys are stored only as SHA-256
-hashes, expire, can be revoked, and are returned only once at creation.
-Passwords, cookies, session tokens, API-key hashes, and raw API keys never
-enter feature request objects or returned models.
+Browser requests use secure cookies and same-origin protections. MCP requires
+OAuth access tokens issued by Better Auth's MCP provider through authorization
+code + S256 PKCE. Tokens are bound to `/mcp` and require `mcp:tools`. The route
+verifies the provider's local JWKS, issuer, audience, expiry, and DPoP binding,
+then loads the active user and current memberships. Browser cookies, session
+bearers, and manual API keys cannot authenticate MCP requests. Consent is checked
+on every call so disconnecting a client blocks existing JWTs immediately and
+revokes its refresh tokens. Credentials never enter feature request objects.
+See [MCP OAuth setup](mcp-oauth.md) for discovery, deployment, and client setup.
 
 ### Persistence and Drizzle/D1
 
@@ -270,14 +271,14 @@ The browser is same-origin and can use typed server functions. A REST API is
 still possible for an external integration, but maintaining one solely for the
 browser adds duplicate request/response types and an extra transport layer.
 
-### Use persisted Better Auth sessions and durable API keys
+### Use Better Auth for browser sessions and MCP OAuth
 
-The existing JWT implementation is replaced by Better Auth's persisted
-sessions so browser and MCP credentials share one authority and can be revoked
-or expired without maintaining custom token code. MCP API keys use a small
-application-owned table because the installed Better Auth version does not
-provide the separate API-key plugin; they are random, hashed, expiring,
-revocable, and owned by a user independently of households.
+Browser sessions and OAuth grants share Better Auth's user database. The MCP
+plugin owns registration, PKCE, consent, token issuance, refresh, and discovery;
+CIMD discovers metadata-based clients, with DCR enabled for older clients. Signing
+keys and OAuth records persist in D1. The existing MCP SDK v1 transport remains
+independent of authentication. Retired API-key records remain for audit history,
+but issuance and all manual bearer authentication have been removed.
 
 ### Keep file-backed SQLite in the Worker
 

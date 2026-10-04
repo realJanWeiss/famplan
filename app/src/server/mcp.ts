@@ -7,8 +7,10 @@ import { registerMealPlanTools } from "./mcp/meal-plan";
 import { registerInventoryTools } from "./mcp/inventory";
 import { registerShoppingTools } from "./mcp/shopping";
 import { registerTodoTools } from "./mcp/todos";
-import { getUserContext, publicError, type SessionContext } from "./context";
+import { publicError, type SessionContext } from "./context";
 import { consumeMcpRateLimit, MCP_MAX_PAYLOAD_BYTES, type McpRateLimit } from "./mcp/limits";
+
+import { getMcpContext } from "./mcp/oauth";
 
 type ParsedMcpRequest = {
   request: Request;
@@ -166,17 +168,29 @@ export async function handleMcp(request: Request) {
 
   let ctx: SessionContext;
   try {
-    ctx = await getUserContext(parsed.request);
+    const authenticated = await getMcpContext(parsed.request);
+    if (authenticated instanceof Response) {
+      const response = withResponseHeaders(authenticated, currentRequestID);
+      logMcpRequest({
+        requestId: currentRequestID,
+        operationId,
+        operation: parsed.operation,
+        feature: parsed.feature,
+        status: response.status,
+        outcome: "error",
+        durationMs: Date.now() - startedAt,
+      });
+      return response;
+    }
+    ctx = authenticated;
   } catch (error) {
     const publicResponse = publicError(error);
-    const headers = publicResponse.status === 401 ? { "www-authenticate": "Bearer" } : undefined;
     const response = withResponseHeaders(
       jsonRpcError(publicResponse.status, -32001, publicResponse.error, {
         code: publicResponse.code,
       }),
       currentRequestID,
     );
-    if (headers) response.headers.set("www-authenticate", headers["www-authenticate"]);
     logMcpRequest({
       requestId: currentRequestID,
       operationId,

@@ -24,7 +24,7 @@ import {
   selectHouseholdContext,
   publicMe,
 } from "../../server/context";
-import { createApiKey, createHousehold, listApiKeys, revokeApiKey } from "./service";
+import { createHousehold } from "./service";
 
 export const getMe = createServerFn({ method: "GET" }).handler(
   async (): Promise<MeResponse | null> => {
@@ -52,18 +52,6 @@ export const getMe = createServerFn({ method: "GET" }).handler(
     }
   },
 );
-
-export const getApiKeys = createServerFn({ method: "GET" }).handler(async () => {
-  return listApiKeys(await getAuthContext());
-});
-
-export const addApiKey = createServerFn({ method: "POST" })
-  .validator(z.object({ name: z.string().trim().min(1).max(100) }))
-  .handler(async ({ data }) => createApiKey(await getAuthContext(), data));
-
-export const removeApiKey = createServerFn({ method: "POST" })
-  .validator(z.object({ id: z.string().trim().min(1).max(128) }))
-  .handler(async ({ data }) => revokeApiKey(await getAuthContext(), data.id));
 
 export const addHousehold = createServerFn({ method: "POST" })
   .validator(

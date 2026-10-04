@@ -1,0 +1,43 @@
+.consentPage {
+  max-width: 42rem;
+}
+
+.consentCard {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.consentCard p {
+  margin-bottom: 0;
+  line-height: 1.6;
+}
+
+.client {
+  min-width: 0;
+}
+
+.client p {
+  color: var(--color-text-muted);
+}
+
+.permissions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (width <= 640px) {
+  .actions > button {
+    flex: 1;
+  }
+}

@@ -62,8 +62,69 @@ erDiagram
         text key_hash
         timestamp expires_at
         timestamp last_used_at "nullable"
-        timestamp revoked_at "nullable"
+        timestamp revoked_at "retired; all keys revoked"
         timestamp created_at
+    }
+
+    AUTH_JWKS {
+        text id PK
+        text public_key
+        text private_key "encrypted by Better Auth"
+        timestamp created_at
+        timestamp expires_at "nullable"
+    }
+
+    OAUTH_CLIENTS {
+        text id PK
+        text client_id UK
+        text user_id FK "nullable registrant"
+        text redirect_uris "JSON array"
+        boolean disabled
+    }
+
+    OAUTH_RESOURCES {
+        text id PK
+        text identifier UK "canonical MCP resource URL"
+        text allowed_scopes "JSON array"
+    }
+
+    OAUTH_CLIENT_RESOURCES {
+        text id PK
+        text client_id FK
+        text resource_id FK
+    }
+
+    OAUTH_CONSENTS {
+        text id PK
+        text client_id FK
+        text user_id FK
+        text scopes "JSON array"
+        timestamp created_at
+    }
+
+    OAUTH_REFRESH_TOKENS {
+        text id PK
+        text token UK "hashed"
+        text client_id FK
+        text user_id FK
+        text session_id FK "nullable"
+        timestamp expires_at
+        timestamp revoked "nullable"
+    }
+
+    OAUTH_ACCESS_TOKENS {
+        text id PK
+        text token UK "opaque token records; MCP uses signed JWTs"
+        text client_id FK
+        text user_id FK "nullable"
+        text session_id FK "nullable"
+        text refresh_id FK "nullable"
+        timestamp expires_at
+    }
+
+    OAUTH_CLIENT_ASSERTIONS {
+        text id PK "replay reservation"
+        timestamp expires_at
     }
 
     HOUSEHOLDS {
@@ -265,6 +326,18 @@ erDiagram
     AUTH_USERS ||--o{ AUTH_SESSIONS : has
     AUTH_USERS ||--o{ AUTH_ACCOUNTS : has
     AUTH_USERS ||--o{ AUTH_API_KEYS : owns
+    AUTH_USERS o|--o{ OAUTH_CLIENTS : registers
+    AUTH_USERS o|--o{ OAUTH_CONSENTS : grants
+    AUTH_USERS ||--o{ OAUTH_REFRESH_TOKENS : authorizes
+    AUTH_USERS o|--o{ OAUTH_ACCESS_TOKENS : authorizes
+    AUTH_SESSIONS o|--o{ OAUTH_REFRESH_TOKENS : authenticates
+    AUTH_SESSIONS o|--o{ OAUTH_ACCESS_TOKENS : authenticates
+    OAUTH_CLIENTS ||--o{ OAUTH_CLIENT_RESOURCES : uses
+    OAUTH_RESOURCES ||--o{ OAUTH_CLIENT_RESOURCES : permits
+    OAUTH_CLIENTS ||--o{ OAUTH_CONSENTS : receives
+    OAUTH_CLIENTS ||--o{ OAUTH_REFRESH_TOKENS : receives
+    OAUTH_CLIENTS ||--o{ OAUTH_ACCESS_TOKENS : receives
+    OAUTH_REFRESH_TOKENS o|--o{ OAUTH_ACCESS_TOKENS : renews
     AUTH_USERS ||--o{ HOUSEHOLD_MEMBERS : joins
 
     HOUSEHOLDS ||--o{ HOUSEHOLD_MEMBERS : contains
@@ -311,11 +384,11 @@ erDiagram
 
 ## Decisions represented in the model
 
-- Better Auth is the source of truth for users, password credentials, and
-  sessions. The current implementation authenticates MCP with a session cookie,
-  bearer session token, or user-owned API key. Famplan does not maintain a
-  second users table, password hash, JWT table, or browser token store; API-key
-  secrets are stored only as hashes.
+- Better Auth is the source of truth for users, password credentials, browser
+  sessions, and OAuth. MCP requires signed OAuth access tokens and checks current
+  consent and account permissions on every request. Signing keys and OAuth
+  records persist in D1; retired API-key hashes remain solely for audit history.
+  Famplan does not maintain a second users table or browser token store.
 - HOUSEHOLD_MEMBERS.user_id is a text foreign key to the Better Auth user
   identifier. Domain entity IDs remain integer SQLite IDs unless a later
   decision changes that convention.

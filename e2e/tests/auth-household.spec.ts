@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { callTool, initializeMCP, mcpHeaders, toolData } from "./helpers/mcp";
+import { callTool, initializeMCP, mcpHeaders, oauthHeaders, toolData } from "./helpers/mcp";
 
-test("Better Auth sessions protect the Start app and MCP", async ({ page, request, baseURL }) => {
+test("Better Auth sessions protect the app and OAuth protects MCP", async ({
+  page,
+  request,
+  baseURL,
+}) => {
   const origin = new URL(baseURL!).origin;
   await page.goto("/");
   await expect(page).toHaveTitle("Famplan");
@@ -112,15 +116,14 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await page.getByRole("button", { name: "Household menu" }).click();
   await page.getByRole("link", { name: "MCP access" }).click();
   await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("MCP acceptance");
-  await page.getByRole("button", { name: "Create key" }).click();
-  const secret = await page.locator("code").filter({ hasText: "fp_" }).first().textContent();
-  expect(secret).toBeTruthy();
-  if (!secret) throw new Error("The MCP key was not created");
-  const issuedKey = { secret };
-  expect(issuedKey.secret).toMatch(/^fp_[A-Za-z0-9_-]{43}$/);
-  expect(JSON.stringify(issuedKey)).not.toContain("key_hash");
-  const authorization = { Authorization: `Bearer ${issuedKey.secret}` };
+  await expect(page.getByRole("heading", { name: "Connect with OAuth" })).toBeVisible();
+  const authorization = await oauthHeaders(page.request);
+  const cookieOnly = await page.request.post("/mcp", {
+    data: { jsonrpc: "2.0", id: 3, method: "tools/list" },
+    headers: mcpHeaders,
+  });
+  expect(cookieOnly.status()).toBe(401);
+  expect(cookieOnly.headers()["www-authenticate"]).toContain("resource_metadata=");
 
   await page.context().clearCookies();
   await initializeMCP(page.request, authorization);
@@ -182,12 +185,10 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.goto("/app/mcp");
   await expect(page.getByRole("heading", { name: "MCP access" })).toBeVisible();
-  const createdKey = page.locator("li").filter({ hasText: "MCP acceptance" });
-  await expect(createdKey).toBeVisible();
-  const revokeButton = createdKey.getByRole("button", { name: "Revoke" });
-  await revokeButton.click();
-  await expect(revokeButton).toBeDisabled();
-  await expect(revokeButton).toBeEnabled();
+  const connection = page.locator("li").filter({ hasText: "Famplan acceptance client" }).first();
+  await expect(connection).toBeVisible();
+  await connection.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText("No connected clients yet.")).toBeVisible();
 
   const revokedRequest = await page.request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 3, method: "tools/list", params: {} },
@@ -196,10 +197,7 @@ test("Better Auth sessions protect the Start app and MCP", async ({ page, reques
   expect(revokedRequest.status()).toBe(401);
 });
 
-test("an account can sign in and manage keys before joining a household", async ({
-  page,
-  request,
-}) => {
+test("an account can authorize MCP before joining a household", async ({ page, request }) => {
   await page.goto("/");
   await page.getByLabel("Username").fill("alex");
   await page.getByLabel("Password").fill("alex-password");
@@ -220,11 +218,8 @@ test("an account can sign in and manage keys before joining a household", async 
   await page.goto("/app/products");
   await expect(page.getByRole("heading", { name: "Create your household" })).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Account key");
-  await page.getByRole("button", { name: "Create key" }).click();
-  const secret = await page.locator("code").filter({ hasText: /^fp_/ }).first().textContent();
-  expect(secret).toBeTruthy();
-  const authorization = { Authorization: `Bearer ${secret}` };
+  await expect(page.getByRole("heading", { name: "Connect with OAuth" })).toBeVisible();
+  const authorization = await oauthHeaders(page.request);
   await initializeMCP(request, authorization);
   expect(
     toolData<Record<string, any>>(await callTool(request, "me", {}, authorization)).household,
@@ -256,7 +251,7 @@ test("an account can sign in and manage keys before joining a household", async 
   await page.reload();
   await expect(page.getByText("Automatic household product", { exact: true })).toBeVisible();
   await page.goto("/app/mcp");
-  await expect(page.locator("li").filter({ hasText: "Account key" })).toBeVisible();
+  await expect(page.locator("li").filter({ hasText: "Famplan acceptance client" })).toBeVisible();
   await page.getByRole("button", { name: "Household menu" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in to Famplan." })).toBeVisible();

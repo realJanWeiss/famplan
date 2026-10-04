@@ -29,7 +29,9 @@ Before the first production deployment:
   `pnpm --dir app bootstrap:owner` after applying migrations and before the
   first sign-in.
 - Deploy with `pnpm --dir app deploy`, then check `/api/health` and sign in.
-- Complete one family workflow in the browser and through an API-key-authenticated
-  MCP client. Restart or redeploy the Worker and verify the session and data.
+- Complete one family workflow in the browser and through an OAuth-authenticated
+  MCP client. Check discovery, sign-in, consent, refresh, and disconnect using
+  the [MCP OAuth guide](mcp-oauth.md). Restart or redeploy the Worker and verify
+  the session and data.
 - Confirm `mcp_request` entries are present in Cloudflare logs and contain the
   same request ID returned in the `x-request-id` response header.

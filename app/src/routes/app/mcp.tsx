@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/app-shell";
-import { ApiKeysPanel } from "../../features/auth/api-keys";
+import { McpConnections } from "../../features/auth/mcp-connections";
 
 export const Route = createFileRoute("/app/mcp")({
   component: function McpRoute() {
@@ -9,9 +9,9 @@ export const Route = createFileRoute("/app/mcp")({
         <PageHeader
           eyebrow="Connections"
           title="MCP access"
-          description="Create a secure token for connecting an MCP client to your Famplan account."
+          description="Connect an MCP client with OAuth and manage its access to your account."
         />
-        <ApiKeysPanel />
+        <McpConnections />
       </>
     );
   },

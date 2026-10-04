@@ -1,12 +1,12 @@
 # Household sharing and explicit MCP scope
 
-An account owns its login, sessions and API keys. Catalogs own product and recipe
+An account owns its login, browser sessions, and OAuth client grants. Catalogs own product and recipe
 definitions. Households own stock, shopping lists, meal plans and tasks. An account
 uses the selected household as its browser working context.
 
 ```mermaid
 erDiagram
-    USER ||--o{ API_KEY : owns
+    USER ||--o{ OAUTH_CONSENT : grants
     USER ||--o{ CATALOG_MEMBER : joins
     CATALOG ||--o{ CATALOG_MEMBER : grants_permission
     CATALOG ||--o{ PRODUCT : contains

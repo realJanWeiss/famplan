@@ -40,6 +40,16 @@ pnpm --dir app db:migrate:local
 The move keeps a backup of the old local database. Choose another backup path
 if `/tmp/famplan-d1-backup` already exists.
 
+## MCP clients
+
+Open **MCP access** in Famplan and add the displayed `/mcp` server URL to your
+client. The client discovers OAuth automatically; sign in and approve its access
+in the browser. Disconnect clients from the same page. Manual authorization
+headers and API keys have been replaced by OAuth.
+
+See [MCP OAuth setup](docs/mcp-oauth.md), including the database migration and
+Cloudflare CIMD transport limitations.
+
 ## Verification
 
 Run the unit and end-to-end suites from the repository root:

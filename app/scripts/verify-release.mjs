@@ -1,3 +1,4 @@
+import { authorizeMcp } from "./mcp-oauth.ts";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -136,10 +137,10 @@ async function signIn(requestOrigin = origin) {
   return { cookie: sessionCookie(response), setCookie: response.headers.get("set-cookie") ?? "" };
 }
 
-async function callMcp(cookie, method, params, requestId) {
+async function callMcp(accessToken, method, params, requestId) {
   const response = await fetch(`${origin}/mcp`, {
     method: "POST",
-    headers: { ...mcpHeaders, Cookie: cookie, "X-Request-ID": requestId },
+    headers: { ...mcpHeaders, Authorization: `Bearer ${accessToken}`, "X-Request-ID": requestId },
     body: JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params }),
   });
   if (!response.ok) {
@@ -213,8 +214,9 @@ try {
     deepLink.ok && deepLinkHtml.includes("Products"),
     "Authenticated product deep-link SSR failed",
   );
+  const localOAuth = await authorizeMcp(origin, localSession.cookie, "Famplan release verifier");
   await callMcp(
-    localSession.cookie,
+    localOAuth.accessToken,
     "initialize",
     {
       protocolVersion: "2025-06-18",
@@ -225,7 +227,7 @@ try {
   );
   const created = toolData(
     await callMcp(
-      localSession.cookie,
+      localOAuth.accessToken,
       "tools/call",
       { name: "create_product", arguments: { catalog_id: 1, name: "Restart persistence product" } },
       "release-create-product",
@@ -257,9 +259,14 @@ try {
     /;\s*SameSite=Lax(?:;|$)/i.test(productionSession.setCookie),
     "Session cookie is not SameSite=Lax",
   );
+  const productionOAuth = await authorizeMcp(
+    origin,
+    productionSession.cookie,
+    "Famplan release verifier",
+  );
   const persisted = toolData(
     await callMcp(
-      productionSession.cookie,
+      productionOAuth.accessToken,
       "tools/call",
       { name: "get_product", arguments: { catalog_id: 1, product_id: created.id } },
       "release-read-after-restart",

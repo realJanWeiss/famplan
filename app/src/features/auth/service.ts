@@ -1,11 +1,9 @@
 import { selectCatalogContext } from "../../server/catalog-context";
 import { hashPassword } from "better-auth/crypto";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { AppError, type AppContext, type AuthContext } from "../../server/context";
-import { issueApiKey } from "../../server/api-keys";
 import {
   account,
-  apiKeys,
   householdMembers,
   catalogs,
   catalogMembers,
@@ -20,8 +18,6 @@ export type HouseholdRole = (typeof HOUSEHOLD_ROLES)[number];
 
 const MAX_DISPLAY_NAME_LENGTH = 100;
 const MAX_HOUSEHOLD_NAME_LENGTH = 100;
-const MAX_API_KEY_NAME_LENGTH = 100;
-const DEFAULT_API_KEY_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
 
 function normalizeUsername(username: string) {
   return username.trim().toLowerCase();
@@ -71,23 +67,6 @@ function validateTimezone(timezone: string) {
     throw new AppError("BAD_REQUEST", "invalid household timezone");
   }
   return value;
-}
-
-function validateApiKeyName(name: string) {
-  const value = name.trim();
-  if (value.length < 1 || value.length > MAX_API_KEY_NAME_LENGTH) {
-    throw new AppError("BAD_REQUEST", "invalid API key name");
-  }
-  return value;
-}
-
-function validateExpiry(expiresAt: Date | undefined) {
-  const now = Date.now();
-  const expiry = expiresAt ?? new Date(now + DEFAULT_API_KEY_LIFETIME_MS);
-  if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= now) {
-    throw new AppError("BAD_REQUEST", "API key expiry must be in the future");
-  }
-  return expiry;
 }
 
 export function publicProvisionedUser(input: {
@@ -322,70 +301,4 @@ export async function addHouseholdMember(
     throw new AppError("CONFLICT", "household membership could not be created");
   }
   return { id: member.id, household_id: ctx.identity.householdId, user_id: input.userId, role };
-}
-
-export async function createApiKey(
-  ctx: AuthContext,
-  input: { name: string; userId?: string; expiresAt?: Date },
-) {
-  const userId = input.userId ?? ctx.identity.userId;
-  if (userId !== ctx.identity.userId) {
-    throw new AppError("FORBIDDEN", "API keys belong to the authenticated user");
-  }
-  const issued = await issueApiKey(ctx.db, {
-    userId,
-    name: validateApiKeyName(input.name),
-    expiresAt: validateExpiry(input.expiresAt),
-  });
-  return {
-    id: issued.id,
-    name: issued.name,
-    expires_at: issued.expiresAt.toISOString(),
-    secret: issued.secret,
-    warning: "Store this secret now. It cannot be shown again.",
-  };
-}
-
-export async function listApiKeys(ctx: AuthContext) {
-  const keys = await ctx.db
-    .select({
-      id: apiKeys.id,
-      userId: apiKeys.userId,
-      name: apiKeys.name,
-      expiresAt: apiKeys.expiresAt,
-      lastUsedAt: apiKeys.lastUsedAt,
-      revokedAt: apiKeys.revokedAt,
-      createdAt: apiKeys.createdAt,
-    })
-    .from(apiKeys)
-    .where(eq(apiKeys.userId, ctx.identity.userId))
-    .orderBy(asc(apiKeys.createdAt));
-  return {
-    api_keys: keys.map((key) => ({
-      id: key.id,
-      user_id: key.userId,
-      name: key.name,
-      expires_at: key.expiresAt.toISOString(),
-      last_used_at: key.lastUsedAt?.toISOString() ?? null,
-      revoked_at: key.revokedAt?.toISOString() ?? null,
-      created_at: key.createdAt.toISOString(),
-    })),
-  };
-}
-
-export async function revokeApiKey(ctx: AuthContext, apiKeyId: string) {
-  const key = await ctx.db
-    .select({ id: apiKeys.id, userId: apiKeys.userId })
-    .from(apiKeys)
-    .where(and(eq(apiKeys.id, apiKeyId), eq(apiKeys.userId, ctx.identity.userId)))
-    .limit(1);
-  const existing = key[0];
-  if (!existing) {
-    throw new AppError("NOT_FOUND", "API key not found");
-  }
-  await ctx.db
-    .update(apiKeys)
-    .set({ revokedAt: new Date() })
-    .where(and(eq(apiKeys.id, apiKeyId), isNull(apiKeys.revokedAt)));
-  return { revoked: true, id: apiKeyId };
 }

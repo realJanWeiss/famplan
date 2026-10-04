@@ -235,10 +235,14 @@ the domain schema must reference the Better Auth user identifier instead of
 maintaining a second password or user-account implementation.
 
 Browser authentication uses secure, same-origin cookie sessions. The
-application does not use stateless JWTs or browser local-storage tokens.
+browser does not store access tokens in local storage.
 
-MCP authenticates with the Better Auth session cookie, a bearer session token,
-or a household-scoped bearer API key and resolves it into the same user and
+MCP authenticates with resource-bound OAuth access tokens issued by Better Auth
+using authorization code + S256 PKCE and explicit user consent. CIMD and dynamic
+client registration support external clients. Tokens require `mcp:tools`; browser
+cookies, session bearer tokens, and manual API keys are rejected. Disconnecting
+a client revokes refresh tokens and immediately blocks its access tokens. MCP
+resolves the active user and current memberships into the same user and
 household context used by browser requests. MCP does not introduce a second
 user database or a second authorization model.
 

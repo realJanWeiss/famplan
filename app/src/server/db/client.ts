@@ -12,6 +12,8 @@ export type AppEnv = {
   MCP_RATE_LIMIT_MAX?: string;
   MCP_RATE_LIMIT_WINDOW_SECONDS?: string;
   AUTH_SIGN_IN_RATE_LIMIT_MAX?: string;
+  AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX?: string;
+  AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX?: string;
 };
 
 export function getEnv(): AppEnv {

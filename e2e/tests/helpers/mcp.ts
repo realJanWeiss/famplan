@@ -1,9 +1,53 @@
 import { expect, type APIRequestContext } from "@playwright/test";
 
+import { authorizeMcp } from "../../../app/scripts/mcp-oauth";
+
 export const mcpHeaders = {
   Accept: "application/json, text/event-stream",
   "Content-Type": "application/json",
 };
+
+const tokens = new WeakMap<APIRequestContext, Map<string, string>>();
+
+export async function oauthHeaders(
+  request: APIRequestContext,
+  extraHeaders: Record<string, string> = {},
+) {
+  if (extraHeaders.Authorization || extraHeaders.authorization) return extraHeaders;
+  const cookies = (await request.storageState()).cookies;
+  const cookie = cookies.find((item) => item.name.endsWith(".session_token"));
+  if (!cookie) throw new Error("Sign in before obtaining an OAuth token");
+  let cache = tokens.get(request);
+  if (!cache) {
+    cache = new Map();
+    tokens.set(request, cache);
+  }
+  let token = cache.get(cookie.value);
+  if (!token) {
+    const origin = new URL((await request.get("/api/health")).url()).origin;
+    const fetcher: typeof fetch = async (input, init) => {
+      const response = await request.fetch(String(input), {
+        method: init?.method,
+        headers: Object.fromEntries(new Headers(init?.headers)),
+        data: init?.body?.toString(),
+        maxRedirects: 0,
+      });
+      return new Response(await response.body(), {
+        status: response.status(),
+        headers: response.headers(),
+      });
+    };
+    const credentials = await authorizeMcp(
+      origin,
+      `${cookie.name}=${cookie.value}`,
+      "Famplan acceptance client",
+      fetcher,
+    );
+    token = credentials.accessToken;
+    cache.set(cookie.value, token);
+  }
+  return { ...extraHeaders, Authorization: `Bearer ${token}` };
+}
 
 type ToolMessage = {
   error?: unknown;
@@ -39,7 +83,7 @@ export async function initializeMCP(
         clientInfo: { name: "famplan-e2e", version: "1.0" },
       },
     },
-    headers: { ...mcpHeaders, ...extraHeaders },
+    headers: { ...mcpHeaders, ...(await oauthHeaders(request, extraHeaders)) },
   });
   expect(response.status()).toBe(200);
 }
@@ -104,7 +148,7 @@ export async function callTool(
       method: "tools/call",
       params: { name, arguments: args },
     },
-    headers: { ...mcpHeaders, ...extraHeaders },
+    headers: { ...mcpHeaders, ...(await oauthHeaders(request, extraHeaders)) },
   });
   expect(response.status()).toBe(200);
   const message = (await response.json()) as ToolMessage;

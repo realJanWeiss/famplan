@@ -14,7 +14,7 @@ type LoginCardProps = {
   error: boolean;
 };
 
-function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
+export function LoginCard({ onSubmit, busy, error }: LoginCardProps) {
   const hydrated = useHydrated();
   const form = useAppForm({
     defaultValues: {

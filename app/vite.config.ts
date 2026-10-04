@@ -27,6 +27,9 @@ const config = defineConfig({
               BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
               BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "",
               AUTH_SIGN_IN_RATE_LIMIT_MAX: process.env.AUTH_SIGN_IN_RATE_LIMIT_MAX ?? "",
+              AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX: process.env.AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX ?? "",
+              AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX:
+                process.env.AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX ?? "",
             },
           }
         : authSignInRateLimitMax
@@ -34,6 +37,15 @@ const config = defineConfig({
               vars: {
                 ...workerConfig.vars,
                 AUTH_SIGN_IN_RATE_LIMIT_MAX: authSignInRateLimitMax,
+                AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX: process.env.AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX ?? "",
+                AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX:
+                  process.env.AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX ?? "",
+                ...(process.env.BETTER_AUTH_URL
+                  ? { BETTER_AUTH_URL: process.env.BETTER_AUTH_URL }
+                  : {}),
+                ...(process.env.BETTER_AUTH_SECRET
+                  ? { BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET }
+                  : {}),
               },
             })
           : undefined,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createApiKey, createHousehold, listApiKeys, revokeApiKey, provisionUser } from "./service";
+import { createHousehold, provisionUser } from "./service";
 
 import { createTestDatabase } from "../../test/database";
 
@@ -47,17 +47,6 @@ describe("provisionUser", () => {
   });
 });
 
-describe("other administrative operations", () => {
-  it("prevents a household owner from issuing an API key for another user", async () => {
-    await expect(
-      createApiKey(context("owner"), {
-        name: "Someone else's key",
-        userId: "another-user",
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-  });
-});
-
 function accounts() {
   const { sqlite, ctx } = createTestDatabase();
   sqlite.exec(`INSERT INTO user(id,name,email,email_verified,created_at,updated_at,username)
@@ -78,18 +67,5 @@ describe("account services", () => {
     expect(
       sqlite.prepare("SELECT system_key FROM shopping_lists WHERE household_id=?").get(created.id),
     ).toMatchObject({ system_key: "grocery" });
-  });
-
-  it("allows personal keys without membership and keeps other users' keys private even from household owners", async () => {
-    const { ctx } = accounts();
-    const own = await createApiKey(ctx, { name: "Personal" });
-    const other = await createApiKey(
-      { ...ctx, identity: { ...ctx.identity, userId: "v" } },
-      { name: "Other" },
-    );
-    const owner = { ...ctx, identity: { ...ctx.identity, role: "owner" } };
-    expect((await listApiKeys(owner)).api_keys.map((key) => key.id)).toEqual([own.id]);
-    await expect(revokeApiKey(owner, other.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(revokeApiKey(owner, own.id)).resolves.toMatchObject({ revoked: true });
   });
 });

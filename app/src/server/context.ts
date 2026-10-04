@@ -1,9 +1,8 @@
 import { getRequest } from "@tanstack/react-start/server";
-import { and, asc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { createAuth, type AppAuth } from "./auth";
-import { authenticateApiKey, API_KEY_PREFIX } from "./api-keys";
 import { getDb, type AppDatabase } from "./db/client";
-import { householdMembers, households, session, user } from "./db/schema";
+import { householdMembers, households, user } from "./db/schema";
 
 export const HOUSEHOLD_SELECTION_COOKIE = "famplan_household";
 const HOUSEHOLD_SELECTION_HEADER = "x-famplan-household-id";
@@ -23,7 +22,7 @@ export type AuthIdentity = {
   userId: string;
   username: string;
   displayName: string;
-  credential: { kind: "api_key" | "session"; id: string };
+  credential: { kind: "oauth" | "session"; id: string };
 };
 
 export type AuthContext = {
@@ -81,61 +80,10 @@ function householdIdFromValue(value: string | undefined) {
   return Number.isSafeInteger(householdId) && householdId > 0 ? householdId : undefined;
 }
 
-export function bearerToken(request: Request) {
-  const authorization = request.headers.get("authorization");
-  if (authorization === null) {
-    return undefined;
-  }
-  const match = /^Bearer\s+([^\s]+)$/i.exec(authorization.trim());
-  if (!match?.[1]) {
+async function authenticatedUser(db: AppDatabase, auth: AppAuth, request: Request) {
+  if (request.headers.has("authorization")) {
     throw new AppError("UNAUTHORIZED", "unauthorized");
   }
-  return match[1];
-}
-
-async function authenticateBearerSession(db: AppDatabase, token: string) {
-  const authenticated = await db
-    .select({ id: session.id, userId: session.userId })
-    .from(session)
-    .innerJoin(user, eq(user.id, session.userId))
-    .where(
-      and(eq(session.token, token), gt(session.expiresAt, new Date()), isNull(user.disabledAt)),
-    )
-    .limit(1);
-  return authenticated[0];
-}
-
-async function authenticatedUser(
-  db: AppDatabase,
-  auth: AppAuth,
-  request: Request,
-): Promise<{
-  userId: string;
-  credential: AuthIdentity["credential"];
-}> {
-  const token = bearerToken(request);
-  if (token !== undefined) {
-    if (token.startsWith(API_KEY_PREFIX)) {
-      const apiKey = await authenticateApiKey(db, token);
-      if (!apiKey) {
-        throw new AppError("UNAUTHORIZED", "unauthorized");
-      }
-      return {
-        userId: apiKey.userId,
-        credential: { kind: "api_key" as const, id: apiKey.apiKeyId },
-      };
-    }
-
-    const authenticatedSession = await authenticateBearerSession(db, token);
-    if (!authenticatedSession) {
-      throw new AppError("UNAUTHORIZED", "unauthorized");
-    }
-    return {
-      userId: authenticatedSession.userId,
-      credential: { kind: "session" as const, id: authenticatedSession.id },
-    };
-  }
-
   const authSession = await auth.api.getSession({ headers: request.headers });
   if (!authSession?.user?.id) {
     throw new AppError("UNAUTHORIZED", "unauthorized");
@@ -200,6 +148,14 @@ export async function getAuthContext(request?: Request): Promise<AuthContext> {
   const db = getDb();
   const auth = createAuth(db);
   const principal = await authenticatedUser(db, auth, request ?? getRequest());
+  return resolveAuthContext(db, auth, principal);
+}
+
+export async function resolveAuthContext(
+  db: AppDatabase,
+  auth: AppAuth,
+  principal: { userId: string; credential: AuthIdentity["credential"] },
+): Promise<AuthContext> {
   const [authenticated] = await db
     .select({ username: user.username, displayName: user.name })
     .from(user)
@@ -209,10 +165,14 @@ export async function getAuthContext(request?: Request): Promise<AuthContext> {
   return { db, auth, identity: { ...principal, ...authenticated } };
 }
 
-export async function getUserContext(request?: Request): Promise<SessionContext> {
-  const context = await getAuthContext(request);
+export async function userContextForPrincipal(context: AuthContext): Promise<SessionContext> {
   const memberships = await membershipsForUser(context.db, context.identity.userId);
   return { ...context, identity: { ...context.identity, memberships, membership: null } };
+}
+
+export async function getUserContext(request?: Request): Promise<SessionContext> {
+  const context = await getAuthContext(request);
+  return userContextForPrincipal(context);
 }
 
 export async function getSessionContext(request?: Request): Promise<SessionContext> {

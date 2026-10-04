@@ -1,4 +1,5 @@
 import process from "node:process";
+import { authorizeMcp } from "./mcp-oauth.ts";
 
 type McpMessage = {
   error?: { message?: string };
@@ -93,6 +94,7 @@ const signIn = await fetch(`${options.baseURL}/api/auth/sign-in/username`, {
 });
 if (!signIn.ok) throw new Error(`Sign-in failed with HTTP ${signIn.status}`);
 const cookie = cookieHeader(signIn.headers);
+const credentials = await authorizeMcp(options.baseURL, cookie, "Famplan UI demo seeder");
 let requestID = 0;
 let householdId: number | undefined;
 let catalogId: number | undefined;
@@ -113,7 +115,7 @@ async function callTool<Result>(name: string, args: Record<string, unknown>): Pr
     headers: {
       Accept: "application/json, text/event-stream",
       "Content-Type": "application/json",
-      Cookie: cookie,
+      Authorization: `Bearer ${credentials.accessToken}`,
       Origin: options.baseURL,
     },
     body: JSON.stringify({

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { callTool, initializeMCP, mcpHeaders } from "./helpers/mcp";
+import { callTool, initializeMCP, mcpHeaders, oauthHeaders } from "./helpers/mcp";
 
 const expectedTools = [
   "add_household_member",
@@ -91,9 +91,10 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
+  const authorization = await oauthHeaders(page.request);
   const malformed = await page.request.post("/mcp", {
     data: "{invalid",
-    headers: mcpHeaders,
+    headers: { ...mcpHeaders, ...authorization },
   });
   expect(malformed.status()).toBe(400);
   await expect(malformed.json()).resolves.toMatchObject({
@@ -103,7 +104,7 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
 
   const listed = await page.request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-    headers: { ...mcpHeaders, "X-Request-ID": "mcp-surface-acceptance" },
+    headers: { ...mcpHeaders, ...authorization, "X-Request-ID": "mcp-surface-acceptance" },
   });
   expect(listed.status()).toBe(200);
   expect(listed.headers()["x-request-id"]).toBe("mcp-surface-acceptance");
@@ -137,7 +138,7 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
       method: "tools/call",
       params: { name: "list_products", arguments: {} },
     },
-    headers: mcpHeaders,
+    headers: { ...mcpHeaders, ...authorization },
   });
   expect((await noScope.json()).result.isError).toBe(true);
 
@@ -151,7 +152,7 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
 
   const probe = await page.request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 99, method: "tools/list", params: {} },
-    headers: mcpHeaders,
+    headers: { ...mcpHeaders, ...authorization },
   });
   expect(probe.status()).toBe(200);
   const remaining = Number(probe.headers()["x-ratelimit-remaining"]);
@@ -161,7 +162,7 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
     Array.from({ length: remaining + 1 }, (_, index) =>
       page.request.post("/mcp", {
         data: { jsonrpc: "2.0", id: 100 + index, method: "tools/list", params: {} },
-        headers: mcpHeaders,
+        headers: { ...mcpHeaders, ...authorization },
       }),
     ),
   );

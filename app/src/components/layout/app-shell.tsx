@@ -152,7 +152,7 @@ export function AppShell({
             </Link>
             <Link to="/app/mcp" onClick={() => setMenuOpen(false)}>
               <strong>MCP access</strong>
-              <span>Integrations and API keys</span>
+              <span>MCP access</span>
               <Icon name="arrow" />
             </Link>
           </nav>

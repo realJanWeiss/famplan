@@ -101,6 +101,24 @@ it("moves existing definitions into catalogs without losing household data, attr
         .prepare("SELECT inventory_item_id FROM shopping_transfer_receipts WHERE id='next'")
         .get()?.inventory_item_id,
     ).toBe(7778);
+    sqlite.exec(
+      "INSERT INTO api_keys(id,user_id,name,key_prefix,key_hash,expires_at,created_at) VALUES('active-key','u','Legacy','fp_active','active-hash',9999999999999,100)",
+    );
+    sqlite.exec(
+      readFileSync(
+        new URL("../../../drizzle/migrations/0003_mcp_oauth.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    expect(sqlite.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    expect(
+      sqlite.prepare("SELECT revoked_at FROM api_keys WHERE id='active-key'").get()?.revoked_at,
+    ).toBeGreaterThan(0);
+    expect(sqlite.prepare("SELECT revoked_at FROM api_keys WHERE id='key'").get()?.revoked_at).toBe(
+      300,
+    );
+    expect(sqlite.prepare("SELECT count(*) n FROM user").get()?.n).toBe(2);
+    expect(sqlite.prepare("SELECT count(*) n FROM products").get()?.n).toBe(1);
   } finally {
     sqlite.close();
   }

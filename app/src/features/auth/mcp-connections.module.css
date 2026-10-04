@@ -4,11 +4,6 @@
   max-width: 50rem;
 }
 
-.panelHeader {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-}
 
 .title {
   margin: 0;
@@ -30,25 +25,8 @@
   margin: 0.4rem 0 0;
 }
 
-.form {
-  display: grid;
-  grid-template-columns: minmax(12rem, 1fr) auto;
-  align-items: end;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-}
 
-.secretPanel {
-  border-color: var(--color-border-success);
-  background: var(--color-success-background-soft);
-}
 
-.secretRow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
 
 .secret {
   min-width: 0;
@@ -73,7 +51,7 @@
   list-style: none;
 }
 
-.keyRow {
+.connectionRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -82,34 +60,28 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.keyRow:last-child {
+.connectionRow:last-child {
   border-bottom: 0;
 }
 
-.keyRow strong,
+.connectionRow strong,
 .meta {
   display: block;
 }
 
-.keyRow strong {
+.connectionRow strong {
   color: var(--color-text-heading-soft);
 }
 
 .meta {
   margin-top: 0.25rem;
+  overflow-wrap: anywhere;
   color: var(--color-text-subtle);
   font-size: 0.8rem;
 }
 
 @media (width <= 640px) {
-  .form,
-  .secretRow {
-    align-items: stretch;
-    grid-template-columns: 1fr;
-    flex-direction: column;
-  }
-
-  .keyRow {
+  .connectionRow {
     align-items: flex-start;
     flex-direction: column;
   }

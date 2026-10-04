@@ -9,7 +9,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("better-auth", () => ({ betterAuth: mocks.betterAuth }));
 vi.mock("better-auth/adapters/drizzle", () => ({ drizzleAdapter: mocks.drizzleAdapter }));
-vi.mock("better-auth/plugins", () => ({ username: mocks.username }));
+vi.mock("better-auth/plugins", () => ({
+  username: mocks.username,
+  jwt: vi.fn(() => "jwt-plugin"),
+}));
+vi.mock("./oauth-network", () => ({ fetchClientMetadataResource: vi.fn() }));
 
 import { createAuth } from "./auth";
 
@@ -97,6 +101,19 @@ describe("createAuth", () => {
         rateLimit: expect.objectContaining({ enabled: true, storage: "database" }),
       }),
     );
+  });
+
+  it("preserves CIMD caches within a binding and rebuilds on auth configuration changes", () => {
+    setEnvironment({
+      BETTER_AUTH_SECRET: "x".repeat(32),
+      BETTER_AUTH_URL: "https://famplan.example.com",
+    });
+    Object.assign(testEnv, { DB: {} });
+    const first = createAuth({} as never);
+    expect(createAuth({} as never)).toBe(first);
+    setEnvironment({ BETTER_AUTH_URL: "https://new.famplan.example.com" });
+    expect(createAuth({} as never)).not.toBe(first);
+    expect(mocks.betterAuth).toHaveBeenCalledTimes(2);
   });
 
   it.each([

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  bearerToken,
   selectedMembership,
   publicMe,
   requireHouseholdContext,
@@ -30,27 +29,6 @@ const memberships: HouseholdMembership[] = [
     householdTimezone: "Europe/Vienna",
   },
 ];
-
-describe("bearerToken", () => {
-  it.each(["Basic abc", "Bearer", "Bearer token with-spaces"])(
-    "rejects a malformed authorization header: %s",
-    (authorization) => {
-      const request = new Request("https://famplan.example.com/mcp", {
-        headers: { authorization },
-      });
-      expect(() => bearerToken(request)).toThrowError(
-        expect.objectContaining({ code: "UNAUTHORIZED", message: "unauthorized" }),
-      );
-    },
-  );
-
-  it("returns only the bearer credential", () => {
-    const request = new Request("https://famplan.example.com/mcp", {
-      headers: { authorization: "Bearer session-token" },
-    });
-    expect(bearerToken(request)).toBe("session-token");
-  });
-});
 
 describe("selectedMembership", () => {
   it("rejects a household header outside the authenticated user's memberships", () => {

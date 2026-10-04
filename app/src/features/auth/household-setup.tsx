@@ -8,7 +8,7 @@ import { Form } from "../../components/ui/form";
 import { Panel } from "../../components/ui/panel";
 import { FormError, Kicker } from "../../components/ui/text";
 import publicStyles from "../../components/layout/public-page.module.css";
-import { ApiKeysPanel } from "./api-keys";
+import { McpConnections } from "./mcp-connections";
 import { meQueryOptions } from "./queries";
 import { addHousehold } from "./server";
 import type { User } from "./types";
@@ -94,8 +94,8 @@ export function HouseholdSetup({
           )}
         </Form>
       </Panel>
-      <section className={styles.accountKeys} aria-label="Account API keys">
-        <ApiKeysPanel />
+      <section className={styles.accountKeys} aria-label="Account MCP connections">
+        <McpConnections />
       </section>
     </main>
   );

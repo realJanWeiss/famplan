@@ -20,7 +20,7 @@ function context(count: number, windowStartedAt: number) {
           }),
         })),
       },
-      identity: { credential: { kind: "api_key", id: "key-1" } },
+      identity: { credential: { kind: "oauth", id: "key-1" } },
     } as unknown as Parameters<typeof consumeMcpRateLimit>[0],
     inserted: () => inserted,
   };
@@ -45,7 +45,7 @@ describe("consumeMcpRateLimit", () => {
       retryAfter: 60,
       allowed: false,
     });
-    expect(inserted()?.key).toBe("mcp:api_key:key-1");
+    expect(inserted()?.key).toBe("mcp:oauth:key-1");
   });
 
   it("uses safe defaults when rate-limit environment values are invalid", async () => {
