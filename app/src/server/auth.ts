@@ -3,8 +3,6 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt, username } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
-import { cimd } from "@better-auth/cimd";
-import { fetchClientMetadataResource } from "./oauth-network";
 import { and, eq, isNull } from "drizzle-orm";
 import { getEnv, type AppDatabase } from "./db/client";
 import { oauthConsent, schema, user } from "./db/schema";
@@ -156,7 +154,6 @@ function buildAuth(db: AppDatabase) {
         clientPrivileges: ({ action }) => action === "create",
         resourcePrivileges: () => false,
       }),
-      cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
     ],
     session: {
       expiresIn: 60 * 60 * 24 * 30,
@@ -212,8 +209,8 @@ const authInstances = new WeakMap<
 export function createAuth(db: AppDatabase) {
   const appEnv = getEnv();
   const binding = appEnv.DB;
-  // Reuse the provider within an isolate so CIMD caches/fetch budgets and auth
-  // initialization survive requests. Never share it across bindings or config.
+  // Reuse auth initialization within an isolate. Never share it across
+  // bindings or configuration.
   if (!binding) return buildAuth(db);
   const configuration = JSON.stringify([
     appEnv.BETTER_AUTH_URL,

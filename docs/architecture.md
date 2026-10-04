@@ -275,7 +275,7 @@ browser adds duplicate request/response types and an extra transport layer.
 
 Browser sessions and OAuth grants share Better Auth's user database. The MCP
 plugin owns registration, PKCE, consent, token issuance, refresh, and discovery;
-CIMD discovers metadata-based clients, with DCR enabled for older clients. Signing
+dynamic client registration (DCR) is enabled, while CIMD is disabled. Signing
 keys and OAuth records persist in D1. The existing MCP SDK v1 transport remains
 independent of authentication. Retired API-key records remain for audit history,
 but issuance and all manual bearer authentication have been removed.

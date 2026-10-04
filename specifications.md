@@ -238,10 +238,11 @@ Browser authentication uses secure, same-origin cookie sessions. The
 browser does not store access tokens in local storage.
 
 MCP authenticates with resource-bound OAuth access tokens issued by Better Auth
-using authorization code + S256 PKCE and explicit user consent. CIMD and dynamic
-client registration support external clients. Tokens require `mcp:tools`; browser
-cookies, session bearer tokens, and manual API keys are rejected. Disconnecting
-a client revokes refresh tokens and immediately blocks its access tokens. MCP
+using authorization code + S256 PKCE and explicit user consent. Dynamic client
+registration supports external clients; CIMD is disabled. Tokens require
+`mcp:tools`; browser cookies, session bearer tokens, and manual API keys are
+rejected. Disconnecting a client revokes refresh tokens and immediately blocks
+its access tokens. MCP
 resolves the active user and current memberships into the same user and
 household context used by browser requests. MCP does not introduce a second
 user database or a second authorization model.

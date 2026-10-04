@@ -15,7 +15,7 @@ test("MCP clients discover OAuth, sign in, consent, refresh, and disconnect", as
   const issuer = new URL(metadata.authorization_servers[0]);
   const discovery = await request.get(`/.well-known/oauth-authorization-server${issuer.pathname}`);
   const provider = await discovery.json();
-  expect(provider.client_id_metadata_document_supported).toBe(true);
+  expect(provider).not.toHaveProperty("client_id_metadata_document_supported");
   expect(provider.code_challenge_methods_supported).toContain("S256");
   expect(provider.registration_endpoint).toBeTruthy();
 

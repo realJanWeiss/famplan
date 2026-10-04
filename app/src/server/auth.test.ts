@@ -13,7 +13,6 @@ vi.mock("better-auth/plugins", () => ({
   username: mocks.username,
   jwt: vi.fn(() => "jwt-plugin"),
 }));
-vi.mock("./oauth-network", () => ({ fetchClientMetadataResource: vi.fn() }));
 
 import { createAuth } from "./auth";
 
@@ -109,7 +108,7 @@ describe("createAuth", () => {
     );
   });
 
-  it("preserves CIMD caches within a binding and rebuilds on auth configuration changes", () => {
+  it("reuses auth within a binding and rebuilds on auth configuration changes", () => {
     setEnvironment({
       BETTER_AUTH_SECRET: "x".repeat(32),
       BETTER_AUTH_URL: "https://famplan.example.com",

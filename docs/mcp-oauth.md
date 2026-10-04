@@ -58,33 +58,27 @@ OAuth access tokens still travel in `Authorization: Bearer ...` (or `DPoP` for
 bound tokens). Clients obtain and manage those tokens through OAuth; users no
 longer configure a static header.
 
-## MCP SDK and CIMD
+## MCP SDK and client registration
 
 OAuth does not depend on the server transport package. The application keeps
 `@modelcontextprotocol/sdk` v1 and its Worker-compatible stateless Streamable HTTP
 transport. Better Auth's documentation uses the newer split SDK v2 package,
 `@modelcontextprotocol/server`; migrating protocol versions is a separate change.
 
-`@better-auth/cimd` supports client IDs that are HTTPS metadata URLs. Its MCP
-metadata profile validates the draft-00 fields. Dynamic registration remains
-explicitly enabled for clients that use the older registration flow.
+Dynamic client registration (DCR) is explicitly enabled and advertised through
+the authorization server's `registration_endpoint`. MCP clients must register
+through that endpoint and use the returned client ID. Clients that support only
+Client ID Metadata Documents (CIMD) cannot connect. Existing CIMD clients must
+reconnect using DCR.
 
-The Worker-specific metadata transport resolves A and AAAA records once using
-Cloudflare DNS over HTTPS, rejects special-use addresses, and pins an approved IP
-on a TLS socket while preserving the original hostname for certificate validation
-and the HTTP Host header. It refuses redirects and limits responses to 64 KiB and
-requests to ten seconds. The transport also handles discovery-owned JWKS resources.
-The bundled Node CIMD transport cannot be used in Workers: `node:https` ignores
-`lookup` and `createConnection`, and `node:dns.lookup` is unsupported.
-
-Cloudflare blocks outbound TCP sockets to Cloudflare IP ranges. CIMD metadata
-hosted behind Cloudflare may therefore be unreachable through this transport;
-those clients must use DCR or a deployment with a secure metadata-fetch service.
-The transport fails closed instead of falling back to an unpinned fetch. Local
-unit tests cover DNS pinning and response handling with mocked sockets; production
-reachability and actual external-client connections require a deployment smoke test.
+CIMD is disabled and is not advertised in discovery. The previous Worker transport
+relied on the unsupported `startTls({ expectedServerHostname })` option to combine
+IP pinning with TLS hostname verification. Cloudflare also blocks outbound TCP
+sockets to Cloudflare IP ranges. Re-enabling CIMD requires a secure metadata-fetch
+service that validates public destination IPs, pins the connection, verifies the
+original TLS hostname, and bounds requests and responses, plus a Worker integration
+test. The unsupported transport and its mocked socket tests have been removed.
 
 References: [Better Auth MCP](https://better-auth.com/docs/plugins/mcp),
-[Better Auth CIMD](https://better-auth.com/docs/plugins/cimd),
-[Cloudflare HTTP compatibility](https://developers.cloudflare.com/workers/runtime-apis/nodejs/http/),
+[Cloudflare runtime TLS implementation](https://github.com/cloudflare/workerd/blob/main/src/workerd/api/sockets.c%2B%2B),
 [Cloudflare TCP socket restrictions](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/).

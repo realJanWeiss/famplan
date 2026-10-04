@@ -48,7 +48,7 @@ in the browser. Disconnect clients from the same page. Manual authorization
 headers and API keys have been replaced by OAuth.
 
 See [MCP OAuth setup](docs/mcp-oauth.md), including the database migration and
-Cloudflare CIMD transport limitations.
+dynamic client registration requirements.
 
 ## Verification
 
