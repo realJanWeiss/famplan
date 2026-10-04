@@ -23,6 +23,12 @@
   font: inherit;
   font-size: 1rem;
   font-weight: 400;
+  line-height: 1.5;
+}
+
+.control::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
 }
 
 .control[data-invalid] {
