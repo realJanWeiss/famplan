@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt, username } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
@@ -6,7 +7,7 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "./oauth-network";
 import { and, eq, isNull } from "drizzle-orm";
 import { getEnv, type AppDatabase } from "./db/client";
-import { schema, user } from "./db/schema";
+import { oauthConsent, schema, user } from "./db/schema";
 
 const localTrustedOrigins = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"];
 const localHostnames = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -123,6 +124,34 @@ function buildAuth(db: AppDatabase) {
         allowUnauthenticatedClientRegistration: true,
         allowPublicClientPrelogin: true,
         accessTokenExpiresIn: 60 * 15,
+        extensions: [
+          {
+            claims: {
+              accessToken: async ({ user: principal, client }) => {
+                if (!principal) return {};
+                const [grant] = await db
+                  .select({ id: oauthConsent.id })
+                  .from(oauthConsent)
+                  .where(
+                    and(
+                      eq(oauthConsent.userId, principal.id),
+                      eq(oauthConsent.clientId, client.clientId),
+                    ),
+                  )
+                  .limit(1);
+                if (!grant) {
+                  throw new APIError("BAD_REQUEST", {
+                    error: "invalid_grant",
+                    error_description: "OAuth consent no longer exists",
+                  });
+                }
+                // Consent IDs survive refresh and change after Disconnect,
+                // even when a client reconnects in the same clock tick.
+                return { famplan_grant_id: grant.id };
+              },
+            },
+          },
+        ],
         // Registration is public, but clients and resource policy are server-owned.
         clientPrivileges: ({ action }) => action === "create",
         resourcePrivileges: () => false,
@@ -140,6 +169,10 @@ function buildAuth(db: AppDatabase) {
       window: 60,
       max: 100,
       customRules: {
+        "/oauth2/authorize": {
+          window: 60,
+          max: positiveInteger(appEnv.AUTH_OAUTH_AUTHORIZATION_RATE_LIMIT_MAX, 30),
+        },
         "/oauth2/token": {
           window: 60,
           max: positiveInteger(appEnv.AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX, 20),
@@ -187,6 +220,7 @@ export function createAuth(db: AppDatabase) {
     appEnv.BETTER_AUTH_SECRET,
     appEnv.BETTER_AUTH_TRUSTED_ORIGINS,
     appEnv.AUTH_SIGN_IN_RATE_LIMIT_MAX,
+    appEnv.AUTH_OAUTH_AUTHORIZATION_RATE_LIMIT_MAX,
     appEnv.AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX,
     appEnv.AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX,
   ]);

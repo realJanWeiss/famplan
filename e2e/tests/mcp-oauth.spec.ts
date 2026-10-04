@@ -123,6 +123,14 @@ test("MCP clients discover OAuth, sign in, consent, refresh, and disconnect", as
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve access" })).toHaveCount(0);
 
+  // Keep a second code unexchanged when the user revokes the grant.
+  await page.goto(authorize.toString());
+  await expect(page).toHaveURL(/\/oauth\/test-callback\?.*code=/);
+  const pendingExchange = {
+    ...exchange,
+    code: new URL(page.url()).searchParams.get("code")!,
+  };
+
   await page.goto("/app/mcp");
   const connection = page.locator("li").filter({ hasText: "Browser OAuth acceptance" });
   await connection.getByRole("button", { name: "Disconnect" }).click();
@@ -143,9 +151,142 @@ test("MCP clients discover OAuth, sign in, consent, refresh, and disconnect", as
   expect(revokedRefresh.status()).toBe(400);
   expect((await request.post("/api/auth/oauth2/token", { form: exchange })).status()).toBe(400);
 
+  // A fresh grant must allow its new code while rejecting the old pending one.
+  await page.goto(authorize.toString());
+  await expect(page.getByRole("button", { name: "Approve access" })).toBeVisible();
+  await page.getByRole("button", { name: "Approve access" }).click();
+  await expect(page).toHaveURL(/\/oauth\/test-callback\?.*code=/);
+  const reconnectedExchange = {
+    ...exchange,
+    code: new URL(page.url()).searchParams.get("code")!,
+  };
+  const staleCodeResponse = await request.post("/api/auth/oauth2/token", {
+    form: pendingExchange,
+  });
+  expect(staleCodeResponse.status()).toBe(400);
+  expect((await staleCodeResponse.json()).error).toBe("invalid_grant");
+  const reconnectedResponse = await request.post("/api/auth/oauth2/token", {
+    form: reconnectedExchange,
+  });
+  expect(reconnectedResponse.status()).toBe(200);
+  const reconnectedTokens = await reconnectedResponse.json();
+  // Reconsent must never restore the already-issued token either.
+  const staleAccess = await request.post("/mcp", {
+    headers: { ...mcpHeaders, ...bearer },
+    data: { jsonrpc: "2.0", id: 4, method: "tools/list" },
+  });
+  expect(staleAccess.status()).toBe(401);
+  const reconnected = await request.post("/mcp", {
+    headers: { ...mcpHeaders, Authorization: `Bearer ${reconnectedTokens.access_token}` },
+    data: { jsonrpc: "2.0", id: 3, method: "tools/list" },
+  });
+  expect(reconnected.status()).toBe(200);
+
+  authorize.searchParams.set("prompt", "consent");
   await page.goto(authorize.toString());
   await expect(page.getByRole("button", { name: "Deny" })).toBeVisible();
   await page.getByRole("button", { name: "Deny" }).click();
   await expect(page).toHaveURL(/error=access_denied/);
   expect(new URL(page.url()).searchParams.get("state")).toBe(state);
+});
+
+test("OAuth rejects wrong PKCE, redirect mismatches, and code reuse with active consent", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL!).origin;
+  const metadataResponse = await request.get("/.well-known/oauth-protected-resource/mcp");
+  expect(metadataResponse.status()).toBe(200);
+  const resource = (await metadataResponse.json()).resource;
+  const callback = `${origin}/oauth/test-callback`;
+  await page.route("**/oauth/test-callback**", (route) => route.fulfill({ body: "Callback" }));
+  const registered = await request.post("/api/auth/oauth2/register", {
+    data: {
+      client_name: "OAuth rejection tests",
+      redirect_uris: [callback],
+      token_endpoint_auth_method: "none",
+      application_type: "native",
+      grant_types: ["authorization_code", "refresh_token"],
+    },
+  });
+  expect(registered.status()).toBe(201);
+  const client = await registered.json();
+  await page.goto("/");
+  await page.getByLabel("Username").fill("jan");
+  await page.getByLabel("Password").fill("jan-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+
+  async function pendingCode(approve = false) {
+    const verifier = randomBytes(32).toString("base64url");
+    const authorize = new URL("/api/auth/oauth2/authorize", origin);
+    authorize.search = new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: callback,
+      response_type: "code",
+      scope: "mcp:tools offline_access",
+      resource,
+      state: randomBytes(24).toString("base64url"),
+      code_challenge_method: "S256",
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    }).toString();
+    await page.goto(authorize.toString());
+    if (approve) {
+      await expect(page).toHaveURL(/\/oauth\/consent\?/);
+      await page.getByRole("button", { name: "Approve access" }).click();
+    }
+    await expect(page).toHaveURL(/\/oauth\/test-callback\?.*code=/);
+    return {
+      grant_type: "authorization_code",
+      client_id: client.client_id,
+      redirect_uri: callback,
+      code: new URL(page.url()).searchParams.get("code")!,
+      code_verifier: verifier,
+      resource,
+    };
+  }
+
+  const initial = await request.post("/api/auth/oauth2/token", { form: await pendingCode(true) });
+  expect(initial.status()).toBe(200);
+  const tokens = await initial.json();
+
+  const wrongPkce = await request.post("/api/auth/oauth2/token", {
+    form: { ...(await pendingCode()), code_verifier: randomBytes(32).toString("base64url") },
+  });
+  expect(wrongPkce.status()).toBe(401);
+  const pkceError = await wrongPkce.json();
+  expect(pkceError.error).toBe("invalid_request");
+  expect(pkceError).not.toHaveProperty("access_token");
+  expect(pkceError).not.toHaveProperty("refresh_token");
+
+  const wrongRedirect = await request.post("/api/auth/oauth2/token", {
+    form: { ...(await pendingCode()), redirect_uri: `${origin}/oauth/other-callback` },
+  });
+  expect(wrongRedirect.status()).toBe(400);
+  const redirectError = await wrongRedirect.json();
+  expect(redirectError.error).toBe("invalid_grant");
+  expect(redirectError).not.toHaveProperty("access_token");
+  expect(redirectError).not.toHaveProperty("refresh_token");
+
+  const exchange = await pendingCode();
+  expect((await request.post("/api/auth/oauth2/token", { form: exchange })).status()).toBe(200);
+  const reused = await request.post("/api/auth/oauth2/token", { form: exchange });
+  expect(reused.status()).toBe(400);
+  const reuseError = await reused.json();
+  expect(reuseError.error).toBe("invalid_grant");
+  expect(reuseError).not.toHaveProperty("access_token");
+  expect(reuseError).not.toHaveProperty("refresh_token");
+
+  // These failures happen while consent is active; existing access still works.
+  const active = await request.post("/mcp", {
+    headers: { ...mcpHeaders, Authorization: `Bearer ${tokens.access_token}` },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+  });
+  expect(active.status()).toBe(200);
+  await page.goto("/app/mcp");
+  const connection = page.locator("li").filter({ hasText: "OAuth rejection tests" });
+  await expect(connection).toBeVisible();
+  await connection.getByRole("button", { name: "Disconnect" }).click();
+  await expect(connection).toHaveCount(0);
 });

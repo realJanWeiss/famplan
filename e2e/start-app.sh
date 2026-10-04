@@ -21,6 +21,7 @@ cd "$app_dir"
 export BETTER_AUTH_SECRET="famplan-e2e-secret-0123456789-abcdefghi"
 # The suite signs in repeatedly from one address against its disposable database.
 export AUTH_SIGN_IN_RATE_LIMIT_MAX=50
+export AUTH_OAUTH_AUTHORIZATION_RATE_LIMIT_MAX=100
 export AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX=100
 export AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX=100
 export BETTER_AUTH_URL="http://127.0.0.1:${FAMPLAN_PORT:-5173}"

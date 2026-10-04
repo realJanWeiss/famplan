@@ -40,7 +40,7 @@ export async function getMcpContext(request: Request) {
         issuer: baseURL,
         audience: resource,
         algorithms: ["ES256"],
-        requiredClaims: ["exp", "iat", "sub", "client_id"],
+        requiredClaims: ["exp", "iat", "sub", "client_id", "famplan_grant_id"],
       },
     });
     await enforceDpopBinding({
@@ -58,7 +58,7 @@ export async function getMcpContext(request: Request) {
       throw new APIError("UNAUTHORIZED", { message: "Invalid OAuth principal" });
     }
     const [grant] = await db
-      .select({ scopes: oauthConsent.scopes, createdAt: oauthConsent.createdAt })
+      .select({ id: oauthConsent.id, scopes: oauthConsent.scopes })
       .from(oauthConsent)
       .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
       .where(
@@ -70,11 +70,13 @@ export async function getMcpContext(request: Request) {
       )
       .limit(1);
     // Consent is checked on every request, so Disconnect also rejects existing
-    // JWTs immediately; disabling an account is checked by resolveAuthContext.
+    // JWTs immediately. Grant IDs prevent reconnect from reviving old JWTs,
+    // without relying on second-resolution issuance times. Disabling an
+    // account is checked by resolveAuthContext.
     if (
       !grant ||
       !(JSON.parse(grant.scopes) as string[]).includes(MCP_SCOPE) ||
-      payload.iat! < Math.floor(grant.createdAt.getTime() / 1000)
+      payload.famplan_grant_id !== grant.id
     ) {
       throw new APIError("UNAUTHORIZED", { message: "OAuth access revoked" });
     }

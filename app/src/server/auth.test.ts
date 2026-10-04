@@ -98,7 +98,13 @@ describe("createAuth", () => {
           minPasswordLength: 12,
           maxPasswordLength: 128,
         }),
-        rateLimit: expect.objectContaining({ enabled: true, storage: "database" }),
+        rateLimit: expect.objectContaining({
+          enabled: true,
+          storage: "database",
+          customRules: expect.objectContaining({
+            "/oauth2/authorize": { window: 60, max: 30 },
+          }),
+        }),
       }),
     );
   });
@@ -113,7 +119,18 @@ describe("createAuth", () => {
     expect(createAuth({} as never)).toBe(first);
     setEnvironment({ BETTER_AUTH_URL: "https://new.famplan.example.com" });
     expect(createAuth({} as never)).not.toBe(first);
-    expect(mocks.betterAuth).toHaveBeenCalledTimes(2);
+    setEnvironment({ AUTH_OAUTH_AUTHORIZATION_RATE_LIMIT_MAX: "100" });
+    createAuth({} as never);
+    expect(mocks.betterAuth).toHaveBeenCalledTimes(3);
+    expect(mocks.betterAuth).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        rateLimit: expect.objectContaining({
+          customRules: expect.objectContaining({
+            "/oauth2/authorize": { window: 60, max: 100 },
+          }),
+        }),
+      }),
+    );
   });
 
   it.each([

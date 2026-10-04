@@ -39,15 +39,20 @@ Existing MCP clients must reconnect with OAuth.
 - The MCP boundary uses Better Auth's JWT verifier and DPoP binding primitives with
   local JWKS so verification does not require the Worker to fetch itself.
 - Every request checks the current account, client, consent, and memberships.
-  **Disconnect** removes consent and revokes refresh tokens and their retry caches;
-  existing access tokens stop working immediately. Household administrators cannot
-  disconnect another account's clients.
+  Access tokens carry `famplan_grant_id`, which must match the current consent ID.
+  **Disconnect** removes consent, invalidates pending authorization codes, and
+  revokes refresh tokens and their retry caches. Existing access tokens stop
+  working immediately and stay invalid after reconnecting, even within the same
+  second. Household administrators cannot disconnect another account's clients.
+  Tokens issued before the grant-ID claim was added must be refreshed (or the
+  client reconnected); browser sessions remain valid.
 - OAuth resource policy and client administration are not available to ordinary
   users. Public registration is rate limited to six requests per minute per IP.
-  Token requests are limited to twenty per minute per IP. The test harness raises
-  these using `AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX` and
-  `AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX` in its disposable environment, alongside the
-  existing test login rate setting.
+  Authorization requests are limited to thirty and token requests to twenty per
+  minute per IP. The test harness raises these using
+  `AUTH_OAUTH_REGISTRATION_RATE_LIMIT_MAX`, `AUTH_OAUTH_AUTHORIZATION_RATE_LIMIT_MAX`,
+  and `AUTH_OAUTH_TOKEN_RATE_LIMIT_MAX` in its disposable environment, alongside
+  the existing test login rate setting.
 
 OAuth access tokens still travel in `Authorization: Bearer ...` (or `DPoP` for
 bound tokens). Clients obtain and manage those tokens through OAuth; users no

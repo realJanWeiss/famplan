@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { AppError, getAuthContext } from "../../server/context";
-import { oauthClient, oauthConsent, oauthRefreshToken } from "../../server/db/schema";
+import { oauthClient, oauthConsent, oauthRefreshToken, verification } from "../../server/db/schema";
 
 export const getMcpConnections = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "private, no-store");
@@ -39,6 +39,14 @@ export const disconnectMcpClient = createServerFn({ method: "POST" })
       .limit(1);
     if (!grant) throw new AppError("NOT_FOUND", "Connection not found");
     await ctx.db.batch([
+      // Better Auth stores pending codes as JSON in the shared verification
+      // table. Invalidate them with the grant so reconnecting cannot revive
+      // a code issued before Disconnect. Other verification values may not be JSON.
+      ctx.db.delete(verification).where(sql`case when json_valid(${verification.value}) then
+        json_extract(${verification.value}, '$.type') = 'authorization_code'
+        and json_extract(${verification.value}, '$.userId') = ${ctx.identity.userId}
+        and json_extract(${verification.value}, '$.query.client_id') = ${grant.clientId}
+        else 0 end`),
       ctx.db
         .delete(oauthConsent)
         .where(

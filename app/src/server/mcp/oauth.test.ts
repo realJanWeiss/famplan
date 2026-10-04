@@ -32,6 +32,7 @@ beforeEach(async () => {
   `);
 });
 afterEach(() => {
+  vi.useRealTimers();
   for (const key of Object.keys(testEnv)) delete testEnv[key];
 });
 
@@ -40,6 +41,7 @@ async function token(overrides: Record<string, unknown> = {}) {
   return new SignJWT({
     sub: "u",
     client_id: "client-id",
+    famplan_grant_id: "grant",
     scope: "mcp:tools",
     iss: `${origin}/api/auth`,
     aud: `${origin}/mcp`,
@@ -120,6 +122,29 @@ describe("MCP OAuth boundary", () => {
       if (kind === "account") database.sqlite.exec("UPDATE user SET disabled_at=1");
       if (kind === "client") database.sqlite.exec("UPDATE oauth_client SET disabled=1");
       await challenged(await getMcpContext(request(accessToken)));
+    },
+  );
+
+  it.each([0, 2000])(
+    "rejects old JWTs after reconnecting %i milliseconds later while accepting the new grant",
+    async (delay) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const issuedAt = Math.floor(Date.now() / 1000) * 1000 + 100;
+      vi.setSystemTime(issuedAt);
+      database.sqlite.prepare("UPDATE oauth_consent SET created_at=?").run(issuedAt);
+      const oldToken = await token();
+      expect(await getMcpContext(request(oldToken))).not.toBeInstanceOf(Response);
+
+      vi.setSystemTime(issuedAt + delay);
+      database.sqlite.exec("DELETE FROM oauth_consent");
+      database.sqlite
+        .prepare(`INSERT INTO oauth_consent(id,client_id,user_id,scopes,created_at,updated_at)
+          VALUES('reconnected-grant','client-id','u','["mcp:tools"]',?,?)`)
+        .run(issuedAt + delay, issuedAt + delay);
+
+      await challenged(await getMcpContext(request(oldToken)));
+      const newToken = await token({ famplan_grant_id: "reconnected-grant" });
+      expect(await getMcpContext(request(newToken))).not.toBeInstanceOf(Response);
     },
   );
 });
