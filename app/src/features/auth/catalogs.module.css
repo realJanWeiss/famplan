@@ -15,11 +15,6 @@
   gap: 1rem;
 }
 
-.form label {
-  display: grid;
-  gap: 0.5rem;
-}
-
 .list {
   display: grid;
   gap: 0.75rem;

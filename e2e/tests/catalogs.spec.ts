@@ -112,7 +112,8 @@ test("households see shared recipes and products together without selecting a co
     );
 
     await page.getByLabel("Household name").fill("Sharing recipient home");
-    await page.getByRole("combobox", { name: /^Permission/ }).selectOption("editor");
+    await page.getByRole("combobox", { name: /^Permission/ }).click();
+    await page.getByRole("option", { name: "Can edit", exact: true }).click();
     await page.getByRole("button", { name: "Share with household", exact: true }).click();
     await expect(
       page.getByText("Sharing recipient home can now edit these recipes and products."),
@@ -134,9 +135,8 @@ test("households see shared recipes and products together without selecting a co
       recipient.getByRole("heading", { name: "Edited shared dinner", exact: true }),
     ).toBeVisible();
     await recipient.goto("/app/sharing");
-    await recipient
-      .getByRole("combobox", { name: /^Save new items to/ })
-      .selectOption(String(sourceCatalog.id));
+    await recipient.getByRole("combobox", { name: /^Save new items to/ }).click();
+    await recipient.getByRole("option", { name: "Sharing source home", exact: true }).click();
     await expect(recipient.getByText("New recipes and products will be saved here.")).toBeVisible();
     await recipient.goto("/app/products");
     await recipient.getByRole("button", { name: "+ Add product", exact: true }).click();

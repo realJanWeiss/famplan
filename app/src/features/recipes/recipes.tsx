@@ -977,13 +977,15 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
       )}
       <div className={styles.browseToolbar}>
         <SearchField label="Search recipes" value={search} onValueChange={setSearch} />
-        <label className={styles.browseFilter}>
-          <span className={styles.visuallyHidden}>Show recipes</span>
-          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="all">All recipes</option>
-            <option value="home">Ingredients at home</option>
-          </select>
-        </label>
+        <OptionField
+          aria-label="Show recipes"
+          options={[
+            { value: "all", label: "All recipes" },
+            { value: "home", label: "Ingredients at home" },
+          ]}
+          value={filter}
+          onValueChange={(value) => setFilter(value ?? "all")}
+        />
       </div>
       {!items.length ? (
         <p>

@@ -1,10 +1,13 @@
-import fieldStyles from "../../components/ui/field.module.css";
 import { collectionLabel } from "./collection-label";
 import { useHydrated } from "../../lib/use-hydrated";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
+import { Field } from "../../components/ui/field";
+import { Form } from "../../components/ui/form";
+import { OptionField } from "../../components/ui/option-field";
+import { useAppForm } from "../../components/ui/use-app-form";
 import { Panel } from "../../components/ui/panel";
 import { FormError } from "../../components/ui/text";
 import { meQueryOptions } from "./queries";
@@ -21,6 +24,21 @@ import {
 import { useSession } from "./use-session";
 import styles from "./catalogs.module.css";
 
+type Permission = "viewer" | "editor";
+
+const permissionOptions = [
+  { value: "viewer", label: "Can view" },
+  { value: "editor", label: "Can edit" },
+];
+const defaultShareValues: { householdName: string; role: Permission } = {
+  householdName: "",
+  role: "viewer",
+};
+const defaultIndividualValues: { username: string; role: Permission } = {
+  username: "",
+  role: "viewer",
+};
+
 export function SharingPanel() {
   const hydrated = useHydrated();
   const session = useSession();
@@ -28,9 +46,6 @@ export function SharingPanel() {
   const router = useRouter();
   const householdId = session.household!.id;
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [targetName, setTargetName] = useState("");
-  const [role, setRole] = useState<"viewer" | "editor">("viewer");
-  const [newName, setNewName] = useState("");
   const [status, setStatus] = useState("");
   const sharing = useQuery({
     queryKey: ["sharing", householdId],
@@ -50,13 +65,13 @@ export function SharingPanel() {
     await router.invalidate();
   };
   const share = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: typeof defaultShareValues) =>
       shareHouseholdCollection({
-        data: { householdId, catalogId: selected!.id, householdName: targetName, role },
+        data: { householdId, catalogId: selected!.id, ...values },
       }),
     onSuccess: async (result) => {
       await refresh();
-      setTargetName("");
+      shareForm.setFieldValue("householdName", "");
       setStatus(
         `${result.name} can now ${result.role === "editor" ? "edit" : "view"} these recipes and products.`,
       );
@@ -71,16 +86,28 @@ export function SharingPanel() {
     },
   });
   const create = useMutation({
-    mutationFn: async () => {
-      const created = await addCatalog({ data: { name: newName } });
+    mutationFn: async (values: { name: string }) => {
+      const created = await addCatalog({ data: values });
       await linkCatalog({ data: { householdId, catalogId: created.id } });
       return created;
     },
     onSuccess: async (result) => {
       await refresh();
-      setNewName("");
+      createForm.reset();
       setSelectedId(result.id);
       setStatus("Separate collection added.");
+    },
+  });
+  const shareForm = useAppForm({
+    defaultValues: defaultShareValues,
+    onSubmit: ({ value }) => {
+      if (hydrated && selected && !share.isPending) share.mutate(value);
+    },
+  });
+  const createForm = useAppForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) => {
+      if (hydrated && !create.isPending) create.mutate(value);
     },
   });
   const error = sharing.error ?? share.error ?? changeDefault.error ?? create.error;
@@ -98,58 +125,47 @@ export function SharingPanel() {
         <Panel className={styles.panel}>
           <h2>Share recipes and products</h2>
           {owned.length > 1 && (
-            <label className={fieldStyles.field}>
-              Collection to share
-              <select
-                className={fieldStyles.control}
+            <Field.Root>
+              <Field.Label>Collection to share</Field.Label>
+              <OptionField
+                options={owned.map((item) => ({
+                  value: item.id,
+                  label: collectionLabel(item.name),
+                }))}
                 value={selected.id}
-                onChange={(event) => setSelectedId(Number(event.target.value))}
-              >
-                {owned.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {collectionLabel(item.name)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={setSelectedId}
+              />
+            </Field.Root>
           )}
           <p>
             Enter the other household’s exact name. You can change their permission by sharing with
             the same household again.
           </p>
-          <form
-            className={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              share.mutate();
-            }}
-          >
-            <label className={fieldStyles.field}>
-              Household name
-              <input
-                className={fieldStyles.control}
-                value={targetName}
-                onChange={(event) => setTargetName(event.target.value)}
-                required
-                maxLength={100}
-                disabled={!hydrated}
-              />
-            </label>
-            <label className={fieldStyles.field}>
-              Permission
-              <select
-                className={fieldStyles.control}
-                value={role}
-                onChange={(event) => setRole(event.target.value as "viewer" | "editor")}
-              >
-                <option value="viewer">Can view</option>
-                <option value="editor">Can edit</option>
-              </select>
-            </label>
+          <Form formApi={shareForm} className={styles.form}>
+            <shareForm.AppField name="householdName">
+              {(field) => (
+                <field.Input
+                  label="Household name"
+                  required
+                  maxLength={100}
+                  disabled={!hydrated || share.isPending}
+                />
+              )}
+            </shareForm.AppField>
+            <shareForm.AppField name="role">
+              {(field) => (
+                <field.Select
+                  label="Permission"
+                  options={permissionOptions}
+                  required
+                  disabled={!hydrated || share.isPending}
+                />
+              )}
+            </shareForm.AppField>
             <Button type="submit" disabled={!hydrated || share.isPending}>
               {share.isPending ? "Sharing…" : "Share with household"}
             </Button>
-          </form>
+          </Form>
           <h3>Shared with</h3>
           <ul className={styles.list}>
             {sharing.data?.shared_households
@@ -196,21 +212,20 @@ export function SharingPanel() {
             All collections appear together. This only chooses where new recipes and products are
             created.
           </p>
-          <label className={fieldStyles.field}>
-            Save new items to
-            <select
-              className={fieldStyles.control}
-              value={session.catalog?.id ?? ""}
+          <Field.Root>
+            <Field.Label>Save new items to</Field.Label>
+            <OptionField
+              options={editable.map((item) => ({
+                value: item.id,
+                label: collectionLabel(item.name),
+              }))}
+              value={session.catalog?.id ?? null}
               disabled={changeDefault.isPending || !hydrated}
-              onChange={(event) => changeDefault.mutate(Number(event.target.value))}
-            >
-              {editable.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {collectionLabel(item.name)}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={(value) => {
+                if (value !== null) changeDefault.mutate(value);
+              }}
+            />
+          </Field.Root>
         </Panel>
       )}
       {administrator && (
@@ -222,28 +237,21 @@ export function SharingPanel() {
               Only needed when you want to keep some recipes and products separate for sharing. They
               will still appear together in your household.
             </p>
-            <form
-              className={styles.form}
-              onSubmit={(event) => {
-                event.preventDefault();
-                create.mutate();
-              }}
-            >
-              <label className={fieldStyles.field}>
-                Collection name
-                <input
-                  className={fieldStyles.control}
-                  value={newName}
-                  onChange={(event) => setNewName(event.target.value)}
-                  required
-                  maxLength={100}
-                  disabled={!hydrated}
-                />
-              </label>
+            <Form formApi={createForm} className={styles.form}>
+              <createForm.AppField name="name">
+                {(field) => (
+                  <field.Input
+                    label="Collection name"
+                    required
+                    maxLength={100}
+                    disabled={!hydrated || create.isPending}
+                  />
+                )}
+              </createForm.AppField>
               <Button type="submit" disabled={!hydrated || create.isPending}>
                 Add collection
               </Button>
-            </form>
+            </Form>
           </Panel>
         </details>
       )}
@@ -258,9 +266,8 @@ function IndividualAccess({
   catalogId: number;
   onChange: () => Promise<void>;
 }) {
+  const hydrated = useHydrated();
   const queryClient = useQueryClient();
-  const [username, setUsername] = useState("");
-  const [role, setRole] = useState<"viewer" | "editor">("viewer");
   const members = useQuery({
     queryKey: ["catalog-members", catalogId],
     queryFn: () => getCatalogMembers({ data: { catalogId } }),
@@ -270,10 +277,17 @@ function IndividualAccess({
     await onChange();
   };
   const share = useMutation({
-    mutationFn: () => shareCatalog({ data: { catalogId, username, role } }),
+    mutationFn: (values: typeof defaultIndividualValues) =>
+      shareCatalog({ data: { catalogId, ...values } }),
     onSuccess: async () => {
       await refresh();
-      setUsername("");
+      form.setFieldValue("username", "");
+    },
+  });
+  const form = useAppForm({
+    defaultValues: defaultIndividualValues,
+    onSubmit: ({ value }) => {
+      if (hydrated && !share.isPending) share.mutate(value);
     },
   });
   const remove = useMutation({
@@ -311,38 +325,31 @@ function IndividualAccess({
           </li>
         ))}
       </ul>
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          share.mutate();
-        }}
-      >
-        <label className={fieldStyles.field}>
-          Account username
-          <input
-            className={fieldStyles.control}
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            required
-            maxLength={30}
-          />
-        </label>
-        <label className={fieldStyles.field}>
-          Individual permission
-          <select
-            className={fieldStyles.control}
-            value={role}
-            onChange={(event) => setRole(event.target.value as "viewer" | "editor")}
-          >
-            <option value="viewer">Can view</option>
-            <option value="editor">Can edit</option>
-          </select>
-        </label>
-        <Button type="submit" disabled={share.isPending}>
+      <Form formApi={form} className={styles.form}>
+        <form.AppField name="username">
+          {(field) => (
+            <field.Input
+              label="Account username"
+              required
+              maxLength={30}
+              disabled={!hydrated || share.isPending}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="role">
+          {(field) => (
+            <field.Select
+              label="Individual permission"
+              options={permissionOptions}
+              required
+              disabled={!hydrated || share.isPending}
+            />
+          )}
+        </form.AppField>
+        <Button type="submit" disabled={!hydrated || share.isPending}>
           Update individual permission
         </Button>
-      </form>
+      </Form>
     </div>
   );
 }

@@ -216,11 +216,6 @@
   gap: 0.4rem;
 }
 
-.browseFilter {
-  display: grid;
-}
-
-.browseFilter select,
 .coreFields input {
   width: 100%;
   min-height: 44px;
@@ -233,10 +228,6 @@
 
 .newRecipeButton {
   text-decoration: none;
-}
-
-.visuallyHidden {
-  composes: visuallyHidden from "../../components/ui/workspace.module.css";
 }
 
 @media (width <= 700px) {

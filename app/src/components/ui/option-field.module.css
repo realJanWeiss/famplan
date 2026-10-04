@@ -149,9 +149,14 @@
 
 .itemIndicator {
   width: 1rem;
+  flex: 0 0 1rem;
   color: var(--color-success);
   font-size: 0.75rem;
   font-weight: 800;
+}
+
+.item:not([data-selected]) .itemIndicator {
+  visibility: hidden;
 }
 
 .empty {
