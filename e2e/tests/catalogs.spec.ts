@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, openApp, signIn, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("households see shared recipes and products together without selecting a collection", async ({
@@ -6,10 +6,6 @@ test("households see shared recipes and products together without selecting a co
   browser,
   baseURL,
 }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   const source = toolData<{ id: number }>(
     await callTool(page.request, "create_household", {
@@ -27,7 +23,7 @@ test("households see shared recipes and products together without selecting a co
     { name: "famplan_catalog", value: String(catalogs[0].id), url: baseURL! },
   ]);
   await page.goto("/app/products");
-  await page.getByRole("button", { name: "+ Add product", exact: true }).click();
+  await page.getByRole("button", { name: "Add product", exact: true }).click();
   await page.getByLabel("Product name").fill("Shared household rice");
   await page.getByRole("button", { name: "Add product", exact: true }).click();
   await expect(page.getByText("Shared household rice", { exact: true })).toBeVisible();
@@ -48,13 +44,14 @@ test("households see shared recipes and products together without selecting a co
   await page.getByRole("link", { name: "Sharing", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sharing", exact: true })).toBeVisible();
 
-  const recipientContext = await browser.newContext({ baseURL });
+  const recipientContext = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
   try {
     const recipient = await recipientContext.newPage();
-    await recipient.goto("/");
-    await recipient.getByLabel("Username").fill("lena");
-    await recipient.getByLabel("Password").fill("lena-password");
-    await recipient.getByRole("button", { name: "Sign in" }).click();
+    await signIn(recipientContext.request, "lena", "lena-password");
+    await openApp(recipient);
     await expect(recipient.getByRole("heading", { name: "Today" })).toBeVisible();
     const target = toolData<{ id: number }>(
       await callTool(recipient.request, "create_household", {
@@ -66,7 +63,7 @@ test("households see shared recipes and products together without selecting a co
       { name: "famplan_household", value: String(target.id), url: baseURL! },
     ]);
     await recipient.goto("/app/products");
-    await recipient.getByRole("button", { name: "+ Add product", exact: true }).click();
+    await recipient.getByRole("button", { name: "Add product", exact: true }).click();
     await recipient.getByLabel("Product name").fill("Recipient own product");
     await recipient.getByRole("button", { name: "Add product", exact: true }).click();
     await expect(recipient.getByText("Recipient own product", { exact: true })).toBeVisible();
@@ -98,7 +95,7 @@ test("households see shared recipes and products together without selecting a co
     });
     expect(denied.result?.isError).toBe(true);
     await recipient.goto("/app/products");
-    await recipient.getByRole("button", { name: "+ Add product", exact: true }).click();
+    await recipient.getByRole("button", { name: "Add product", exact: true }).click();
     await recipient.getByLabel("Product name").fill("Recipient default stays private");
     await recipient.getByRole("button", { name: "Add product", exact: true }).click();
     await expect(
@@ -139,7 +136,7 @@ test("households see shared recipes and products together without selecting a co
     await recipient.getByRole("option", { name: "Sharing source home", exact: true }).click();
     await expect(recipient.getByText("New recipes and products will be saved here.")).toBeVisible();
     await recipient.goto("/app/products");
-    await recipient.getByRole("button", { name: "+ Add product", exact: true }).click();
+    await recipient.getByRole("button", { name: "Add product", exact: true }).click();
     await recipient.getByLabel("Product name").fill("Deliberate shared default product");
     await recipient.getByRole("button", { name: "Add product", exact: true }).click();
     await expect(

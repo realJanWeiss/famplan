@@ -235,7 +235,7 @@ export function ShoppingPanel() {
             disabled={!canWrite || !activeList}
             onClick={() => openItem()}
           >
-            + Add item
+            <span aria-hidden="true">+</span> Add item
           </Button>
         </div>
       </div>
@@ -400,13 +400,14 @@ export function ShoppingPanel() {
             <div key={list.id} className={styles.listChoice}>
               <Button
                 variant="secondary"
+                aria-pressed={activeList?.id === list.id}
                 onClick={() => {
                   selectList(list.id);
                   setListsOpen(false);
                 }}
               >
                 {list.name}
-                {activeList?.id === list.id ? " ✓" : ""}
+                {activeList?.id === list.id && <span aria-hidden="true"> ✓</span>}
               </Button>
               {!list.system_key && (
                 <>

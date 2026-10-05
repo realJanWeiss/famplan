@@ -1,11 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("products share MCP and browser behavior", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Household menu" }).click();
   await page.getByRole("link", { name: "Products" }).click();
   await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
@@ -37,14 +33,16 @@ test("products share MCP and browser behavior", async ({ page }) => {
   await page.getByLabel("Product name").press("Enter");
   await expect(page.getByText("Extra Virgin Olive Oil", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "+ Add product", exact: true }).click();
+  await page.getByRole("button", { name: "Add product", exact: true }).click();
   await expect(page.getByLabel("Product name")).toHaveValue("");
   await expect(page.getByRole("button", { name: "Add product", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await page.getByRole("button", { name: "Edit Extra Virgin Olive Oil" }).click();
   await page.getByRole("button", { name: "Archive product" }).click();
-  await expect(page.getByRole("button", { name: "Edit Extra Virgin Olive Oil", exact: true })).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Edit Extra Virgin Olive Oil", exact: true }),
+  ).not.toBeVisible();
   await page.getByRole("tab", { name: "Archived" }).click();
   const archivedProduct = page.getByRole("listitem").filter({ hasText: "Extra Virgin Olive Oil" });
   await expect(archivedProduct).toBeVisible();

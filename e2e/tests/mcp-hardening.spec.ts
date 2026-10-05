@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, initializeMCP, mcpHeaders, oauthHeaders } from "./helpers/mcp";
 
 const expectedTools = [
@@ -87,10 +87,6 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
     id: null,
   });
 
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const authorization = await oauthHeaders(page.request);

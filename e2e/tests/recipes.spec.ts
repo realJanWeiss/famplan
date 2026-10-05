@@ -1,11 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("recipes share ordered contents and reviews across MCP and browser", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const productResult = toolData<{ id: number }>(
@@ -97,10 +93,6 @@ test("recipes share ordered contents and reviews across MCP and browser", async 
 });
 
 test("recipe ingredient amounts can be omitted or cleared with default units", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
 
   const product = toolData<{ id: number }>(

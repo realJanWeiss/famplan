@@ -83,7 +83,11 @@ export function OptionField<Value extends string | number>({
                       disabled={option.disabled}
                       className={styles.item}
                     >
-                      <Combobox.ItemIndicator className={styles.itemIndicator} keepMounted>
+                      <Combobox.ItemIndicator
+                        className={styles.itemIndicator}
+                        aria-hidden="true"
+                        keepMounted
+                      >
                         ✓
                       </Combobox.ItemIndicator>
                       <span>{option.label}</span>
@@ -126,7 +130,11 @@ export function OptionField<Value extends string | number>({
                     disabled={option.disabled}
                     className={styles.item}
                   >
-                    <Select.ItemIndicator className={styles.itemIndicator} keepMounted>
+                    <Select.ItemIndicator
+                      className={styles.itemIndicator}
+                      aria-hidden="true"
+                      keepMounted
+                    >
                       ✓
                     </Select.ItemIndicator>
                     <Select.ItemText>{option.label}</Select.ItemText>

@@ -1,13 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("meal planner keeps slots and recipe discovery within their available space", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const recipeName = "Eierschwammerlsauce".repeat(4);
@@ -67,7 +63,7 @@ test("meal planner keeps slots and recipe discovery within their available space
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
       const emptySlot = page
-        .getByRole("button", { name: "Breakfast + Plan a meal", exact: true })
+        .getByRole("button", { name: "Breakfast Plan a meal", exact: true })
         .first();
       expect((await emptySlot.locator("strong").boundingBox())!.width).toBeGreaterThanOrEqual(120);
 
@@ -89,10 +85,6 @@ test("meal plans share MCP and browser behavior", async ({ page }) => {
   page.on("pageerror", (error) => {
     if (error.message.includes("Hydration failed")) hydrationErrors.push(error.message);
   });
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const recipe = toolData<{ id: number }>(
@@ -171,10 +163,6 @@ test("meal plans share MCP and browser behavior", async ({ page }) => {
 
 test("recipe picker filters by name and supports keyboard selection", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const soup = toolData<{ id: number }>(
@@ -249,10 +237,6 @@ test("recipe picker filters by name and supports keyboard selection", async ({ p
 test("week queries and date changes preserve replacement checks outside the visible week", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   const source = toolData<{ id: number }>(
     await callTool(page.request, "create_recipe", {

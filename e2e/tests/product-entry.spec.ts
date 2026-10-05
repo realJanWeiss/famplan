@@ -1,22 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("product entry suggests, creates on save, and reuses names across At home and Shopping", async ({
   page,
+  request,
 }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
 
   const products = async () =>
     toolData<{ products: Array<{ id: number; name: string; default_unit_code: string }> }>(
-      await callTool(page.request, "list_products", {}),
+      await callTool(request, "list_products", {}),
     ).products;
   try {
     await page.goto("/app/inventory");
-    await page.getByRole("button", { name: "+ Add what you have" }).click();
+    await page.getByRole("button", { name: "Add what you have" }).click();
     const dialog = page.getByRole("dialog");
     const input = dialog.getByRole("combobox", { name: "Product", exact: true });
     await input.fill("Unsubmitted pantry product");
@@ -25,7 +22,7 @@ test("product entry suggests, creates on save, and reuses names across At home a
       (await products()).some((product) => product.name === "Unsubmitted pantry product"),
     ).toBe(false);
 
-    await page.getByRole("button", { name: "+ Add what you have" }).click();
+    await page.getByRole("button", { name: "Add what you have" }).click();
     await input.fill("Entry flow oat milk");
     await expect(
       dialog.getByText("“Entry flow oat milk” will be added when you save."),
@@ -39,7 +36,7 @@ test("product entry suggests, creates on save, and reuses names across At home a
     const milk = (await products()).find((product) => product.name === "Entry flow oat milk")!;
     expect(milk.default_unit_code).toBe("l");
 
-    await page.getByRole("button", { name: "+ Add what you have" }).click();
+    await page.getByRole("button", { name: "Add what you have" }).click();
     await input.fill("Entry flow oat");
     await expect(
       page.getByRole("option", { name: "Entry flow oat milk", exact: true }),
@@ -58,7 +55,7 @@ test("product entry suggests, creates on save, and reuses names across At home a
     await dialog.getByRole("button", { name: "Add to inventory", exact: true }).click();
     await expect(dialog).toBeHidden();
     const inventory = toolData<{ items: Array<{ product_name: string }> }>(
-      await callTool(page.request, "list_inventory", {}),
+      await callTool(request, "list_inventory", {}),
     );
     expect(inventory.items.some((item) => item.product_name === "Entry flow lentils")).toBe(true);
 
@@ -78,23 +75,21 @@ test("product entry suggests, creates on save, and reuses names across At home a
     const names = ["Entry flow oat milk", "Entry flow lentils"];
     const lists = toolData<{
       lists: Array<{ items: Array<{ id: number; product_name: string }> }>;
-    }>(await callTool(page.request, "list_shopping_lists", {}));
+    }>(await callTool(request, "list_shopping_lists", {}));
     for (const item of lists.lists
       .flatMap((list) => list.items)
       .filter((item) => names.includes(item.product_name)))
       toolData(
-        await callTool(page.request, "delete_shopping_list_item", {
+        await callTool(request, "delete_shopping_list_item", {
           shopping_list_item_id: item.id,
         }),
       );
     const stock = toolData<{ items: Array<{ id: number; product_name: string }> }>(
-      await callTool(page.request, "list_inventory", {}),
+      await callTool(request, "list_inventory", {}),
     );
     for (const item of stock.items.filter((item) => names.includes(item.product_name)))
-      toolData(
-        await callTool(page.request, "delete_inventory_item", { inventory_item_id: item.id }),
-      );
+      toolData(await callTool(request, "delete_inventory_item", { inventory_item_id: item.id }));
     for (const product of (await products()).filter((product) => names.includes(product.name)))
-      toolData(await callTool(page.request, "delete_product", { product_id: product.id }));
+      toolData(await callTool(request, "delete_product", { product_id: product.id }));
   }
 });

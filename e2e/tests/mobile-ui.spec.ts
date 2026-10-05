@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
-test.afterEach(async ({ page }) => {
+test.afterEach(async ({ request }) => {
   const result = toolData<{ todos: Array<{ id: number; title: string }> }>(
-    await callTool(page.request, "list_todos", {}),
+    await callTool(request, "list_todos", {}),
   );
   for (const todo of result.todos.filter((item) => item.title === "Mobile contextual task")) {
-    await callTool(page.request, "delete_todo", { todo_id: todo.id });
+    await callTool(request, "delete_todo", { todo_id: todo.id });
   }
 });
 
@@ -14,10 +14,6 @@ test("mobile task navigation, contextual forms and browser Back stay within reac
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const navigation = page.getByRole("navigation", { name: "Household sections" });
   await expect(navigation.getByRole("link")).toHaveText(["Today", "Meals", "Shop", "At home"]);

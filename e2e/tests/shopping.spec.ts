@@ -1,11 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
 test("shopping lists share MCP and browser behavior", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
 
   const product = toolData<{ id: number }>(
@@ -151,10 +147,6 @@ test("Shop preserves row order, survives offline reload and puts actual purchase
   browserName,
 }) => {
   const listName = `Offline transfer list ${browserName}`;
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   const product = toolData<{ id: number }>(
     await callTool(page.request, "create_product", {
@@ -251,17 +243,15 @@ test("Shop preserves row order, survives offline reload and puts actual purchase
 });
 
 test("shopping forms reset between edits and validate new items", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   await page.goto("/app/shopping");
   await page.getByRole("button", { name: "Lists", exact: true }).click();
   await page.getByLabel("Custom list name").fill("Form reset list");
   await page.getByLabel("Custom list name").press("Enter");
   await expect(page.getByLabel("Custom list name")).toHaveValue("");
-  const list = page.getByRole("button", { name: "Form reset list ✓", exact: true }).locator("..");
+  const selectedList = page.getByRole("button", { name: "Form reset list", exact: true });
+  await expect(selectedList).toHaveAttribute("aria-pressed", "true");
+  const list = selectedList.locator("..");
   await list.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(page.getByLabel("New list name")).toHaveValue("Form reset list");
   await page.getByLabel("New list name").fill("Unsaved rename");

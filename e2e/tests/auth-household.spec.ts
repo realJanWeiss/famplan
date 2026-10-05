@@ -244,7 +244,7 @@ test("an account can authorize MCP before joining a household", async ({ page, r
     membership: { role: "owner" },
   });
   await page.goto("/app/products");
-  await page.getByRole("button", { name: "+ Add product", exact: true }).click();
+  await page.getByRole("button", { name: "Add product", exact: true }).click();
   await page.getByLabel("Product name").fill("Automatic household product");
   await page.getByRole("button", { name: "Add product", exact: true }).click();
   await expect(page.getByText("Automatic household product", { exact: true })).toBeVisible();

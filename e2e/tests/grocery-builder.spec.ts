@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 import type { GroceryPreview } from "../../app/src/features/shopping/grocery-service";
 
@@ -6,10 +6,6 @@ test("meal groceries scale, preview, and add through browser and MCP without dup
   page,
   baseURL,
 }) => {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("jan");
-  await page.getByLabel("Password").fill("jan-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   const invoke = async <T>(name: string, input: Record<string, unknown>) =>
     toolData<T>(await callTool(page.request, name, input));

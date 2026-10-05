@@ -153,7 +153,7 @@ export function ProductsPanel() {
           disabled={!canCreate}
           onClick={openCreate}
         >
-          + Add product
+          <span aria-hidden="true">+</span> Add product
         </Button>
       </div>
       <SearchField label="Search products" value={search} onValueChange={setSearch} />

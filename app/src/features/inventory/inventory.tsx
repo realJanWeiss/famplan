@@ -317,7 +317,7 @@ function InventoryWorkspace({
       </h2>
       <div className={createActionStyles.row}>
         <Button className={createActionStyles.action} type="button" onClick={openAdd}>
-          + Add what you have
+          <span aria-hidden="true">+</span> Add what you have
         </Button>
       </div>
       <SearchField

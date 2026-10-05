@@ -754,7 +754,7 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
     return (
       <div className={styles.workspace}>
         <Link to="/app/recipes" search={{}}>
-          ← All recipes
+          <span aria-hidden="true">←</span> All recipes
         </Link>
         {view === "cook" ? (
           <section className={styles.cooking} aria-label="Cooking instructions">
@@ -832,7 +832,7 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
                 Review what to buy
               </Button>
               <Link to="/app/recipes" search={{ view: "cook", recipe: recipe.id }}>
-                Start cooking →
+                Start cooking <span aria-hidden="true">→</span>
               </Link>
             </div>
             <div className={styles.coreFields}>
@@ -992,7 +992,7 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
             to="/app/recipes"
             search={{ view: "new" }}
           >
-            + New recipe
+            <span aria-hidden="true">+</span> New recipe
           </Link>
         </div>
       )}
@@ -1039,7 +1039,7 @@ export function RecipesPanel({ userID, view, recipeID }: RecipesPanelProps) {
               {item.description && <p>{item.description}</p>}
               <p className={styles.availability}>{summary(item)}</p>
               <Link to="/app/recipes" search={{ view: "detail", recipe: item.id }}>
-                Open recipe →
+                Open recipe <span aria-hidden="true">→</span>
               </Link>
             </article>
           ))}

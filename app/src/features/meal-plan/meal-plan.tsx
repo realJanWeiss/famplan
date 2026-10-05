@@ -50,7 +50,7 @@ export function MealPlanPanel({
             setSelectedDay(previous);
           }}
         >
-          ← Previous week
+          <span aria-hidden="true">←</span> Previous week
         </Button>
         <label>
           Starting date
@@ -73,7 +73,7 @@ export function MealPlanPanel({
             setSelectedDay(next);
           }}
         >
-          Next week →
+          Next week <span aria-hidden="true">→</span>
         </Button>
       </div>
       <div className={styles.split}>
@@ -122,7 +122,13 @@ export function MealPlanPanel({
                         onClick={() => openSlot(date, slot, meal)}
                       >
                         <span>{slot[0].toUpperCase() + slot.slice(1)}</span>
-                        <strong>{meal?.recipe_name ?? "+ Plan a meal"}</strong>
+                        <strong>
+                          {meal?.recipe_name ?? (
+                            <>
+                              <span aria-hidden="true">+</span> Plan a meal
+                            </>
+                          )}
+                        </strong>
                         {meal && (
                           <small>
                             {meal.servings} servings{meal.note ? ` · ${meal.note}` : ""}
