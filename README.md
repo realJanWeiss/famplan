@@ -1,7 +1,37 @@
 # Famplan
 
-Household recipes, meal planning, shopping, inventory, and tasks. The browser
-application and MCP endpoint run from `app/` as one Cloudflare Worker.
+**A little less to think about.**
+
+Plan meals, share shopping lists, and keep track of what’s at home—all in one
+place for your household.
+
+<table>
+  <tr>
+    <th>Today at a glance</th>
+    <th>Recipes for the week</th>
+    <th>Your shared shopping list</th>
+  </tr>
+  <tr>
+    <td><img src="docs/ui/implemented/01-today-mobile.jpg" alt="Today view with planned meals and household tasks" width="220"></td>
+    <td><img src="docs/ui/implemented/02-recipes-mobile.jpg" alt="Recipe browser with search and recipe cards" width="220"></td>
+    <td><img src="docs/ui/implemented/07-shop-mobile.jpg" alt="Shared shopping list with checked items ready to put away" width="220"></td>
+  </tr>
+</table>
+
+[Explore the full UI gallery →](docs/ui/README.md)
+
+## One place for everyday household planning
+
+- **Recipes and meals** — Keep recipes together and plan breakfast, lunch, and
+  dinner for the week.
+- **Shared shopping** — Build shopping lists, check off groceries, and put away
+  what you bought.
+- **At home** — Keep track of household inventory and ingredient availability.
+- **Tasks** — See what needs doing alongside today’s meals.
+- **MCP access** — Connect compatible AI clients to your household through the
+  authenticated MCP endpoint.
+
+The browser application and MCP endpoint run from `app/` as one Cloudflare Worker.
 
 ## Start locally
 
