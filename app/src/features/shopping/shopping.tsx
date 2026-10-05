@@ -235,7 +235,7 @@ export function ShoppingPanel() {
             disabled={!canWrite || !activeList}
             onClick={() => openItem()}
           >
-            Add item
+            + Add item
           </Button>
         </div>
       </div>
