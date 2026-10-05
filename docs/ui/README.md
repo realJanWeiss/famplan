@@ -6,7 +6,11 @@ UI, run the app. To populate the demo, start it and run in a second terminal
 
 ```sh
 pnpm --filter app seed:ui-demo -- --base-url http://localhost:5173
+pnpm --dir e2e exec node capture-gallery.mjs
 ```
+
+The capture script writes all gallery images in this directory using the seeded
+local demo data.
 
 ## Today and At home
 
