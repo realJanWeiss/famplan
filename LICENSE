@@ -1,0 +1,71 @@
+Famplan Household License
+
+Copyright (c) Jan Weiß
+Original project: https://github.com/realJanWeiss/famplan
+Contact: https://github.com/realJanWeiss
+
+1. Scope
+
+"Software" means the software and documentation under this license, their
+copyright-protected portions, and modifications or derivative works incorporating
+them, in any form. Renaming, compiling, extracting code, or incorporating it into
+another application does not remove these terms. Independent, separable works
+and third-party components retain their own licenses and ownership. Rights under
+applicable law that do not require permission are unaffected.
+
+2. Household use
+
+You may download, copy, install, run, and modify the Software free of charge solely
+for your own household's personal, noncommercial domestic needs. A household is
+an individual living alone or individuals sharing a private domestic household,
+including temporarily absent members. Businesses, organizations, clubs, and
+institutions are excluded, even if their members live together.
+
+3. Forks and redistribution
+
+Anyone may fork, modify, and distribute the Software noncommercially, provided
+every copy:
+
+- Includes this license and preserves copyright and attribution notices.
+- Credits Jan Weiß and links to the original project in accompanying README or
+  equivalent documentation.
+- Identifies modifications without implying Jan Weiß's endorsement.
+- Uses this same license, including for modifications, without broader grants
+  of rights or sublicensing under different terms.
+
+Recipients receive permissions directly from the applicable copyright holders.
+Forking and distribution do not authorize installation, running, or hosting
+outside section 2, including for development or testing.
+
+4. Other use
+
+Except as section 3 permits, use outside section 2 requires a prior written
+agreement with Jan Weiß. This includes organizational use regardless of revenue,
+and hosted or managed application services for other households or third parties,
+even free of charge.
+
+Commercial distribution also requires that agreement, including sales, paid
+bundles, subscriptions, memberships, and advertising-supported offerings.
+A free fork on a general-purpose repository platform is not commercial merely
+because the platform displays its own advertisements.
+
+Fork maintainers cannot grant exceptions on Jan Weiß's behalf. His agreements
+cover only rights he controls; contributions and third-party components may
+require their owners' separate permission. No other rights are granted.
+
+5. Termination
+
+Permissions terminate automatically upon a violation; you must stop exercising
+them until restored. For a first violation, permissions are restored automatically
+if you fully correct it and take reasonable steps to remedy its effects within
+30 days of becoming aware of it. Otherwise, restoration requires the applicable
+copyright holders' express written permission. Restoration does not waive claims
+for past violations. Compliant recipients retain their permissions.
+
+6. Warranty and liability
+
+To the extent permitted by applicable law, the Software is provided "as is",
+without express or implied warranties, including merchantability, fitness for a
+particular purpose, and noninfringement. Authors and copyright holders are not
+liable for claims, damages, or other liability arising from the Software or its
+use, to the extent permitted by applicable law.
