@@ -3,8 +3,6 @@
 Household recipes, meal planning, shopping, inventory, and tasks. The browser
 application and MCP endpoint run from `app/` as one Cloudflare Worker.
 
-Code, migrations, and tests are the source of truth for behavior and contracts.
-
 ## Start locally
 
 Run all commands below from the repository root.
@@ -93,10 +91,7 @@ are in the [release checklist](docs/release-checklist.md).
 
 ## MCP clients
 
-Open **MCP access** in Famplan and add the displayed `/mcp` server URL to your
-client, then sign in and approve access in the browser. Disconnect clients from
-the same page. Clients must support OAuth dynamic client registration (DCR);
-Client ID Metadata Documents (CIMD) are disabled.
+The MCP server is exposed at `/mcp`. Add this URL to your client, then sign in and approve access in the browser. Clients must support OAuth dynamic client registration (DCR). Client ID Metadata Documents (CIMD) are disabled (because this seems to not work with Cloudflare Workers).
 
 ## Verification
 
@@ -107,8 +102,7 @@ pnpm test
 pnpm verify:release
 ```
 
-`pnpm test` runs unit and browser/MCP acceptance tests. `pnpm verify:release`
-also checks the production build, migrations, and Worker persistence.
+`pnpm test` runs unit and browser/MCP acceptance tests. `pnpm verify:release` also checks the production build, migrations, and Worker persistence.
 
 ## Source map
 
