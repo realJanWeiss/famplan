@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   type CatalogContext,
   requireCatalogEditor,
@@ -13,7 +13,7 @@ import {
   units,
 } from "../../server/db/schema";
 import { cleanName, iso } from "../../server/format";
-import type { ProductInput } from "./schema";
+import { productsCreateInputSchema, type ProductInput } from "./schema";
 
 export type Unit = {
   code: string;
@@ -142,6 +142,51 @@ export async function createProduct(ctx: CatalogContext, input: ProductInput) {
     if (isUniqueError(error)) {
       throw new AppError("CONFLICT", "a product with that name already exists");
     }
+    throw error;
+  }
+}
+
+export async function createProducts(ctx: CatalogContext, input: ProductInput[]) {
+  requireCatalogEditor(ctx);
+  const parsed = productsCreateInputSchema.parse({ products: input });
+  const normalized = parsed.products.map((product) => {
+    const name = cleanName(product.name);
+    if (!name) throw new AppError("BAD_REQUEST", "product name must not be empty");
+    return {
+      name,
+      normalizedName: normalizeName(name),
+      defaultUnitCode: product.default_unit_code?.trim().toLowerCase() || null,
+    };
+  });
+  const codes = [
+    ...new Set(normalized.flatMap((row) => (row.defaultUnitCode ? [row.defaultUnitCode] : []))),
+  ];
+  if (codes.length) {
+    const valid = await ctx.db
+      .select({ code: units.code })
+      .from(units)
+      .where(inArray(units.code, codes));
+    if (valid.length !== codes.length) throw new AppError("BAD_REQUEST", "unit not found");
+  }
+  const now = new Date();
+  // D1 batches are transactional; individual inserts stay below its bind parameter limit.
+  const [first, ...rest] = normalized.map((row) =>
+    ctx.db
+      .insert(products)
+      .values({
+        ...row,
+        catalogId: ctx.identity.catalogId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning(),
+  );
+  try {
+    const results = await ctx.db.batch([first!, ...rest]);
+    return { products: results.flat().map(toProduct) };
+  } catch (error) {
+    if (isUniqueError(error))
+      throw new AppError("CONFLICT", "a product with that name already exists");
     throw error;
   }
 }

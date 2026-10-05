@@ -9,7 +9,13 @@ import {
   updateInventoryItem,
 } from "../../features/inventory/service";
 import type { SessionContext } from "../context";
-import { registerHouseholdTool, toolResult } from "./shared";
+import {
+  additiveAnnotations,
+  mutationAnnotations,
+  readOnlyAnnotations,
+  registerHouseholdTool,
+  toolResult,
+} from "./shared";
 
 const inventoryItemID = z.object({ inventory_item_id: z.number().int().positive() });
 export function registerInventoryTools(server: McpServer, context: SessionContext) {
@@ -17,7 +23,10 @@ export function registerInventoryTools(server: McpServer, context: SessionContex
     server,
     context,
     "list_inventory",
-    { description: "List inventory items in the specified household." },
+    {
+      annotations: readOnlyAnnotations,
+      description: "List inventory items in the specified household.",
+    },
     async (ctx) => toolResult(await listInventory(ctx)),
   );
 
@@ -26,6 +35,7 @@ export function registerInventoryTools(server: McpServer, context: SessionContex
     context,
     "get_inventory_item",
     {
+      annotations: readOnlyAnnotations,
       description: "Get one inventory item from the specified household by ID.",
       inputSchema: inventoryItemID,
     },
@@ -38,6 +48,7 @@ export function registerInventoryTools(server: McpServer, context: SessionContex
     context,
     "create_inventory_item",
     {
+      annotations: additiveAnnotations,
       description: "Add a product quantity to the specified household inventory.",
       inputSchema: inventoryInputSchema,
     },
@@ -49,6 +60,7 @@ export function registerInventoryTools(server: McpServer, context: SessionContex
     context,
     "update_inventory_item",
     {
+      annotations: mutationAnnotations,
       description: "Update an inventory item's product, quantity, unit, expiry, or note.",
       inputSchema: inventoryItemID.extend({
         product_id: z.number().int().positive().optional(),
@@ -79,6 +91,7 @@ export function registerInventoryTools(server: McpServer, context: SessionContex
     context,
     "delete_inventory_item",
     {
+      annotations: mutationAnnotations,
       description: "Remove an inventory item from the specified household.",
       inputSchema: inventoryItemID,
     },

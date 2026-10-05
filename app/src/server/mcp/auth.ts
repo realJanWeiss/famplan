@@ -13,6 +13,9 @@ import { addHouseholdMember, createHousehold } from "../../features/auth/service
 import { publicMe, selectHouseholdContext, type AppContext, type SessionContext } from "../context";
 import { householdMembers, user } from "../db/schema";
 import {
+  additiveAnnotations,
+  mutationAnnotations,
+  readOnlyAnnotations,
   catalogIdInput,
   registerCatalogTool,
   householdIdInput,
@@ -61,8 +64,9 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     "me",
     {
+      annotations: readOnlyAnnotations,
       description:
-        "Return the authenticated user and accessible households. Optionally select a household to include its membership.",
+        "Discover the authenticated user, accessible households and catalogs with permissions and household links in one call. Prefer this at the start of meal suggestions instead of separate households and catalogs calls. Optionally select a household to include its membership.",
       inputSchema: { household_id: householdIdInput.optional() },
     },
     async ({ household_id }) => {
@@ -91,14 +95,20 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     ctx,
     "household",
-    { description: "Return the authenticated household and its members." },
+    {
+      annotations: readOnlyAnnotations,
+      description: "Return the authenticated household and its members.",
+    },
     async (context) => toolResult(await householdResult(context)),
   );
 
   registerTool(
     server,
     "households",
-    { description: "List only the households the authenticated user can access." },
+    {
+      annotations: readOnlyAnnotations,
+      description: "List only the households the authenticated user can access.",
+    },
     async () => toolResult({ households: publicMe(ctx.identity).households }),
   );
 
@@ -106,6 +116,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     "create_household",
     {
+      annotations: additiveAnnotations,
       description: "Create a household and make the authenticated user its owner.",
       inputSchema: {
         name: z.string().trim().min(1).max(100),
@@ -122,6 +133,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     ctx,
     "add_household_member",
     {
+      annotations: mutationAnnotations,
       description: "Add an existing account to the selected household (administrator only).",
       inputSchema: { user_id: userID, role: householdRole.optional() },
     },
@@ -132,6 +144,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     "catalogs",
     {
+      annotations: readOnlyAnnotations,
       description:
         "List accessible product and recipe catalogs, permissions, and attached household IDs.",
     },
@@ -141,6 +154,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     "create_catalog",
     {
+      annotations: additiveAnnotations,
       description:
         "Create an independent product and recipe catalog owned by the authenticated user.",
       inputSchema: { name: z.string().trim().min(1).max(100) },
@@ -151,7 +165,10 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     ctx,
     "catalog_members",
-    { description: "List the explicitly shared catalog's members." },
+    {
+      annotations: readOnlyAnnotations,
+      description: "List the explicitly shared catalog's members.",
+    },
     async (context) => toolResult(await listCatalogMembers(context)),
   );
   registerCatalogTool(
@@ -159,6 +176,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     ctx,
     "add_catalog_member",
     {
+      annotations: mutationAnnotations,
       description:
         "Share a catalog with an existing account, or change their editor/viewer permission (catalog owner only).",
       inputSchema: { user_id: userID, role: z.enum(["editor", "viewer"]) },
@@ -170,6 +188,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     server,
     "attach_catalog",
     {
+      annotations: mutationAnnotations,
       description:
         "Give a household read access to a catalog for stock and meal plans. Requires catalog ownership and household administrator permission.",
       inputSchema: { household_id: householdIdInput, catalog_id: catalogIdInput },
@@ -182,6 +201,7 @@ export function registerAuthTools(server: McpServer, ctx: SessionContext) {
     ctx,
     "remove_catalog_member",
     {
+      annotations: mutationAnnotations,
       description:
         "Remove direct catalog membership (owner only). Read access through linked households still applies.",
       inputSchema: { user_id: userID },

@@ -1,5 +1,6 @@
 import { selectCatalogContext, type CatalogContext } from "../catalog-context";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import {
   selectHouseholdContext,
@@ -7,6 +8,33 @@ import {
   type AppContext,
   publicError,
 } from "../context";
+
+export const readOnlyAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} satisfies ToolAnnotations;
+
+export const additiveAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+} satisfies ToolAnnotations;
+
+export const mutationAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: false,
+} satisfies ToolAnnotations;
+
+type ToolConfig = {
+  description: string;
+  inputSchema?: z.ZodObject | z.ZodRawShape;
+  annotations: ToolAnnotations;
+};
 
 export function toolResult(value: Record<string, unknown>) {
   return {
@@ -28,7 +56,7 @@ function toolError(error: unknown) {
 export function registerTool(
   server: McpServer,
   name: string,
-  config: any,
+  config: ToolConfig,
   handler: (input: any) => Promise<any>,
 ) {
   server.registerTool(name, config, async (input: any) => {
@@ -50,7 +78,7 @@ export function registerHouseholdTool(
   server: McpServer,
   context: SessionContext,
   name: string,
-  config: { description: string; inputSchema?: z.ZodObject | z.ZodRawShape },
+  config: ToolConfig,
   handler: (context: AppContext, input: any) => Promise<any>,
 ) {
   const scope = { household_id: householdIdInput };
@@ -76,7 +104,7 @@ export function registerCatalogTool(
   server: McpServer,
   context: SessionContext,
   name: string,
-  config: { description: string; inputSchema?: z.ZodObject | z.ZodRawShape },
+  config: ToolConfig,
   handler: (context: CatalogContext, input: any) => Promise<any>,
 ) {
   const scope = { catalog_id: catalogIdInput };

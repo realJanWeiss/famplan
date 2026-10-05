@@ -116,7 +116,7 @@ export async function callTool(
     "create_catalog",
   ]);
   const catalogTool =
-    /^(?:list_products|get_product|create_product|update_product|archive_product|unarchive_product|delete_product|list_recipes|get_recipe|create_recipe|update_recipe|delete_recipe|review_recipe|delete_recipe_review|catalog_members|add_catalog_member|remove_catalog_member)$/.test(
+    /^(?:list_products|get_product|create_product|create_products|update_product|archive_product|unarchive_product|delete_product|list_recipes|get_recipe|create_recipe|update_recipe|delete_recipe|review_recipe|delete_recipe_review|catalog_members|add_catalog_member|remove_catalog_member)$/.test(
       name,
     );
   const scope = catalogTool ? "catalog" : "household";

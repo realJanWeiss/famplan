@@ -9,7 +9,12 @@ import {
   updateMealPlanItem,
 } from "../../features/meal-plan/service";
 import type { SessionContext } from "../context";
-import { registerHouseholdTool, toolResult } from "./shared";
+import {
+  mutationAnnotations,
+  readOnlyAnnotations,
+  registerHouseholdTool,
+  toolResult,
+} from "./shared";
 
 const mealPlanItemID = z.object({ meal_plan_item_id: z.number().int().positive() });
 export function registerMealPlanTools(server: McpServer, context: SessionContext) {
@@ -18,6 +23,7 @@ export function registerMealPlanTools(server: McpServer, context: SessionContext
     context,
     "list_meal_plan",
     {
+      annotations: readOnlyAnnotations,
       description: "List planned meals in the specified household.",
       inputSchema: {
         from_date: z.string().nullable().optional(),
@@ -35,6 +41,7 @@ export function registerMealPlanTools(server: McpServer, context: SessionContext
     context,
     "get_meal_plan_item",
     {
+      annotations: readOnlyAnnotations,
       description: "Get one planned meal from the specified household by ID.",
       inputSchema: mealPlanItemID,
     },
@@ -46,6 +53,7 @@ export function registerMealPlanTools(server: McpServer, context: SessionContext
     context,
     "create_meal_plan_item",
     {
+      annotations: mutationAnnotations,
       description: "Assign a household recipe to a date and breakfast, lunch, or dinner slot.",
       inputSchema: mealPlanInputSchema,
     },
@@ -57,6 +65,7 @@ export function registerMealPlanTools(server: McpServer, context: SessionContext
     context,
     "update_meal_plan_item",
     {
+      annotations: mutationAnnotations,
       description:
         "Update the date, slot, recipe, servings, or note. Occupied slots are rejected unless explicitly replacing via replace_item_id and its latest replace_updated_at.",
       inputSchema: mealPlanItemID.extend({
@@ -89,6 +98,7 @@ export function registerMealPlanTools(server: McpServer, context: SessionContext
     context,
     "delete_meal_plan_item",
     {
+      annotations: mutationAnnotations,
       description: "Remove a planned meal from the specified household.",
       inputSchema: mealPlanItemID,
     },

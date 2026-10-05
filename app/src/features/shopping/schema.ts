@@ -13,6 +13,11 @@ export const shoppingListItemCreateSchema = shoppingListItemInputSchema.extend({
   shopping_list_id: z.number().int().positive(),
 });
 
+export const shoppingListItemsCreateSchema = z.object({
+  shopping_list_id: z.number().int().positive(),
+  items: z.array(shoppingListItemInputSchema).min(1).max(50),
+});
+
 export const shoppingListItemUpdateSchema = shoppingListItemInputSchema.extend({
   shopping_list_id: z.number().int().positive().optional(),
 });

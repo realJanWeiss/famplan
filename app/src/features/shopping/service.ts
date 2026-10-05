@@ -1,4 +1,5 @@
 import { validateHouseholdProduct, validateUnit } from "../products/service";
+import { householdProductScope } from "../../server/catalog-context";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { AppError, type AppContext } from "../../server/context";
 import {
@@ -12,13 +13,14 @@ import {
 import { cleanName, iso } from "../../server/format";
 import { normalizeOptionalIsoDate, normalizeQuantityInput } from "../../server/validation";
 import { formatAmount } from "../products/format-unit";
-import type {
-  PutAwayInput,
-  CheckShoppingListItemInput,
-  ShoppingInventoryInput,
-  ShoppingListInput,
-  ShoppingListItemInput,
-  ShoppingListItemUpdateInput,
+import {
+  shoppingListItemsCreateSchema,
+  type PutAwayInput,
+  type CheckShoppingListItemInput,
+  type ShoppingInventoryInput,
+  type ShoppingListInput,
+  type ShoppingListItemInput,
+  type ShoppingListItemUpdateInput,
 } from "./schema";
 
 export const GROCERY_SYSTEM_KEY = "grocery" as const;
@@ -362,6 +364,54 @@ export async function createShoppingListItem(
   const itemID = rows[0]?.id;
   if (!itemID) throw new Error("shopping list item insert returned no row");
   return loadShoppingListItem(ctx, itemID);
+}
+
+export async function createShoppingListItems(
+  ctx: AppContext,
+  listID: number,
+  input: ShoppingListItemInput[],
+) {
+  const parsed = shoppingListItemsCreateSchema.parse({ shopping_list_id: listID, items: input });
+  await loadShoppingListRow(ctx, listID);
+  const normalized = parsed.items.map(normalizeItemInput);
+  const productIDs = [...new Set(normalized.map((item) => item.product_id))];
+  const codes = [...new Set(normalized.map((item) => item.unit_code))];
+  const [validProducts, validUnits] = await Promise.all([
+    ctx.db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(inArray(products.id, productIDs), householdProductScope(ctx))),
+    ctx.db.select({ code: units.code }).from(units).where(inArray(units.code, codes)),
+  ]);
+  if (validProducts.length !== productIDs.length)
+    throw new AppError("BAD_REQUEST", "product not found");
+  if (validUnits.length !== codes.length) throw new AppError("BAD_REQUEST", "unit not found");
+  const now = new Date();
+  const [first, ...rest] = normalized.map((item) =>
+    ctx.db
+      .insert(shoppingListItems)
+      .values({
+        shoppingListId: listID,
+        productId: item.product_id,
+        quantityValue: item.quantity_value,
+        unitCode: item.unit_code,
+        note: item.note,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: shoppingListItems.id }),
+  );
+  const results = await ctx.db.batch([first!, ...rest]);
+  const ids = results.flat().map((row) => row.id);
+  const rows = await shoppingItemQuery(ctx)
+    .where(
+      and(
+        inArray(shoppingListItems.id, ids),
+        eq(shoppingLists.householdId, ctx.identity.householdId),
+      ),
+    )
+    .orderBy(asc(shoppingListItems.id));
+  return { items: rows.map(toPublicItem) };
 }
 
 export async function updateShoppingListItem(

@@ -98,10 +98,6 @@ client, then sign in and approve access in the browser. Disconnect clients from
 the same page. Clients must support OAuth dynamic client registration (DCR);
 Client ID Metadata Documents (CIMD) are disabled.
 
-Use `me`, `households`, and `catalogs` to discover accessible IDs. Tool schemas
-declare their required `household_id` or `catalog_id`; browser household selection
-does not scope MCP calls.
-
 ## Verification
 
 Run from the repository root:

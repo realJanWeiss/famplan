@@ -10,6 +10,7 @@ import {
   checkShoppingListItemInputSchema,
   shoppingListInputSchema,
   shoppingListItemCreateSchema,
+  shoppingListItemsCreateSchema,
   shoppingListItemInputSchema,
   type ShoppingListItemUpdateInput,
 } from "../../features/shopping/schema";
@@ -19,6 +20,7 @@ import {
   checkShoppingListItem,
   createShoppingList,
   createShoppingListItem,
+  createShoppingListItems,
   deleteShoppingList,
   deleteShoppingListItem,
   getShoppingList,
@@ -29,7 +31,13 @@ import {
   updateShoppingListItem,
 } from "../../features/shopping/service";
 import type { SessionContext } from "../context";
-import { registerHouseholdTool, toolResult } from "./shared";
+import {
+  additiveAnnotations,
+  mutationAnnotations,
+  readOnlyAnnotations,
+  registerHouseholdTool,
+  toolResult,
+} from "./shared";
 
 const shoppingListID = z.object({ shopping_list_id: z.number().int().positive() });
 const shoppingListItemID = z.object({ shopping_list_item_id: z.number().int().positive() });
@@ -37,8 +45,22 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
   registerHouseholdTool(
     server,
     context,
+    "create_shopping_list_items",
+    {
+      annotations: additiveAnnotations,
+      description:
+        "Add up to 50 product quantities to one household shopping list atomically. Prefer this over repeated create_shopping_list_item calls for a set of missing ingredients. Validate stock for the meal date before adding. Any invalid item rejects the entire batch. This adds new rows; repeating a successful request adds duplicates.",
+      inputSchema: shoppingListItemsCreateSchema,
+    },
+    async (ctx, { shopping_list_id, items }) =>
+      toolResult(await createShoppingListItems(ctx, shopping_list_id, items)),
+  );
+  registerHouseholdTool(
+    server,
+    context,
     "preview_grocery_list",
     {
+      annotations: { ...additiveAnnotations, idempotentHint: true },
       description:
         "Preview Grocery shortfalls for up to 31 days of planned meals, scaling servings and compatible units. Optionally subtract inventory lasting through the range and include optional ingredients. Accounts for unchecked Grocery items; reports ingredients needing manual review. Return the preview to the user before applying.",
       inputSchema: groceryPreviewInputSchema,
@@ -50,6 +72,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "apply_grocery_list",
     {
+      annotations: { ...additiveAnnotations, idempotentHint: true },
       description:
         "Add the reviewed grocery shortfall atomically. Pass the range, options and preview_token, plus a structured decision for every needs_review row: {row_key, action: skip|buy_required|manual, quantity?, unit_code?}. Changed previews or altered decisions conflict. Identical review retries return already_applied; concurrent requests never duplicate additions. Existing items are preserved.",
       inputSchema: groceryApplyInputSchema,
@@ -62,6 +85,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "put_away_shopping_items",
     {
+      annotations: { ...mutationAnnotations, idempotentHint: true },
       description:
         "Atomically transfer reviewed checked shopping items into stock, once per source item. Supply actual bought quantities and expected revisions. Durable receipts prevent repeat transfers.",
       inputSchema: putAwayInputSchema,
@@ -73,6 +97,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "list_shopping_transfers",
     {
+      annotations: readOnlyAnnotations,
       description: "List durable purchase receipts and exact stock links, including removed stock.",
     },
     async (ctx) => toolResult(await listTransferReceipts(ctx)),
@@ -82,7 +107,10 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     server,
     context,
     "list_shopping_lists",
-    { description: "List shopping lists and their items in the specified household." },
+    {
+      annotations: { ...additiveAnnotations, idempotentHint: true },
+      description: "List shopping lists and their items in the specified household.",
+    },
     async (ctx) => toolResult(await listShoppingLists(ctx)),
   );
 
@@ -91,6 +119,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "get_shopping_list",
     {
+      annotations: readOnlyAnnotations,
       description: "Get one shopping list and its items from the specified household.",
       inputSchema: shoppingListID,
     },
@@ -102,6 +131,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "create_shopping_list",
     {
+      annotations: additiveAnnotations,
       description: "Create a custom shopping list in the specified household.",
       inputSchema: shoppingListInputSchema,
     },
@@ -113,6 +143,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "update_shopping_list",
     {
+      annotations: mutationAnnotations,
       description: "Rename a custom shopping list in the specified household.",
       inputSchema: shoppingListID.extend(shoppingListInputSchema.shape),
     },
@@ -125,6 +156,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "delete_shopping_list",
     {
+      annotations: mutationAnnotations,
       description: "Delete a custom shopping list. The permanent Grocery list cannot be deleted.",
       inputSchema: shoppingListID,
     },
@@ -139,6 +171,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "list_shopping_list_items",
     {
+      annotations: readOnlyAnnotations,
       description: "List the items in one shopping list in the specified household.",
       inputSchema: shoppingListID,
     },
@@ -151,6 +184,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "get_shopping_list_item",
     {
+      annotations: readOnlyAnnotations,
       description: "Get one shopping list item from the specified household by ID.",
       inputSchema: shoppingListItemID,
     },
@@ -163,7 +197,9 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "create_shopping_list_item",
     {
-      description: "Add a product quantity to an specified household shopping list.",
+      annotations: additiveAnnotations,
+      description:
+        "Add one product quantity to a household shopping list. For multiple ingredients prefer create_shopping_list_items.",
       inputSchema: shoppingListItemCreateSchema,
     },
     async (ctx, input) => {
@@ -177,6 +213,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "update_shopping_list_item",
     {
+      annotations: mutationAnnotations,
       description: "Update a shopping item, optionally moving it to another household list.",
       inputSchema: shoppingListItemID.extend({
         ...shoppingListItemInputSchema.partial().shape,
@@ -201,6 +238,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "delete_shopping_list_item",
     {
+      annotations: mutationAnnotations,
       description: "Remove a shopping item from the specified household.",
       inputSchema: shoppingListItemID,
     },
@@ -215,6 +253,7 @@ export function registerShoppingTools(server: McpServer, context: SessionContext
     context,
     "check_shopping_list_item",
     {
+      annotations: mutationAnnotations,
       description:
         "Check or uncheck a shopping item. Checking may atomically add the product to inventory.",
       inputSchema: shoppingListItemID.extend(checkShoppingListItemInputSchema.shape),

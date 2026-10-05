@@ -20,7 +20,14 @@ import {
   recipeAvailabilityInputSchema,
 } from "../../features/recipes/availability-service";
 import type { SessionContext } from "../context";
-import { registerHouseholdTool, registerCatalogTool, toolResult } from "./shared";
+import {
+  additiveAnnotations,
+  mutationAnnotations,
+  readOnlyAnnotations,
+  registerHouseholdTool,
+  registerCatalogTool,
+  toolResult,
+} from "./shared";
 
 const recipeID = z.object({ recipe_id: z.number().int().positive() });
 
@@ -43,6 +50,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "get_recipe_availability",
     {
+      annotations: readOnlyAnnotations,
       description:
         "Check scaled ingredient availability for a date. Returns independent missing and uncertain counts, compatible coverage, recorded units and excluded expired stock. Never converts pieces to grams. Shopping quantities do not count as physical stock.",
       inputSchema: recipeAvailabilityInputSchema,
@@ -53,7 +61,10 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     server,
     context,
     "list_recipes",
-    { description: "List recipes in the specified catalog." },
+    {
+      annotations: readOnlyAnnotations,
+      description: "List recipes in the specified catalog.",
+    },
     async (ctx) => toolResult(await listRecipes(ctx)),
   );
 
@@ -62,6 +73,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "get_recipe",
     {
+      annotations: readOnlyAnnotations,
       description: "Get a recipe, its ingredients, steps, and reviews.",
       inputSchema: recipeID,
     },
@@ -73,6 +85,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "create_recipe",
     {
+      annotations: additiveAnnotations,
       description: "Create a catalog recipe with ordered ingredients and steps.",
       inputSchema: recipeInputSchema,
     },
@@ -84,6 +97,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "update_recipe",
     {
+      annotations: mutationAnnotations,
       description: "Update supplied fields of a catalog recipe.",
       inputSchema: recipeUpdateInput,
     },
@@ -119,6 +133,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "delete_recipe",
     {
+      annotations: mutationAnnotations,
       description: "Permanently delete a catalog recipe and its children.",
       inputSchema: recipeID,
     },
@@ -134,6 +149,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "review_recipe",
     {
+      annotations: mutationAnnotations,
       description: "Add or update the authenticated user's 1-to-5 star review.",
       inputSchema: reviewInput,
     },
@@ -146,6 +162,7 @@ export function registerRecipeTools(server: McpServer, context: SessionContext) 
     context,
     "delete_recipe_review",
     {
+      annotations: mutationAnnotations,
       description: "Delete the authenticated user's review for a recipe.",
       inputSchema: recipeID,
     },

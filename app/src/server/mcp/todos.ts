@@ -17,7 +17,13 @@ import {
   type TodoRecurrenceInput,
 } from "../../features/todos/service";
 import type { SessionContext } from "../context";
-import { registerHouseholdTool, toolResult } from "./shared";
+import {
+  additiveAnnotations,
+  mutationAnnotations,
+  readOnlyAnnotations,
+  registerHouseholdTool,
+  toolResult,
+} from "./shared";
 
 const todoID = z.object({ todo_id: z.number().int().positive() });
 const todoStatus = z.enum(["open", "completed", "cancelled"]);
@@ -45,7 +51,10 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     server,
     context,
     "list_todo_assignees",
-    { description: "List members who can be assigned todos in the specified household." },
+    {
+      annotations: readOnlyAnnotations,
+      description: "List members who can be assigned todos in the specified household.",
+    },
     async (ctx) => toolResult(await listTodoAssignees(ctx)),
   );
 
@@ -54,6 +63,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "list_todos",
     {
+      annotations: readOnlyAnnotations,
       description: "List household todos, optionally filtered by assignee and status.",
       inputSchema: {
         assignee_filter: z.enum(["all", "assigned", "unassigned"]).default("all"),
@@ -74,6 +84,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "list_todo_recurrences",
     {
+      annotations: readOnlyAnnotations,
       description: "List recurring todo definitions in the specified household.",
     },
     async (ctx) => toolResult(await listTodoRecurrences(ctx)),
@@ -84,6 +95,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "get_todo_recurrence",
     {
+      annotations: readOnlyAnnotations,
       description: "Get one recurring todo definition by ID.",
       inputSchema: todoID,
     },
@@ -95,6 +107,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "create_todo_recurrence",
     {
+      annotations: additiveAnnotations,
       description:
         "Create a recurring todo. It materializes only the next daily or weekly occurrence.",
       inputSchema: recurrenceCreateInput,
@@ -119,6 +132,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "update_todo_recurrence",
     {
+      annotations: mutationAnnotations,
       description: "Update a recurring todo definition and its open occurrence.",
       inputSchema: todoID.extend({
         title: z.string().optional(),
@@ -156,6 +170,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "delete_todo_recurrence",
     {
+      annotations: mutationAnnotations,
       description: "Delete a recurring todo definition and its materialized occurrence.",
       inputSchema: todoID,
     },
@@ -170,6 +185,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "get_todo",
     {
+      annotations: readOnlyAnnotations,
       description: "Get one todo from the specified household by ID.",
       inputSchema: todoID,
     },
@@ -181,6 +197,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "create_todo",
     {
+      annotations: additiveAnnotations,
       description: "Create a household todo with an optional assignee and due date.",
       inputSchema: todoCreateInput,
     },
@@ -200,6 +217,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "update_todo",
     {
+      annotations: mutationAnnotations,
       description: "Update supplied fields of a household todo.",
       inputSchema: todoID.extend({
         title: z.string().optional(),
@@ -228,6 +246,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "complete_todo",
     {
+      annotations: mutationAnnotations,
       description: "Mark a household todo completed and record the completing member.",
       inputSchema: todoID,
     },
@@ -239,6 +258,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "cancel_todo",
     {
+      annotations: mutationAnnotations,
       description: "Cancel a household todo while keeping its record.",
       inputSchema: todoID,
     },
@@ -250,6 +270,7 @@ export function registerTodoTools(server: McpServer, context: SessionContext) {
     context,
     "delete_todo",
     {
+      annotations: mutationAnnotations,
       description: "Delete a household todo.",
       inputSchema: todoID,
     },

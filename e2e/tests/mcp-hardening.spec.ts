@@ -19,9 +19,11 @@ const expectedTools = [
   "create_inventory_item",
   "create_meal_plan_item",
   "create_product",
+  "create_products",
   "create_recipe",
   "create_shopping_list",
   "create_shopping_list_item",
+  "create_shopping_list_items",
   "create_todo",
   "create_todo_recurrence",
   "delete_product",
@@ -115,7 +117,59 @@ test("MCP exposes the complete tool surface with bounded, observable requests", 
   const tools = listedBody.result.tools as Array<{
     name: string;
     inputSchema: { properties?: Record<string, unknown>; required?: string[] };
+    annotations: {
+      readOnlyHint: boolean;
+      destructiveHint: boolean;
+      idempotentHint: boolean;
+      openWorldHint: boolean;
+    };
   }>;
+  for (const tool of tools) {
+    expect(tool.annotations.openWorldHint, tool.name).toBe(false);
+    expect(typeof tool.annotations.readOnlyHint, tool.name).toBe("boolean");
+    expect(typeof tool.annotations.destructiveHint, tool.name).toBe("boolean");
+    expect(typeof tool.annotations.idempotentHint, tool.name).toBe("boolean");
+  }
+  for (const name of [
+    "me",
+    "households",
+    "catalogs",
+    "list_recipes",
+    "list_inventory",
+    "list_meal_plan",
+    "get_recipe_availability",
+  ]) {
+    expect(tools.find((tool) => tool.name === name)?.annotations).toMatchObject({
+      readOnlyHint: true,
+      destructiveHint: false,
+    });
+  }
+  for (const name of ["create_products", "create_recipe", "create_shopping_list_items"]) {
+    expect(tools.find((tool) => tool.name === name)?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+    });
+  }
+  for (const name of [
+    "delete_recipe",
+    "update_recipe",
+    "create_meal_plan_item",
+    "check_shopping_list_item",
+  ]) {
+    expect(tools.find((tool) => tool.name === name)?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true,
+    });
+  }
+  // These reads can initialize the permanent Grocery list and must not claim read-only.
+  for (const name of ["list_shopping_lists", "preview_grocery_list"]) {
+    expect(tools.find((tool) => tool.name === name)?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+    });
+  }
   const accountTools = new Set([
     "me",
     "households",

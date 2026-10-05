@@ -6,3 +6,7 @@ export const productInputSchema = z.object({
 });
 
 export type ProductInput = z.infer<typeof productInputSchema>;
+
+export const productsCreateInputSchema = z.object({
+  products: z.array(productInputSchema).min(1).max(50),
+});
