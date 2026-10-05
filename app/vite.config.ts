@@ -13,6 +13,9 @@ const viteCacheDirectory = process.env.FAMPLAN_VITE_CACHE_DIR;
 
 const config = defineConfig({
   ...(viteCacheDirectory ? { cacheDir: viteCacheDirectory } : {}),
+  css: {
+    transformer: "lightningcss",
+  },
   resolve: {
     tsconfigPaths: true,
     dedupe: ["react", "react-dom"],
