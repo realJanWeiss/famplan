@@ -77,7 +77,7 @@ export function MealPlanPanel({
         </Button>
       </div>
       <div className={styles.split}>
-        <section>
+        <section className={styles.agendaPanel}>
           <h2>This week</h2>
           <p>Breakfast, lunch and dinner, one meal at a time.</p>
           <div className={styles.dayPicker} aria-label="Choose a day">

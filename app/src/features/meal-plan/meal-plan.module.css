@@ -1,5 +1,6 @@
 .workspace {
   composes: workspace from "../../components/ui/workspace.module.css";
+  container: meal-plan / inline-size;
 }
 
 .dayControls {
@@ -31,6 +32,11 @@
   gap: 2rem;
 }
 
+.agendaPanel {
+  container: meal-agenda / inline-size;
+  min-width: 0;
+}
+
 .agenda {
   display: grid;
   gap: 1.5rem;
@@ -48,7 +54,7 @@
   text-align: left;
   width: 100%;
   display: grid;
-  grid-template-columns: 6rem 1fr;
+  grid-template-columns: 6rem minmax(0, 1fr);
   gap: 0.4rem 0.7rem;
   min-height: 80px;
   padding: 1rem 0;
@@ -58,6 +64,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
 .slot span {
@@ -92,10 +99,12 @@
 }
 
 .discovery {
+  min-width: 0;
   padding: 1.3rem;
   background: var(--color-surface-raised);
   border-radius: 1.2rem;
   align-self: start;
+  overflow-wrap: anywhere;
 }
 
 .recipe {
@@ -113,11 +122,13 @@
   line-height: 1.5;
 }
 
-@media (width >= 900px) {
+@container meal-plan (width >= 60rem) {
   .split {
-    grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
   }
+}
 
+@container meal-agenda (width >= 34rem) {
   .agenda {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -148,13 +159,13 @@
   color: var(--color-white);
 }
 
-@media (width <= 899px) {
+@container meal-plan (width < 34rem) {
   .day[data-active="false"] {
     display: none;
   }
 }
 
-@media (width >= 900px) {
+@container meal-plan (width >= 34rem) {
   .dayPicker {
     display: none;
   }

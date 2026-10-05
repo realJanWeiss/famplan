@@ -254,6 +254,7 @@
   font-family: Georgia, serif;
   font-weight: 500;
   font-size: 1.8rem;
+  overflow-wrap: break-word;
 }
 
 .browseCard h2 a {

@@ -256,7 +256,6 @@ input[type="date"] {
 
 body {
   margin: 0;
-  min-width: 320px;
   min-height: 100dvh;
   background: var(--color-background);
 }

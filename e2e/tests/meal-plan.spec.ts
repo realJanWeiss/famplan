@@ -1,6 +1,89 @@
 import { expect, test } from "@playwright/test";
 import { callTool, toolData } from "./helpers/mcp";
 
+test("meal planner keeps slots and recipe discovery within their available space", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Username").fill("jan");
+  await page.getByLabel("Password").fill("jan-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  const recipeName = "Eierschwammerlsauce".repeat(4);
+  const recipe = toolData<{ id: number }>(
+    await callTool(page.request, "create_recipe", {
+      name: recipeName,
+      servings: 4,
+      ingredients: [],
+      steps: [],
+    }),
+  );
+  try {
+    toolData(
+      await callTool(page.request, "create_meal_plan_item", {
+        planned_date: "2027-02-01",
+        meal_slot: "lunch",
+        recipe_id: recipe.id,
+        servings: 4,
+        note: "A long family meal note with a link: https://example.com/" + "recipe".repeat(30),
+      }),
+    );
+    await page.goto("/app/meal-plan?date=2027-02-01");
+    const plannedSlot = page.getByRole("button", { name: `Lunch ${recipeName}`, exact: false });
+    await expect(plannedSlot).toBeVisible();
+    await plannedSlot.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Close sheet" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    const agenda = page.getByRole("heading", { name: "This week", exact: true }).locator("..");
+    const discovery = page.getByRole("complementary").filter({
+      has: page.getByRole("heading", { name: "Find your next meal" }),
+    });
+
+    for (const { width, fontSize } of [
+      ...[320, 390, 760, 761, 900, 1024, 1280, 1440, 1852].map((width) => ({
+        width,
+        fontSize: 16,
+      })),
+      { width: 1280, fontSize: 20 },
+    ]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+      }, fontSize);
+      const agendaBox = (await agenda.boundingBox())!;
+      const discoveryBox = (await discovery.boundingBox())!;
+      expect(
+        discoveryBox.x >= agendaBox.x + agendaBox.width - 1 ||
+          discoveryBox.y >= agendaBox.y + agendaBox.height - 1,
+        `Panels overlap at ${width}px with ${fontSize}px text`,
+      ).toBe(true);
+      expect(await plannedSlot.evaluate((slot) => slot.scrollWidth <= slot.clientWidth)).toBe(true);
+      expect(await discovery.evaluate((panel) => panel.scrollWidth <= panel.clientWidth)).toBe(
+        true,
+      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+      const emptySlot = page
+        .getByRole("button", { name: "Breakfast + Plan a meal", exact: true })
+        .first();
+      expect((await emptySlot.locator("strong").boundingBox())!.width).toBeGreaterThanOrEqual(120);
+
+      const picker = page.getByRole("button", { name: "Tue 2", exact: true });
+      if (await picker.isVisible()) {
+        await picker.click();
+        await expect(plannedSlot).toBeHidden();
+        await page.getByRole("button", { name: "Mon 1", exact: true }).click();
+        await expect(plannedSlot).toBeVisible();
+      }
+    }
+  } finally {
+    toolData(await callTool(page.request, "delete_recipe", { recipe_id: recipe.id }));
+  }
+});
+
 test("meal plans share MCP and browser behavior", async ({ page }) => {
   const hydrationErrors: string[] = [];
   page.on("pageerror", (error) => {
