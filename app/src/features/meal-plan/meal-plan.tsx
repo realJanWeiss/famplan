@@ -29,7 +29,8 @@ export function MealPlanPanel({
   const [selectedItem, setItem] = useState<MealPlanItem | undefined>();
   const [selectedRecipe, setRecipe] = useState<Recipe | undefined>();
   const [search, setSearch] = useState("");
-  const meals = useQuery(mealPlanQueryOptions(householdID, day, addDays(day, 6)));
+  const weekEnd = addDays(day, 6);
+  const meals = useQuery(mealPlanQueryOptions(householdID, day, weekEnd));
   const recipes = useQuery(recipesQueryOptions(householdID));
   const week = Array.from({ length: 7 }, (_, index) => addDays(day, index));
   function openSlot(date: string, slot: string, item?: MealPlanItem) {
@@ -195,7 +196,7 @@ export function MealPlanPanel({
       </div>
       <details>
         <summary>Review groceries for these meals</summary>
-        <GroceryBuilder />
+        <GroceryBuilder key={day} initialFrom={day} initialTo={weekEnd} />
       </details>
       <PlanMealSheet
         open={planning}
