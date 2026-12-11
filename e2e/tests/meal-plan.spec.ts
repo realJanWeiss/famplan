@@ -1,6 +1,32 @@
 import { expect, test } from "./helpers/fixtures";
 import { callTool, toolData } from "./helpers/mcp";
 
+test("meal-plan grocery preview follows the displayed week", async ({ page }) => {
+  await page.goto("/app/meal-plan?date=2027-03-22");
+  await page.getByText("Review groceries for these meals", { exact: true }).click();
+  const grocery = page.getByRole("region", { name: "Build grocery list" });
+  const from = grocery.getByLabel("From date", { exact: true });
+  const to = grocery.getByLabel("To date", { exact: true });
+  await expect(from).toHaveValue("2027-03-22");
+  await expect(to).toHaveValue("2027-03-28");
+
+  await grocery.getByRole("button", { name: "Preview grocery list" }).click();
+  const preview = grocery.getByRole("heading", { name: /planned meals/ });
+  await expect(preview).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(from).toHaveValue("2027-03-29");
+  await expect(to).toHaveValue("2027-04-04");
+  await expect(preview).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(from).toHaveValue("2027-03-22");
+  await expect(to).toHaveValue("2027-03-28");
+
+  await page.getByLabel("Starting date").fill("2027-12-29");
+  await expect(from).toHaveValue("2027-12-29");
+  await expect(to).toHaveValue("2028-01-04");
+});
+
 test("meal planner keeps slots and recipe discovery within their available space", async ({
   page,
 }) => {
